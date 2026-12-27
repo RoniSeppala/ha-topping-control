@@ -60,8 +60,8 @@ The names are those of the [Bluetooth status](protocol.md#status-interpretation)
 | 10 | `is_mute` | 25 | `brightness_type` | 40 | `remote_a_key_function` |
 | 11 | `input_type` | 26 | `language` | 41 | `remote_b_key_function` |
 | 12 | `output_type` | 27 | `sampling` | 42 | `crossfeed_type` |
-| 13 | `headphone_gain` | 28 | `input_option` | 43 | `convolution` (differs) |
-| 14 | `display_mode` | 29 | `spdif_select` | 44 | `simple` (differs) |
+| 13 | `headphone_gain` | 28 | `input_option` | 43 | Not `convolution`, see below |
+| 14 | `display_mode` | 29 | `spdif_select` | 44 | Not `simple`, see below |
 | 15 | `theme` | 30 | `input_options` | 45 | `xmos_version` |
 | 16 | `power_trigger` | 31 | `output_options` | 46 | `mcu_version` |
 | 17 | `balance` | 32 | `step` | 47 | `bt_version` |
@@ -71,7 +71,7 @@ The names are those of the [Bluetooth status](protocol.md#status-interpretation)
 | 21 | `aptx_enable` | 36 | `crossfeed_memory_mode` | 51 | `multifunction_double_key` |
 
 - **42 of the 44 numbers were equal to the Bluetooth status of the same moment** (verified (hardware)). Many of them are 0 or 1, so equal values alone do not prove each name. The names of toppingctl and the same order support them.
-- **Records 43 and 44 differ.** They were 1 over USB, while `convolution` and `simple` were 0 over Bluetooth. toppingctl calls them option masks, so they are probably bit masks (inferred, only one value seen).
+- **Records 43 and 44 are probably other settings.** They were 1 over USB, while `convolution` and `simple` were 0 over Bluetooth. toppingctl calls these records option masks, and has the registers `712c` and `712d` for the two choices. Those registers reported 0, as over Bluetooth, among the [old changes](#changes-that-the-device-reports). So the records are probably bit masks of the enabled choices (inferred, only one value seen). The reply to the request did not contain `712c` and `712d`.
 - **The device name** is text with 4 characters in each record, the last character first, and zeros at the end.
 
 ### Other registers in the reply
@@ -81,13 +81,18 @@ The names are those of the [Bluetooth status](protocol.md#status-interpretation)
 | `713e` | 1 | Was 0. Probably `remote_mute` (inferred from the name in toppingctl) |
 | `713f`, `7140`, `7141` | 1 each | The values of `peq_options`, `pcm_options` and `crossfeed_options` (verified (hardware)) |
 | `7132`, `7138` | 1 each | Were 1. Meaning not tested |
-| `7133` | 12 | **Serial number of the DAC** |
+| `7133` | 12 | **Serial number of the DAC.** toppingctl calls it `UsbSerial` |
 
 ## Changes that the device reports
 
-While the interface is open, the device reports changes without a request, in the same format. Changes that were made over Bluetooth arrived about 0.05 to 0.6 s after the Bluetooth command was sent, at about the time of the Bluetooth reply. This was seen for volume (`7102`), mute (`7103`) and display brightness (`710a`). Other settings were not tried.
+While the interface is open, the device reports changes without a request, in the same format. Changes that were made over Bluetooth arrived about 0.05 to 0.6 s after the Bluetooth command was sent, at about the time of the Bluetooth reply. This was seen for volume (`7102`), mute (`7103`) and display brightness (`710a`). The time was not measured for other settings.
 
 **After the interface is opened, old changes arrive first.** The first opening gave about 530 reports of changes that had been made over Bluetooth in the minutes before. Never take the first reports for the present state. Only a request gives that.
+
+These old changes came from 34 registers. The names are those of toppingctl's [list of commands](https://github.com/gjcourt/toppingctl/blob/main/vendor_commands.py), and most of them were not checked one by one:
+
+- **Reported with more than one value:** power (`7101`), volume (`7102`), mute (`7103`), input (`7104`), output (`7105`), display brightness (`710a`), line mode (`710e`), sampling (`710f`), headphone gain (`7117`), input mode (`711a`), enabled inputs and outputs (`711b`, `711c`), volume memory (`7121`), function of remote button B (`7124`), enabled PEQ slots, PCM filters and crossfeed presets (`713f`, `7140`, `7141`), and record 1 of register `1114`, which that list does not name.
+- **Reported with one value only:** `7109`, `7111`, `7112`, `7113`, `7114`, `711f`, `712a`, `712b`, `712c`, `712d`, `7132`, `713a`, `713b`, `713c`, `713d` and `713e`. So a report does not mean that the value is different from before.
 
 ## Together with Bluetooth and audio
 
