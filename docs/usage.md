@@ -30,7 +30,7 @@ Up to v0.10.0, this integration was called TOPPING BLE. Home Assistant treats TO
 
 1. **Write down your options**, above all the volume limits: **Settings > Devices & services > TOPPING BLE**. If you changed names of entities, write them down too.
 2. **Delete the TOPPING BLE entry** there, in its menu.
-3. **Install v0.11.0 or newer** in the Marketplace. The repository is the same, only its name changed.
+3. **Install v0.11.0 or newer** in the Marketplace. The repository is the same, only its name changed. If the Marketplace offers only v0.8.1, include pre-releases as in the [README](../README.md#with-the-marketplace).
 4. **Delete the folder `custom_components/topping_ble`** in your Home Assistant configuration, if it is still there. Then restart Home Assistant.
 5. **Set up TOPPING Control** as in the [README](../README.md#setup), and choose your options again. Device control is off until you turn it on.
 6. **Change your dashboards:** replace `custom:topping-ble-` with `custom:topping-control-` in the type of each card, or add the cards again. Select the device again in each card. Some cards also have [another name](#cards-from-before-v100) now.

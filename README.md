@@ -32,7 +32,7 @@ Nine dashboard cards are included, and they follow your theme. **[See each card 
 [![Latest release](https://img.shields.io/github/v/release/RoniSeppala/ha-topping-control?label=release)](https://github.com/RoniSeppala/ha-topping-control/releases)
 
 > [!NOTE]
-> This has been tested with one DX5 II, with firmware **V2.63**. v1.0.0 is a pre-release for now. Until it becomes a regular release, names of entities, options and cards can still change, and the release notes say when they do.
+> This has been tested with one DX5 II, with firmware **V2.63**. The [releases page](https://github.com/RoniSeppala/ha-topping-control/releases) shows which versions are pre-releases. Until the first regular release from v1.0.0 on, names of entities, options and cards can still change, and the release notes say when they do.
 
 ## Features
 
@@ -66,14 +66,15 @@ Nine dashboard cards are included, and they follow your theme. **[See each card 
 1. Select the button above. Or open **Settings > Marketplace** in Home Assistant, select **Add from link** and enter `https://github.com/RoniSeppala/ha-topping-control`.
     - On your first visit, the Marketplace shows a warning about community software that you have to accept.
     - If Home Assistant asks you to connect a GitHub account, do that first and then repeat this step.
-2. Install TOPPING Control and restart Home Assistant when it asks you to.
+2. Check the version that the Marketplace offers. If it is v0.8.1, that is still the old TOPPING BLE: select **Include pre-releases** in the three dots menu in the upper-right corner, and confirm.
+3. Install TOPPING Control and restart Home Assistant when it asks you to.
 
 The Marketplace is part of Home Assistant since version 2026.11 and replaces HACS.
 
 <details>
 <summary><strong>Without the Marketplace</strong></summary>
 
-1. Download the source code (zip) of the newest version from [Releases](https://github.com/RoniSeppala/ha-topping-control/releases).
+1. Download the source code (zip) of the newest version from [Releases](https://github.com/RoniSeppala/ha-topping-control/releases), also if it is marked as a pre-release. You need v0.11.0 or newer, because older versions are still TOPPING BLE.
 2. Copy the folder `custom_components/topping_control` from it into the `custom_components` folder of your Home Assistant configuration. Create that folder if it does not exist.
 3. Restart Home Assistant.
 
