@@ -71,6 +71,8 @@ A wrong word here can make somebody's headphones much louder than expected. Comp
 | `peq_boost_exceeded`, `peq_boost_unknown` | `{boost}` is what the change would cause, and `{maximum}` is what is permitted. The change was refused, so nothing was changed |
 | `add_peq_profile` and its description, `louder` | The device selects the new profile **at once**. If PEQ is on, the sound changes immediately and **can** become louder |
 | `maybe_added`, `maybe_renamed`, `noAnswer` | *May have been* is uncertain. The user has to look before they try again |
+| `save_scene` and its description | The scene that is stored in the device is **overwritten**, and this **cannot be undone**. The volume **is** saved, and mute is **not**. *Mute is not saved* must not sound like *no sound is saved* |
+| `maybe_saved` | *May or may not have been* is uncertain. The text must not say that the scene was overwritten, or that it was not |
 | Errors about limits, such as `limit_exceeded`, `configure_limit` and `dac_limits` | Which limit is meant, and that 0 dB is the loudest level |
 | Errors such as *Not sent* and *Nothing was changed* | The change did **not** happen |
 

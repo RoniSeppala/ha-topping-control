@@ -31,6 +31,7 @@ from .conftest import (
     decode_request,
     entity_ids,
     event_frame,
+    reached,
     response_frame,
     wait_until,
 )
@@ -63,6 +64,9 @@ class SceneDevice(RecallDevice):
         self.drops = False
         # Sent between the command and its reply.
         self.frames: list[bytes] = []
+        # The next status is not answered, or is followed by this event.
+        self.holds_status = False
+        self.after_status: dict[str, int] = {}
 
     def configure(self, gatt: SimulatedGatt) -> None:
         super().configure(gatt)
@@ -73,6 +77,19 @@ class SceneDevice(RecallDevice):
         ) -> None:
             request = decode_request(payload)
             command = request["cmd"]
+            if command == 278 and self.holds_status:
+                self.holds_status = False
+                self.reached_step.set()
+                return
+            if command == 278 and self.after_status:
+                event, self.after_status = self.after_status, {}
+                await base(characteristic, payload, response=response)
+                self.settings.update(event)
+                field = next(iter(event))
+                gatt.emit(
+                    event_frame({"volume": 258, "output_type": 264}[field], **event)
+                )
+                return
             if command not in RECALLS:
                 await base(characteristic, payload, response=response)
                 return
@@ -395,6 +412,52 @@ async def test_an_interrupted_save_has_an_unknown_result(
     device.release.set()
     await asyncio.sleep(0.1)
     assert device.sent == [(401, 0)]
+
+
+@MODES
+@pytest.mark.parametrize("end", ["cancel", "unload"])
+async def test_an_interruption_before_the_command_saves_nothing(
+    hass: HomeAssistant, mode: str, end: str, setup_control: SetupControl
+) -> None:
+    device = SceneDevice()
+    entry = await setup_control(device.configure, mode)
+    runtime = entry.runtime_data
+    device.holds_status = True
+    task = asyncio.create_task(save(hass, device_of(hass, entry), "c1"))
+    await reached(device.reached_step)
+    intent = runtime._intent
+    assert intent is not None and not intent.submitted
+    if end == "cancel":
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+    else:
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        with pytest.raises(HomeAssistantError, match="is stopping") as failure:
+            await task
+        assert UNKNOWN not in str(failure.value)
+    assert intent.error is None or intent.error.translation_key != "maybe_saved"
+    await asyncio.sleep(0.1)
+    assert device.sent == []
+
+
+@MODES
+@pytest.mark.parametrize("event", [{"volume": 130}, {"output_type": 6}])
+async def test_a_change_at_the_device_before_the_command_saves_nothing(
+    hass: HomeAssistant,
+    mode: str,
+    event: dict[str, int],
+    setup_control: SetupControl,
+) -> None:
+    device = SceneDevice()
+    entry = await setup_control(device.configure, mode)
+    device.after_status = event
+    with pytest.raises(HomeAssistantError, match="state_mismatch") as failure:
+        await save(hass, device_of(hass, entry), "c1")
+    assert not device.after_status
+    assert UNKNOWN not in str(failure.value)
+    await asyncio.sleep(0.1)
+    assert device.sent == []
 
 
 @MODES
