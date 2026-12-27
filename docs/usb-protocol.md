@@ -96,7 +96,7 @@ These old changes came from 34 registers. The names are those of toppingctl's [l
 
 ## Media keys
 
-Interface 3 is a small media keyboard. Its descriptor has exactly three keys (**verified (hardware)**, 27 December 2026, V2.63, USB input). Remote button A was set to each function and pressed once over Bluetooth with command `384`. The computer then received the key, and `00` for its release:
+Interface 3 is a small media keyboard. Its descriptor has exactly three keys (**verified (hardware)**, 27 December 2026, V2.63, USB input). Remote buttons A and B were set to these functions and pressed over Bluetooth with commands `384` and `386`. The computer then received the key, and `00` for its release. Both buttons gave the same keys:
 
 | Function of the button | Key | Usage | Report |
 | ---: | --- | --- | --- |
@@ -104,7 +104,7 @@ Interface 3 is a small media keyboard. Its descriptor has exactly three keys (**
 | 14 | Previous track | `B6` | `04` (bit 2) |
 | 15 | Next track | `B5` | `02` (bit 1) |
 
-Not tested: button B with `386`, other inputs, and a music player that reacts. Details: [#270](https://github.com/RoniSeppala/ha-topping-control/issues/270).
+VLC on a Linux computer reacted to all three keys. With the OPT input selected, the device accepted all commands but sent no key. Not tested: COAX and Bluetooth audio. Details: [#270](https://github.com/RoniSeppala/ha-topping-control/issues/270).
 
 ## Together with Bluetooth and audio
 
