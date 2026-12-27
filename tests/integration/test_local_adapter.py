@@ -3,6 +3,7 @@
 import asyncio
 import errno
 import logging
+import socket
 from collections.abc import AsyncIterator, Callable
 from inspect import signature
 from typing import Any
@@ -106,6 +107,18 @@ class Kernel:
         self.events.append(args)
         return True
 
+    @property
+    def accepted_maximum(self) -> object:
+        """The largest interval that the device can ask for without a refusal.
+
+        Linux takes it from the values that were loaded last before the connection, and
+        no later load changes it (hci_le_create_conn_sync, load_conn_param).
+        """
+        opened = max(i for i, event in enumerate(self.events) if event == CONNECTION)
+        before = self.events[opened - 1]
+        assert isinstance(before, tuple)
+        return before[4]
+
     async def create_connection(self, **kwargs: Any) -> Kernel:
         OPEN.bind(**kwargs)
         self.events.append(
@@ -195,6 +208,7 @@ async def kernel(hass: HomeAssistant, mock_bluetooth: None) -> AsyncIterator[Ker
     simulated.ended = AsyncMock()
     control: Any = get_manager().get_bluez_mgmt_ctl()
     control.load_conn_params_explicit.side_effect = simulated.load
+    control.protocol = Mock()
     device = generate_ble_device(
         ADDRESS,
         "TOPPING-DX5-II",
@@ -220,7 +234,14 @@ async def kernel(hass: HomeAssistant, mock_bluetooth: None) -> AsyncIterator[Ker
 
 
 INTERVAL = (0, ADDRESS, 1, 24, 100, 0, 1000)
+SHORTER = (0, ADDRESS, 1, 24, 40, 0, 1000)
 CONNECTION = (ADAPTER, ADDRESS, 1)
+# The device asks for 90 to 110 ms, in units of 1.25 ms.
+DEVICE_MAXIMUM = 88
+
+
+def persistent_session() -> transport.PersistentSession:
+    return transport.PersistentSession(lambda _: None, lambda: None)
 
 
 async def test_status_through_a_local_adapter(
@@ -580,3 +601,164 @@ async def connect(hass: HomeAssistant) -> Any:
     assert device is not None
     client = local_adapter.client_class(hass, bleak.BleakClient, SERVICE_UUID)
     return await establish_connection(client, device, "test", use_services_cache=False)
+
+
+def test_interval_values() -> None:
+    """The limits of the Bluetooth specification, in the units of the kernel."""
+    _, _, _, low, high, latency, timeout = SHORTER
+    assert 6 <= low <= high <= 3200
+    assert 10 <= timeout <= 3200
+    assert timeout * 10 > (1 + latency) * high * 1.25 * 2
+
+
+async def test_shorter_interval_once_per_connection(
+    hass: HomeAssistant, kernel: Kernel
+) -> None:
+    """The device asks first, and a later request of the device is still accepted."""
+    with patch.object(transport, "SHORTEN_DELAY", 0.05):
+        for _ in range(2):
+            kernel.events.clear()
+            session = persistent_session()
+            async with transport.async_persistent_session(hass, ADDRESS, session):
+                assert kernel.events == [INTERVAL, CONNECTION, INTERVAL]
+                await wait_until(lambda: SHORTER in kernel.events)
+                await asyncio.sleep(0.15)
+                # Nothing is sent again, and nothing makes the connection slow again.
+                assert kernel.events == [INTERVAL, CONNECTION, INTERVAL, SHORTER]
+                assert kernel.accepted_maximum == 100 >= DEVICE_MAXIMUM
+                status = await session.read_status()
+                assert status.raw["volume"] == RECORDED_VOLUME
+
+
+async def test_shorter_interval_reaches_the_kernel_socket(
+    hass: HomeAssistant, kernel: Kernel
+) -> None:
+    """With the real control of the library, whose private parts can change."""
+    client: Any = await connect(hass)
+    ours, theirs = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+    ours.setblocking(False)
+    theirs.setblocking(False)
+    control: Any = MGMTBluetoothCtl(5, {})
+    with (
+        theirs,
+        patch("btsocket.btmgmt_socket.open", return_value=ours),
+        patch("btsocket.btmgmt_socket.close"),
+        patch.object(local_adapter, "get_manager") as manager,
+    ):
+        await control._establish_connection()
+        manager.return_value.get_bluez_mgmt_ctl.return_value = control
+        try:
+            local_adapter.shorten_interval(client)
+            await asyncio.sleep(0)
+            sent = theirs.recv(100)
+        finally:
+            control.close()
+            await asyncio.sleep(0)
+    # Load Connection Parameters for hci0 with 15 bytes after the count: address,
+    # type, 30 ms, 50 ms, latency 0 and 10 s, all little-endian.
+    assert sent.hex() == ("350000001100010001eeddccbbaa01180028000000e803")
+    await client.disconnect()
+
+
+def test_the_device_has_time_to_ask_first() -> None:
+    # Recorded 0.2 to 1.7 s after connecting.
+    assert transport.SHORTEN_DELAY >= 2
+
+
+@pytest.mark.parametrize("ended_by", ["device", "home_assistant"])
+async def test_no_shorter_interval_after_the_connection_ended(
+    hass: HomeAssistant, kernel: Kernel, ended_by: str
+) -> None:
+    with patch.object(transport, "SHORTEN_DELAY", 0.05):
+        session = persistent_session()
+        async with transport.async_persistent_session(hass, ADDRESS, session):
+            if ended_by == "device":
+                kernel.on_close(ConnectionResetError())
+        await asyncio.sleep(0.15)
+    assert kernel.events == [INTERVAL, CONNECTION, INTERVAL]
+    assert session._shorten_timer is None
+
+
+async def test_fresh_connection_keeps_its_interval(
+    hass: HomeAssistant, kernel: Kernel
+) -> None:
+    with (
+        patch.object(transport, "SHORTEN_DELAY", 0),
+        patch.object(local_adapter, "shorten_interval") as shorten,
+    ):
+        await transport.async_get_status(hass, ADDRESS)
+        await asyncio.sleep(0.05)
+    shorten.assert_not_called()
+    assert kernel.events == [INTERVAL, CONNECTION, INTERVAL]
+
+
+async def test_proxy_keeps_its_interval(
+    hass: HomeAssistant, kernel: Kernel, simulation: Simulation
+) -> None:
+    """Neither the kernel nor the proxy is asked, also beside a local adapter."""
+    client = local_adapter.client_class(hass, bleak.BleakClient, SERVICE_UUID)
+    device = generate_ble_device(ADDRESS, "TOPPING-DX5-II", {"source": "proxy"})
+    instance: Any = client(device, _is_retry_client=True)
+    instance._backend = Mock(is_connected=True)
+    # An earlier attempt of the same client went through the local adapter.
+    instance._interval_target = SHORTER[:3]
+    local_adapter.shorten_interval(instance)
+    instance._backend.set_connection_params.assert_not_called()
+    other = Mock(is_connected=True)
+    local_adapter.shorten_interval(other)
+    other.set_connection_params.assert_not_called()
+    assert kernel.events == []
+
+
+@pytest.mark.parametrize(
+    "problem",
+    [
+        "refused",
+        "raises",
+        "no_method",
+        "no_control",
+        "no_socket",
+        "lost_socket",
+        "lost_socket_new",
+    ],
+)
+async def test_interval_that_cannot_be_shortened(
+    hass: HomeAssistant,
+    kernel: Kernel,
+    caplog: pytest.LogCaptureFixture,
+    problem: str,
+) -> None:
+    """The connection stays as it is, with one line in the debug log."""
+    caplog.set_level(logging.DEBUG)
+    session = persistent_session()
+    control: Any = Mock()
+    match problem:
+        case "refused":
+            control.load_conn_params_explicit.return_value = False
+        case "raises":
+            control.load_conn_params_explicit.side_effect = OSError()
+        case "no_method":
+            del control.load_conn_params_explicit
+        case "no_control":
+            control = None
+        case "no_socket":
+            control.protocol = None
+        case "lost_socket":
+            # The library keeps the protocol until it has connected again.
+            control.protocol = Mock(spec=["transport"], transport=None)
+        case "lost_socket_new":
+            control.protocol = Mock(spec=["connected"], connected=False)
+    with patch.object(transport, "SHORTEN_DELAY", 0.05):
+        async with transport.async_persistent_session(hass, ADDRESS, session):
+            caplog.clear()
+            with patch.object(local_adapter, "get_manager") as manager:
+                manager.return_value.get_bluez_mgmt_ctl.return_value = control
+                await wait_until(lambda: "not shortened" in caplog.text)
+                await asyncio.sleep(0.15)
+            ours = [r for r in caplog.records if r.name == local_adapter.__name__]
+            assert [record.levelno for record in ours] == [logging.DEBUG]
+            if "socket" in problem:
+                control.load_conn_params_explicit.assert_not_called()
+            status = await session.read_status()
+            assert status.raw["volume"] == RECORDED_VOLUME
+    assert SHORTER not in kernel.events

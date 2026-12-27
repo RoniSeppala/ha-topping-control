@@ -41,6 +41,9 @@ MIN_INTERVAL = 24
 MAX_INTERVAL = 100
 LATENCY = 0
 SUPERVISION_TIMEOUT = 1000
+# Asked for once the connection is open, for faster replies. The kernel still compares
+# the requests of the device with the maximum from before the connection.
+SHORT_MAX_INTERVAL = 40
 # What the device and the official app agree on. The first frame of a whole PEQ profile
 # needs all of it.
 MTU = 263
@@ -181,6 +184,8 @@ class KernelRoute:
     _service: str
     _hass: HomeAssistant
     _kernel = False
+    # Adapter, address and address type that the interval was loaded for.
+    _interval_target: tuple[int, str, int] | None = None
     # Set on the class, which is made for one connection and its repeated attempts.
     _unsupported = False
 
@@ -236,11 +241,11 @@ class KernelRoute:
             parent._load_conn_params(*args)
             return
         scanner, device = args[:2]
+        target = (scanner.adapter_idx, device.address, address_type(device))
+        self._interval_target = target
         control = get_manager().get_bluez_mgmt_ctl()
         loaded = control is not None and control.load_conn_params_explicit(
-            scanner.adapter_idx,
-            device.address,
-            address_type(device),
+            *target,
             MIN_INTERVAL,
             MAX_INTERVAL,
             LATENCY,
@@ -255,6 +260,49 @@ class KernelRoute:
         # With the permissions there is a control, which can still fail for a moment.
         if loaded or control is None:
             async_note_adapter(self._hass, permitted=loaded)
+
+
+def _socket_open(protocol: Any) -> bool:
+    """Tell whether the library can reach the kernel. habluetooth 7 has no flag."""
+    if protocol is None:
+        return False
+    if hasattr(protocol, "connected"):
+        return bool(protocol.connected)
+    return protocol.transport is not None
+
+
+def shorten_interval(client: BleakClient) -> None:
+    """Ask once for faster replies on an open connection of a local adapter.
+
+    Linux 6.11 and newer change the connection. Older versions only store the values,
+    which the next connection replaces. Without an effect, everything works as before.
+    """
+    if (
+        not isinstance(client, KernelRoute)
+        or not client._kernel
+        or client._interval_target is None
+        or not client.is_connected
+    ):
+        return
+    try:
+        control = get_manager().get_bluez_mgmt_ctl()
+        # Without its socket, the library would log an error.
+        loaded = (
+            control is not None
+            and _socket_open(control.protocol)
+            and control.load_conn_params_explicit(
+                *client._interval_target,
+                MIN_INTERVAL,
+                SHORT_MAX_INTERVAL,
+                LATENCY,
+                SUPERVISION_TIMEOUT,
+            )
+        )
+    except Exception:
+        # Only an optimisation, and the library is not declared stable.
+        loaded = False
+    if not loaded:
+        _LOGGER.debug("The connection interval was not shortened")
 
 
 def client_class(
