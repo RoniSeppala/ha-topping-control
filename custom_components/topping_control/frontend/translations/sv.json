@@ -79,7 +79,12 @@
         "pressing": "Väntar på att enheten ska utföra knappens funktion.",
         "recalling": "Enheten hämtar scenen. Det tar fem sekunder eller längre. Under tiden går det bara att tysta enheten.",
         "dacMode": "Knapparna kan inte användas medan linjeutgångens läge är DAC.",
-        "unknownFunction": "En knapp kan inte användas så länge dess funktion är okänd."
+        "unknownFunction": "En knapp kan inte användas så länge dess funktion är okänd.",
+        "media": "Mediestyrning",
+        "previousTrack": "Föregående spår",
+        "playPause": "Spela/pausa",
+        "nextTrack": "Nästa spår",
+        "mediaBlocked": "Medieknapparna fungerar bara med USB-ingången och en beständig anslutning."
     },
     "choices": "Val på enheten",
     "offeredHint": "Endast de markerade valen erbjuds på de andra korten och med vredet och fjärrkontrollen.",

@@ -52,7 +52,8 @@
                     "max_volume_lo_bal": "Maksimumi i LO BAL (dB)",
                     "max_volume_hpa_se_high": "Maksimumi i HPA SE, përforcim i lartë (dB)",
                     "max_volume_hpa_bal_high": "Maksimumi i HPA BAL, përforcim i lartë (dB)",
-                    "max_peq_boost": "Theksimi maksimal i PEQ (dB)"
+                    "max_peq_boost": "Theksimi maksimal i PEQ (dB)",
+                    "media_button": "Kontrolli i medias"
                 },
                 "data_description": {
                     "monitoring_enabled": "Nëse ky opsion është i çaktivizuar, lidhja Bluetooth është e lirë, për shembull për aplikacionin TOPPING, dhe të gjitha entitetet janë të padisponueshme.",
@@ -66,7 +67,8 @@
                     "max_volume_lo_bal": "Volumi më i lartë që Home Assistant mund të vendosë në këtë dalje. Nëse kjo fushë është bosh, Home Assistant mund vetëm ta ulë volumin.",
                     "max_volume_hpa_se_high": "Volumi më i lartë që Home Assistant mund të vendosë në këtë dalje kur përforcimi i kufjeve është i lartë. Nëse kjo fushë është bosh, Home Assistant mund vetëm ta ulë volumin.",
                     "max_volume_hpa_bal_high": "Volumi më i lartë që Home Assistant mund të vendosë në këtë dalje kur përforcimi i kufjeve është i lartë. Nëse kjo fushë është bosh, Home Assistant mund vetëm ta ulë volumin.",
-                    "max_peq_boost": "Theksimi më i lartë që një ndryshim i një filtri PEQ ose i parapërforcimit të PEQ nga Home Assistant mund të shkaktojë. Një ndryshim që do ta ngrinte theksimin mbi këtë vlerë refuzohet. Në 0 dB, asnjë ndryshim nuk mund të shkaktojë theksim. Kjo nuk kufizon se cili slot PEQ mund të zgjidhet dhe nuk ndikon te aplikacioni TOPPING."
+                    "max_peq_boost": "Theksimi më i lartë që një ndryshim i një filtri PEQ ose i parapërforcimit të PEQ nga Home Assistant mund të shkaktojë. Një ndryshim që do ta ngrinte theksimin mbi këtë vlerë refuzohet. Në 0 dB, asnjë ndryshim nuk mund të shkaktojë theksim. Kjo nuk kufizon se cili slot PEQ mund të zgjidhet dhe nuk ndikon te aplikacioni TOPPING.",
+                    "media_button": "Shton butonat “Luaj/pauzo”, “Kënga tjetër” dhe “Kënga e mëparshme”. Ata kontrollojnë luajtësin në kompjuterin ose streamer-in që është i lidhur me portën USB të pajisjes. Funksionojnë vetëm kur hyrja është USB, dhe kërkojnë kontrollin e pajisjes dhe një lidhje të përhershme. Për çdo shtypje, Home Assistant i jep për pak çaste butonit të zgjedhur të telekomandës funksionin e medias, e shtyp dhe pastaj rikthen funksionin e tij origjinal. Gjatë kësaj kohe, zakonisht 1 deri në 2 sekonda, edhe ai buton në telekomandën e vërtetë kontrollon luajtësin. Nëse lidhja humbet ndërkohë, funksioni rikthehet në lidhjen e radhës."
                 }
             }
         },
@@ -91,6 +93,13 @@
                 "muted": "Vetëm kur pajisja është në heshtje",
                 "limits": "Në çdo kohë, brenda kufijve të volumit",
                 "any": "Në çdo kohë, pa mbrojtje"
+            }
+        },
+        "media_button": {
+            "options": {
+                "off": "Fikur",
+                "button_a": "Me butonin A të telekomandës",
+                "button_b": "Me butonin B të telekomandës"
             }
         },
         "peq_channel": {
@@ -416,7 +425,8 @@
                     "gain": "Përforcimi",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Luaj/pauzo",
-                    "previous_track": "Kënga e mëparshme"
+                    "previous_track": "Kënga e mëparshme",
+                    "next_track": "Kënga tjetër"
                 }
             },
             "multifunction_double_key_control": {
@@ -434,7 +444,8 @@
                     "gain": "Përforcimi",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Luaj/pauzo",
-                    "previous_track": "Kënga e mëparshme"
+                    "previous_track": "Kënga e mëparshme",
+                    "next_track": "Kënga tjetër"
                 }
             },
             "remote_a_key_function_control": {
@@ -452,7 +463,8 @@
                     "gain": "Përforcimi",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Luaj/pauzo",
-                    "previous_track": "Kënga e mëparshme"
+                    "previous_track": "Kënga e mëparshme",
+                    "next_track": "Kënga tjetër"
                 }
             },
             "remote_b_key_function_control": {
@@ -470,7 +482,8 @@
                     "gain": "Përforcimi",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Luaj/pauzo",
-                    "previous_track": "Kënga e mëparshme"
+                    "previous_track": "Kënga e mëparshme",
+                    "next_track": "Kënga tjetër"
                 }
             },
             "volume_memory_mode_control": {
@@ -511,7 +524,10 @@
             "scene_c1": {"name": "Rikthe skenën C1"},
             "scene_c2": {"name": "Rikthe skenën C2"},
             "button_a": {"name": "Shtyp butonin A të telekomandës"},
-            "button_b": {"name": "Shtyp butonin B të telekomandës"}
+            "button_b": {"name": "Shtyp butonin B të telekomandës"},
+            "media_play_pause": {"name": "Luaj/pauzo"},
+            "media_next_track": {"name": "Kënga tjetër"},
+            "media_previous_track": {"name": "Kënga e mëparshme"}
         },
         "binary_sensor": {
             "power": {"name": "Ndezja"},
@@ -713,7 +729,8 @@
                     "gain": "Përforcimi",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Luaj/pauzo",
-                    "previous_track": "Kënga e mëparshme"
+                    "previous_track": "Kënga e mëparshme",
+                    "next_track": "Kënga tjetër"
                 }
             },
             "multifunction_key_raw": {
@@ -731,7 +748,8 @@
                     "gain": "Përforcimi",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Luaj/pauzo",
-                    "previous_track": "Kënga e mëparshme"
+                    "previous_track": "Kënga e mëparshme",
+                    "next_track": "Kënga tjetër"
                 }
             },
             "output_options_raw": {"name": "Opsionet e daljes (të papërpunuara)"},
@@ -775,7 +793,8 @@
                     "gain": "Përforcimi",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Luaj/pauzo",
-                    "previous_track": "Kënga e mëparshme"
+                    "previous_track": "Kënga e mëparshme",
+                    "next_track": "Kënga tjetër"
                 }
             },
             "remote_b_key_function_raw": {
@@ -793,7 +812,8 @@
                     "gain": "Përforcimi",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Luaj/pauzo",
-                    "previous_track": "Kënga e mëparshme"
+                    "previous_track": "Kënga e mëparshme",
+                    "next_track": "Kënga tjetër"
                 }
             },
             "remote_enable_raw": {
@@ -910,6 +930,7 @@
         "limit_exceeded": {"message": "Volumi i kërkuar tejkalon maksimumin e konfiguruar"},
         "loud_change": {"message": "Ky ndryshim mund të rikthejë një nivel më të lartë zëri: kaloni më parë pajisjen në heshtje, ose ndryshoni te opsionet e integrimit se kur lejohen ndryshimet që mund të rikthejnë një nivel më të lartë zëri"},
         "maybe_added": {"message": "Profili PEQ mund të jetë shtuar, prandaj kontrolloni profilet para se të provoni përsëri: {error}"},
+        "maybe_pressed": {"message": "Luajtësi mund ta ketë marrë ose jo tastin e medias, dhe ai nuk dërgohet përsëri: {error}"},
         "maybe_renamed": {"message": "Profili PEQ mund ta ketë tashmë emrin e ri, prandaj kontrollojeni para se të provoni përsëri: {error}"},
         "maybe_saved": {"message": "Skena mund të jetë mbishkruar ose jo. Ruajeni përsëri nëse doni të jeni të sigurt: {error}"},
         "maybe_still_muted": {"message": "Pajisja mund të jetë ende në heshtje: {error}"},

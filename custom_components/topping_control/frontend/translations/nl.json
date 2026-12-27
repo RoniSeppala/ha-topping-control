@@ -79,7 +79,12 @@
         "pressing": "Wachten tot het apparaat de functie van de knop uitvoert.",
         "recalling": "Het apparaat roept de scène op. Dit duurt vijf seconden of langer. Tot die tijd werkt alleen dempen.",
         "dacMode": "Deze knoppen kunnen niet worden gebruikt zolang de lijnuitgangsmodus DAC is.",
-        "unknownFunction": "Een knop kan niet worden gebruikt zolang de functie ervan onbekend is."
+        "unknownFunction": "Een knop kan niet worden gebruikt zolang de functie ervan onbekend is.",
+        "media": "Mediabediening",
+        "previousTrack": "Vorige nummer",
+        "playPause": "Afspelen/pauzeren",
+        "nextTrack": "Volgende nummer",
+        "mediaBlocked": "De mediaknoppen werken alleen met de USB-ingang en een permanente verbinding."
     },
     "choices": "Keuzes op het apparaat",
     "offeredHint": "Alleen de gemarkeerde keuzes worden aangeboden op de andere kaarten en door de draaiknop en de afstandsbediening.",

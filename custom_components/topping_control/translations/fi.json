@@ -52,7 +52,8 @@
                     "max_volume_lo_bal": "LO BAL, enintään (dB)",
                     "max_volume_hpa_se_high": "HPA SE, enintään, suuri vahvistus (dB)",
                     "max_volume_hpa_bal_high": "HPA BAL, enintään, suuri vahvistus (dB)",
-                    "max_peq_boost": "PEQ:n suurin korostus (dB)"
+                    "max_peq_boost": "PEQ:n suurin korostus (dB)",
+                    "media_button": "Median ohjaus"
                 },
                 "data_description": {
                     "monitoring_enabled": "Jos tämä ei ole käytössä, Bluetooth-yhteys on vapaana esimerkiksi TOPPING-sovellukselle, eikä mikään entiteetti ole saatavilla.",
@@ -66,7 +67,8 @@
                     "max_volume_lo_bal": "Suurin äänenvoimakkuus, jonka Home Assistant saa asettaa tälle lähdölle. Jos tämä kenttä on tyhjä, Home Assistant voi vain pienentää äänenvoimakkuutta.",
                     "max_volume_hpa_se_high": "Suurin äänenvoimakkuus, jonka Home Assistant saa asettaa tälle lähdölle, kun kuulokevahvistus on suuri. Jos tämä kenttä on tyhjä, Home Assistant voi vain pienentää äänenvoimakkuutta.",
                     "max_volume_hpa_bal_high": "Suurin äänenvoimakkuus, jonka Home Assistant saa asettaa tälle lähdölle, kun kuulokevahvistus on suuri. Jos tämä kenttä on tyhjä, Home Assistant voi vain pienentää äänenvoimakkuutta.",
-                    "max_peq_boost": "Suurin korostus, jonka PEQ-suodattimen tai PEQ:n esivahvistuksen muutos Home Assistantista saa aiheuttaa. Muutos, joka nostaisi korostuksen tämän arvon yläpuolelle, hylätään. Arvolla 0 dB mikään muutos ei saa aiheuttaa korostusta. Tämä ei rajoita sitä, minkä PEQ-paikan voi valita, eikä vaikuta TOPPING-sovellukseen."
+                    "max_peq_boost": "Suurin korostus, jonka PEQ-suodattimen tai PEQ:n esivahvistuksen muutos Home Assistantista saa aiheuttaa. Muutos, joka nostaisi korostuksen tämän arvon yläpuolelle, hylätään. Arvolla 0 dB mikään muutos ei saa aiheuttaa korostusta. Tämä ei rajoita sitä, minkä PEQ-paikan voi valita, eikä vaikuta TOPPING-sovellukseen.",
+                    "media_button": "Lisää painikkeet ”Toista/pysäytä”, ”Seuraava kappale” ja ”Edellinen kappale”. Ne ohjaavat soitinta tietokoneessa tai suoratoistolaitteessa, joka on liitetty laitteen USB-porttiin. Ne toimivat vain, kun tulo on USB, ja vaativat laitteen ohjauksen ja pysyvän yhteyden. Jokaisella painalluksella Home Assistant antaa valitulle kaukosäätimen painikkeelle hetkeksi mediatoiminnon, painaa sitä ja palauttaa sitten sen alkuperäisen toiminnon. Tänä aikana, yleensä 1–2 sekuntia, myös oikean kaukosäätimen sama painike ohjaa soitinta. Jos yhteys katkeaa välissä, toiminto palautetaan seuraavan yhteyden aikana."
                 }
             }
         },
@@ -91,6 +93,13 @@
                 "muted": "Vain mykistettynä",
                 "limits": "Milloin tahansa, äänenvoimakkuuden rajojen puitteissa",
                 "any": "Milloin tahansa, ilman suojausta"
+            }
+        },
+        "media_button": {
+            "options": {
+                "off": "Pois",
+                "button_a": "Kaukosäätimen painikkeella A",
+                "button_b": "Kaukosäätimen painikkeella B"
             }
         },
         "peq_channel": {
@@ -416,7 +425,8 @@
                     "gain": "Vahvistus",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Toista/pysäytä",
-                    "previous_track": "Edellinen kappale"
+                    "previous_track": "Edellinen kappale",
+                    "next_track": "Seuraava kappale"
                 }
             },
             "multifunction_double_key_control": {
@@ -434,7 +444,8 @@
                     "gain": "Vahvistus",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Toista/pysäytä",
-                    "previous_track": "Edellinen kappale"
+                    "previous_track": "Edellinen kappale",
+                    "next_track": "Seuraava kappale"
                 }
             },
             "remote_a_key_function_control": {
@@ -452,7 +463,8 @@
                     "gain": "Vahvistus",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Toista/pysäytä",
-                    "previous_track": "Edellinen kappale"
+                    "previous_track": "Edellinen kappale",
+                    "next_track": "Seuraava kappale"
                 }
             },
             "remote_b_key_function_control": {
@@ -470,7 +482,8 @@
                     "gain": "Vahvistus",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Toista/pysäytä",
-                    "previous_track": "Edellinen kappale"
+                    "previous_track": "Edellinen kappale",
+                    "next_track": "Seuraava kappale"
                 }
             },
             "volume_memory_mode_control": {
@@ -511,7 +524,10 @@
             "scene_c1": {"name": "Palauta tilanne C1"},
             "scene_c2": {"name": "Palauta tilanne C2"},
             "button_a": {"name": "Paina kaukosäätimen painiketta A"},
-            "button_b": {"name": "Paina kaukosäätimen painiketta B"}
+            "button_b": {"name": "Paina kaukosäätimen painiketta B"},
+            "media_play_pause": {"name": "Toista/pysäytä"},
+            "media_next_track": {"name": "Seuraava kappale"},
+            "media_previous_track": {"name": "Edellinen kappale"}
         },
         "binary_sensor": {
             "power": {"name": "Virta"},
@@ -713,7 +729,8 @@
                     "gain": "Vahvistus",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Toista/pysäytä",
-                    "previous_track": "Edellinen kappale"
+                    "previous_track": "Edellinen kappale",
+                    "next_track": "Seuraava kappale"
                 }
             },
             "multifunction_key_raw": {
@@ -731,7 +748,8 @@
                     "gain": "Vahvistus",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Toista/pysäytä",
-                    "previous_track": "Edellinen kappale"
+                    "previous_track": "Edellinen kappale",
+                    "next_track": "Seuraava kappale"
                 }
             },
             "output_options_raw": {"name": "Lähtövaihtoehdot (raaka-arvo)"},
@@ -775,7 +793,8 @@
                     "gain": "Vahvistus",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Toista/pysäytä",
-                    "previous_track": "Edellinen kappale"
+                    "previous_track": "Edellinen kappale",
+                    "next_track": "Seuraava kappale"
                 }
             },
             "remote_b_key_function_raw": {
@@ -793,7 +812,8 @@
                     "gain": "Vahvistus",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Toista/pysäytä",
-                    "previous_track": "Edellinen kappale"
+                    "previous_track": "Edellinen kappale",
+                    "next_track": "Seuraava kappale"
                 }
             },
             "remote_enable_raw": {
@@ -910,6 +930,7 @@
         "limit_exceeded": {"message": "Pyydetty äänenvoimakkuus ylittää määritetyn enimmäisarvon"},
         "loud_change": {"message": "Tämä muutos voi palauttaa kovemman tason: mykistä laite ensin, tai muuta integraation asetuksissa sitä, milloin kovat muutokset sallitaan"},
         "maybe_added": {"message": "PEQ-profiili on voitu lisätä, joten tarkista profiilit ennen kuin yrität uudelleen: {error}"},
+        "maybe_pressed": {"message": "Soitin on saattanut saada medianäppäimen tai olla saamatta sitä, eikä sitä lähetetä uudelleen: {error}"},
         "maybe_renamed": {"message": "PEQ-profiililla voi jo olla uusi nimi, joten tarkista se ennen kuin yrität uudelleen: {error}"},
         "maybe_saved": {"message": "Tilanne on ehkä korvattu, ehkä ei. Tallenna se uudelleen, jos haluat olla varma: {error}"},
         "maybe_still_muted": {"message": "Laite voi olla yhä mykistetty: {error}"},

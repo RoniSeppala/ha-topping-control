@@ -17,6 +17,7 @@ from homeassistant.setup import async_setup_component
 from custom_components.topping_control.const import (
     CONF_CONNECTION_MODE,
     CONF_LOUD_CHANGES,
+    CONF_MEDIA_BUTTON,
     CONF_POLLING_MODE,
 )
 from custom_components.topping_control.protocol import (
@@ -165,6 +166,7 @@ async def test_the_options_form_shows_translated_texts_for_stored_values(
         CONF_CONNECTION_MODE: ["fresh", "persistent"],
         CONF_POLLING_MODE: ["15_seconds", "30_seconds", "60_seconds"],
         CONF_LOUD_CHANGES: ["muted", "limits", "any"],
+        CONF_MEDIA_BUTTON: ["off", "button_a", "button_b"],
     }
     # The others belong to the actions; see test_peq_edit.py.
     actions = {"peq_channel", "peq_filter_type"}

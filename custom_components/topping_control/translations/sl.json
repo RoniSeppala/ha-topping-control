@@ -52,7 +52,8 @@
                     "max_volume_lo_bal": "Največja glasnost za LO BAL (dB)",
                     "max_volume_hpa_se_high": "Največja glasnost za HPA SE, visoko ojačenje (dB)",
                     "max_volume_hpa_bal_high": "Največja glasnost za HPA BAL, visoko ojačenje (dB)",
-                    "max_peq_boost": "Največje ojačenje PEQ (dB)"
+                    "max_peq_boost": "Največje ojačenje PEQ (dB)",
+                    "media_button": "Upravljanje predstavnosti"
                 },
                 "data_description": {
                     "monitoring_enabled": "Če je to izklopljeno, je povezava Bluetooth prosta, na primer za aplikacijo TOPPING, vse entitete pa niso na voljo.",
@@ -66,7 +67,8 @@
                     "max_volume_lo_bal": "Največja glasnost, ki jo Home Assistant sme nastaviti na tem izhodu. Če je to polje prazno, lahko Home Assistant glasnost samo zmanjša.",
                     "max_volume_hpa_se_high": "Največja glasnost, ki jo Home Assistant sme nastaviti na tem izhodu, ko je ojačenje slušalk visoko. Če je to polje prazno, lahko Home Assistant glasnost samo zmanjša.",
                     "max_volume_hpa_bal_high": "Največja glasnost, ki jo Home Assistant sme nastaviti na tem izhodu, ko je ojačenje slušalk visoko. Če je to polje prazno, lahko Home Assistant glasnost samo zmanjša.",
-                    "max_peq_boost": "Največje ojačenje, ki ga sme povzročiti sprememba filtra PEQ ali predojačenja PEQ iz Home Assistant. Sprememba, ki bi ojačenje zvišala nad to vrednost, je zavrnjena. Pri 0 dB nobena sprememba ne sme povzročiti ojačenja. To ne omejuje, katero mesto PEQ je mogoče izbrati, in ne vpliva na aplikacijo TOPPING."
+                    "max_peq_boost": "Največje ojačenje, ki ga sme povzročiti sprememba filtra PEQ ali predojačenja PEQ iz Home Assistant. Sprememba, ki bi ojačenje zvišala nad to vrednost, je zavrnjena. Pri 0 dB nobena sprememba ne sme povzročiti ojačenja. To ne omejuje, katero mesto PEQ je mogoče izbrati, in ne vpliva na aplikacijo TOPPING.",
+                    "media_button": "Doda gumbe »Predvajanje/premor«, »Naslednja skladba« in »Prejšnja skladba«. Z njimi upravljate predvajalnik v računalniku ali pretočnem predvajalniku, ki je povezan z vrati USB naprave. Delujejo samo, ko je vhod USB, in potrebujejo upravljanje naprave in trajno povezavo. Ob vsakem pritisku Home Assistant izbranemu gumbu daljinskega upravljalnika za kratek čas dodeli predstavnostno funkcijo, ga pritisne in nato obnovi njegovo prvotno funkcijo. V tem času, običajno 1 do 2 sekundi, tudi ta gumb na pravem daljinskem upravljalniku upravlja predvajalnik. Če se vmes povezava prekine, se funkcija obnovi ob naslednji povezavi."
                 }
             }
         },
@@ -91,6 +93,13 @@
                 "muted": "Samo, ko je zvok utišan",
                 "limits": "Kadar koli, znotraj omejitev glasnosti",
                 "any": "Kadar koli, brez zaščite"
+            }
+        },
+        "media_button": {
+            "options": {
+                "off": "Izklopljeno",
+                "button_a": "Z gumbom A daljinskega upravljalnika",
+                "button_b": "Z gumbom B daljinskega upravljalnika"
             }
         },
         "peq_channel": {
@@ -416,7 +425,8 @@
                     "gain": "Ojačenje",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Predvajanje/premor",
-                    "previous_track": "Prejšnja skladba"
+                    "previous_track": "Prejšnja skladba",
+                    "next_track": "Naslednja skladba"
                 }
             },
             "multifunction_double_key_control": {
@@ -434,7 +444,8 @@
                     "gain": "Ojačenje",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Predvajanje/premor",
-                    "previous_track": "Prejšnja skladba"
+                    "previous_track": "Prejšnja skladba",
+                    "next_track": "Naslednja skladba"
                 }
             },
             "remote_a_key_function_control": {
@@ -452,7 +463,8 @@
                     "gain": "Ojačenje",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Predvajanje/premor",
-                    "previous_track": "Prejšnja skladba"
+                    "previous_track": "Prejšnja skladba",
+                    "next_track": "Naslednja skladba"
                 }
             },
             "remote_b_key_function_control": {
@@ -470,7 +482,8 @@
                     "gain": "Ojačenje",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Predvajanje/premor",
-                    "previous_track": "Prejšnja skladba"
+                    "previous_track": "Prejšnja skladba",
+                    "next_track": "Naslednja skladba"
                 }
             },
             "volume_memory_mode_control": {
@@ -511,7 +524,10 @@
             "scene_c1": {"name": "Prikliči sceno C1"},
             "scene_c2": {"name": "Prikliči sceno C2"},
             "button_a": {"name": "Pritisni gumb A daljinskega upravljalnika"},
-            "button_b": {"name": "Pritisni gumb B daljinskega upravljalnika"}
+            "button_b": {"name": "Pritisni gumb B daljinskega upravljalnika"},
+            "media_play_pause": {"name": "Predvajanje/premor"},
+            "media_next_track": {"name": "Naslednja skladba"},
+            "media_previous_track": {"name": "Prejšnja skladba"}
         },
         "binary_sensor": {
             "power": {"name": "Napajanje"},
@@ -713,7 +729,8 @@
                     "gain": "Ojačenje",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Predvajanje/premor",
-                    "previous_track": "Prejšnja skladba"
+                    "previous_track": "Prejšnja skladba",
+                    "next_track": "Naslednja skladba"
                 }
             },
             "multifunction_key_raw": {
@@ -731,7 +748,8 @@
                     "gain": "Ojačenje",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Predvajanje/premor",
-                    "previous_track": "Prejšnja skladba"
+                    "previous_track": "Prejšnja skladba",
+                    "next_track": "Naslednja skladba"
                 }
             },
             "output_options_raw": {"name": "Možnosti izhoda (neobdelano)"},
@@ -775,7 +793,8 @@
                     "gain": "Ojačenje",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Predvajanje/premor",
-                    "previous_track": "Prejšnja skladba"
+                    "previous_track": "Prejšnja skladba",
+                    "next_track": "Naslednja skladba"
                 }
             },
             "remote_b_key_function_raw": {
@@ -793,7 +812,8 @@
                     "gain": "Ojačenje",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Predvajanje/premor",
-                    "previous_track": "Prejšnja skladba"
+                    "previous_track": "Prejšnja skladba",
+                    "next_track": "Naslednja skladba"
                 }
             },
             "remote_enable_raw": {
@@ -910,6 +930,7 @@
         "limit_exceeded": {"message": "Zahtevana glasnost presega nastavljeno največjo vrednost"},
         "loud_change": {"message": "Ta sprememba lahko prikliče glasnejšo raven: najprej utišajte napravo ali v možnostih integracije spremenite, kdaj so glasne spremembe dovoljene"},
         "maybe_added": {"message": "Profil PEQ je bil morda dodan, zato pred ponovnim poskusom preverite profile: {error}"},
+        "maybe_pressed": {"message": "Predvajalnik je morda prejel predstavnostno tipko ali pa ne, tipka pa ne bo poslana znova: {error}"},
         "maybe_renamed": {"message": "Profil PEQ ima morda že novo ime, zato ga pred ponovnim poskusom preverite: {error}"},
         "maybe_saved": {"message": "Scena je bila morda prepisana ali pa ne. Če želite biti prepričani, jo shranite znova: {error}"},
         "maybe_still_muted": {"message": "Naprava je morda še vedno utišana: {error}"},

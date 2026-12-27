@@ -79,7 +79,12 @@
         "pressing": "Beðið eftir að tækið framkvæmi aðgerð hnappsins.",
         "recalling": "Tækið er að kalla fram senuna. Það tekur fimm sekúndur eða lengur. Þangað til er aðeins hægt að þagga tækið.",
         "dacMode": "Ekki er hægt að nota þessa hnappa meðan hamur línuúttaks er DAC.",
-        "unknownFunction": "Ekki er hægt að nota hnapp meðan aðgerð hans er óþekkt."
+        "unknownFunction": "Ekki er hægt að nota hnapp meðan aðgerð hans er óþekkt.",
+        "media": "Margmiðlunarstýring",
+        "previousTrack": "Fyrra lag",
+        "playPause": "Spila/hlé",
+        "nextTrack": "Næsta lag",
+        "mediaBlocked": "Margmiðlunarhnapparnir virka aðeins með USB-innganginum og viðvarandi tengingu."
     },
     "choices": "Kostir í tækinu",
     "offeredHint": "Aðeins merktu kostirnir eru í boði á hinum spjöldunum, með snúningshnappinum og með fjarstýringunni.",

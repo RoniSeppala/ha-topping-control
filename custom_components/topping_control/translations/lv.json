@@ -52,7 +52,8 @@
                     "max_volume_lo_bal": "LO BAL maksimālais skaļums (dB)",
                     "max_volume_hpa_se_high": "HPA SE maksimālais skaļums, augsts pastiprinājums (dB)",
                     "max_volume_hpa_bal_high": "HPA BAL maksimālais skaļums, augsts pastiprinājums (dB)",
-                    "max_peq_boost": "Lielākais PEQ kāpinājums (dB)"
+                    "max_peq_boost": "Lielākais PEQ kāpinājums (dB)",
+                    "media_button": "Multivides vadība"
                 },
                 "data_description": {
                     "monitoring_enabled": "Ja šī opcija ir izslēgta, Bluetooth savienojums ir brīvs, piemēram, TOPPING lietotnei, un visas vienības ir nepieejamas.",
@@ -66,7 +67,8 @@
                     "max_volume_lo_bal": "Lielākais skaļums, ko Home Assistant drīkst iestatīt šai izejai. Ja šis lauks ir tukšs, Home Assistant var tikai samazināt skaļumu.",
                     "max_volume_hpa_se_high": "Lielākais skaļums, ko Home Assistant drīkst iestatīt šai izejai, kamēr austiņu pastiprinājums ir augsts. Ja šis lauks ir tukšs, Home Assistant var tikai samazināt skaļumu.",
                     "max_volume_hpa_bal_high": "Lielākais skaļums, ko Home Assistant drīkst iestatīt šai izejai, kamēr austiņu pastiprinājums ir augsts. Ja šis lauks ir tukšs, Home Assistant var tikai samazināt skaļumu.",
-                    "max_peq_boost": "Lielākais kāpinājums, ko drīkst izraisīt PEQ filtra vai PEQ priekšpastiprinājuma maiņa no Home Assistant. Izmaiņa, kas palielinātu kāpinājumu virs šīs vērtības, tiek noraidīta. Ja vērtība ir 0 dB, neviena izmaiņa nedrīkst izraisīt kāpinājumu. Tas neierobežo, kuru PEQ vietu var izvēlēties, un neietekmē TOPPING lietotni."
+                    "max_peq_boost": "Lielākais kāpinājums, ko drīkst izraisīt PEQ filtra vai PEQ priekšpastiprinājuma maiņa no Home Assistant. Izmaiņa, kas palielinātu kāpinājumu virs šīs vērtības, tiek noraidīta. Ja vērtība ir 0 dB, neviena izmaiņa nedrīkst izraisīt kāpinājumu. Tas neierobežo, kuru PEQ vietu var izvēlēties, un neietekmē TOPPING lietotni.",
+                    "media_button": "Pievieno pogas „Atskaņot/pauzēt”, „Nākamais celiņš” un „Iepriekšējais celiņš”. Tās vada atskaņotāju datorā vai straumētājā, kas ir savienots ar ierīces USB portu. Tās darbojas tikai tad, kad ieeja ir USB, un tām vajadzīga ierīces vadība un pastāvīgs savienojums. Katrā nospiešanas reizē Home Assistant uz īsu brīdi piešķir izvēlētajai pults pogai multivides funkciju, nospiež to un pēc tam atjauno pogas sākotnējo funkciju. Šajā laikā, parasti 1 līdz 2 sekundes, šī poga uz īstās tālvadības pults arī vada atskaņotāju. Ja pa to laiku savienojums pārtrūkst, funkcija tiek atjaunota nākamajā savienojumā."
                 }
             }
         },
@@ -91,6 +93,13 @@
                 "muted": "Tikai kamēr ierīce ir apklusināta",
                 "limits": "Jebkurā laikā, ievērojot skaļuma ierobežojumus",
                 "any": "Jebkurā laikā, bez aizsardzības"
+            }
+        },
+        "media_button": {
+            "options": {
+                "off": "Izslēgts",
+                "button_a": "Ar pults pogu A",
+                "button_b": "Ar pults pogu B"
             }
         },
         "peq_channel": {
@@ -416,7 +425,8 @@
                     "gain": "Pastiprinājums",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Atskaņot/pauzēt",
-                    "previous_track": "Iepriekšējais celiņš"
+                    "previous_track": "Iepriekšējais celiņš",
+                    "next_track": "Nākamais celiņš"
                 }
             },
             "multifunction_double_key_control": {
@@ -434,7 +444,8 @@
                     "gain": "Pastiprinājums",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Atskaņot/pauzēt",
-                    "previous_track": "Iepriekšējais celiņš"
+                    "previous_track": "Iepriekšējais celiņš",
+                    "next_track": "Nākamais celiņš"
                 }
             },
             "remote_a_key_function_control": {
@@ -452,7 +463,8 @@
                     "gain": "Pastiprinājums",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Atskaņot/pauzēt",
-                    "previous_track": "Iepriekšējais celiņš"
+                    "previous_track": "Iepriekšējais celiņš",
+                    "next_track": "Nākamais celiņš"
                 }
             },
             "remote_b_key_function_control": {
@@ -470,7 +482,8 @@
                     "gain": "Pastiprinājums",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Atskaņot/pauzēt",
-                    "previous_track": "Iepriekšējais celiņš"
+                    "previous_track": "Iepriekšējais celiņš",
+                    "next_track": "Nākamais celiņš"
                 }
             },
             "volume_memory_mode_control": {
@@ -511,7 +524,10 @@
             "scene_c1": {"name": "Ielādēt ainu C1"},
             "scene_c2": {"name": "Ielādēt ainu C2"},
             "button_a": {"name": "Nospiest pults pogu A"},
-            "button_b": {"name": "Nospiest pults pogu B"}
+            "button_b": {"name": "Nospiest pults pogu B"},
+            "media_play_pause": {"name": "Atskaņot/pauzēt"},
+            "media_next_track": {"name": "Nākamais celiņš"},
+            "media_previous_track": {"name": "Iepriekšējais celiņš"}
         },
         "binary_sensor": {
             "power": {"name": "Barošana"},
@@ -713,7 +729,8 @@
                     "gain": "Pastiprinājums",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Atskaņot/pauzēt",
-                    "previous_track": "Iepriekšējais celiņš"
+                    "previous_track": "Iepriekšējais celiņš",
+                    "next_track": "Nākamais celiņš"
                 }
             },
             "multifunction_key_raw": {
@@ -731,7 +748,8 @@
                     "gain": "Pastiprinājums",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Atskaņot/pauzēt",
-                    "previous_track": "Iepriekšējais celiņš"
+                    "previous_track": "Iepriekšējais celiņš",
+                    "next_track": "Nākamais celiņš"
                 }
             },
             "output_options_raw": {"name": "Izejas opcijas (neapstrādātas)"},
@@ -775,7 +793,8 @@
                     "gain": "Pastiprinājums",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Atskaņot/pauzēt",
-                    "previous_track": "Iepriekšējais celiņš"
+                    "previous_track": "Iepriekšējais celiņš",
+                    "next_track": "Nākamais celiņš"
                 }
             },
             "remote_b_key_function_raw": {
@@ -793,7 +812,8 @@
                     "gain": "Pastiprinājums",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Atskaņot/pauzēt",
-                    "previous_track": "Iepriekšējais celiņš"
+                    "previous_track": "Iepriekšējais celiņš",
+                    "next_track": "Nākamais celiņš"
                 }
             },
             "remote_enable_raw": {
@@ -910,6 +930,7 @@
         "limit_exceeded": {"message": "Pieprasītais skaļums pārsniedz iestatīto maksimālo skaļumu"},
         "loud_change": {"message": "Šīs izmaiņas var ielādēt skaļāku līmeni: vispirms apklusiniet ierīci vai integrācijas opcijās mainiet, kad šādas izmaiņas ir atļautas"},
         "maybe_added": {"message": "PEQ profils, iespējams, ir pievienots, tāpēc pirms atkārtota mēģinājuma pārbaudiet profilus: {error}"},
+        "maybe_pressed": {"message": "Iespējams, ka atskaņotājs ir saņēmis multivides taustiņa komandu, bet iespējams, ka nav, un tā netiek sūtīta atkārtoti: {error}"},
         "maybe_renamed": {"message": "PEQ profilam, iespējams, jau ir jaunais nosaukums, tāpēc pirms atkārtota mēģinājuma to pārbaudiet: {error}"},
         "maybe_saved": {"message": "Iespējams, ka aina ir pārrakstīta, bet iespējams, ka nav. Ja vēlaties būt drošs, saglabājiet to vēlreiz: {error}"},
         "maybe_still_muted": {"message": "Ierīce, iespējams, joprojām ir apklusināta: {error}"},

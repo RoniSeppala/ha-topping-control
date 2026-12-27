@@ -52,7 +52,8 @@
                     "max_volume_lo_bal": "Máximo de LO BAL (dB)",
                     "max_volume_hpa_se_high": "Máximo de HPA SE, ganancia alta (dB)",
                     "max_volume_hpa_bal_high": "Máximo de HPA BAL, ganancia alta (dB)",
-                    "max_peq_boost": "Reforzo máximo do PEQ (dB)"
+                    "max_peq_boost": "Reforzo máximo do PEQ (dB)",
+                    "media_button": "Control multimedia"
                 },
                 "data_description": {
                     "monitoring_enabled": "Se esta opción está desactivada, a conexión Bluetooth queda libre, por exemplo para a aplicación TOPPING, e todas as entidades están non dispoñibles.",
@@ -66,7 +67,8 @@
                     "max_volume_lo_bal": "O volume máis alto que Home Assistant pode establecer nesta saída. Se este campo está baleiro, Home Assistant só pode baixar o volume.",
                     "max_volume_hpa_se_high": "O volume máis alto que Home Assistant pode establecer nesta saída mentres a ganancia dos auriculares é alta. Se este campo está baleiro, Home Assistant só pode baixar o volume.",
                     "max_volume_hpa_bal_high": "O volume máis alto que Home Assistant pode establecer nesta saída mentres a ganancia dos auriculares é alta. Se este campo está baleiro, Home Assistant só pode baixar o volume.",
-                    "max_peq_boost": "O maior reforzo que un cambio dun filtro do PEQ ou da preamplificación do PEQ desde Home Assistant pode causar. Rexéitase un cambio que subiría o reforzo por riba deste valor. Con 0 dB, ningún cambio pode causar reforzo. Isto non limita que rañura de PEQ se pode seleccionar, e non afecta á aplicación TOPPING."
+                    "max_peq_boost": "O maior reforzo que un cambio dun filtro do PEQ ou da preamplificación do PEQ desde Home Assistant pode causar. Rexéitase un cambio que subiría o reforzo por riba deste valor. Con 0 dB, ningún cambio pode causar reforzo. Isto non limita que rañura de PEQ se pode seleccionar, e non afecta á aplicación TOPPING.",
+                    "media_button": "Engade os botóns «Reproducir/pausa», «Pista seguinte» e «Pista anterior». Controlan o reprodutor do computador ou do reprodutor en rede que está conectado ao porto USB do dispositivo. Só funcionan mentres a entrada é USB, e precisan o control do dispositivo e unha conexión permanente. En cada pulsación, Home Assistant dálle brevemente a función multimedia ao botón do mando escollido, prémeo e despois restaura a súa función orixinal. Durante ese tempo, normalmente de 1 a 2 segundos, ese botón do mando físico tamén controla o reprodutor. Se a conexión se perde polo medio, a función restáurase na seguinte conexión."
                 }
             }
         },
@@ -91,6 +93,13 @@
                 "muted": "Só mentres está silenciado",
                 "limits": "En calquera momento, dentro dos límites de volume",
                 "any": "En calquera momento, sen protección"
+            }
+        },
+        "media_button": {
+            "options": {
+                "off": "Desactivado",
+                "button_a": "Co botón A do mando",
+                "button_b": "Co botón B do mando"
             }
         },
         "peq_channel": {
@@ -416,7 +425,8 @@
                     "gain": "Ganancia",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Reproducir/pausa",
-                    "previous_track": "Pista anterior"
+                    "previous_track": "Pista anterior",
+                    "next_track": "Pista seguinte"
                 }
             },
             "multifunction_double_key_control": {
@@ -434,7 +444,8 @@
                     "gain": "Ganancia",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Reproducir/pausa",
-                    "previous_track": "Pista anterior"
+                    "previous_track": "Pista anterior",
+                    "next_track": "Pista seguinte"
                 }
             },
             "remote_a_key_function_control": {
@@ -452,7 +463,8 @@
                     "gain": "Ganancia",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Reproducir/pausa",
-                    "previous_track": "Pista anterior"
+                    "previous_track": "Pista anterior",
+                    "next_track": "Pista seguinte"
                 }
             },
             "remote_b_key_function_control": {
@@ -470,7 +482,8 @@
                     "gain": "Ganancia",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Reproducir/pausa",
-                    "previous_track": "Pista anterior"
+                    "previous_track": "Pista anterior",
+                    "next_track": "Pista seguinte"
                 }
             },
             "volume_memory_mode_control": {
@@ -511,7 +524,10 @@
             "scene_c1": {"name": "Recuperar escena C1"},
             "scene_c2": {"name": "Recuperar escena C2"},
             "button_a": {"name": "Premer o botón A do mando"},
-            "button_b": {"name": "Premer o botón B do mando"}
+            "button_b": {"name": "Premer o botón B do mando"},
+            "media_play_pause": {"name": "Reproducir/pausa"},
+            "media_next_track": {"name": "Pista seguinte"},
+            "media_previous_track": {"name": "Pista anterior"}
         },
         "binary_sensor": {
             "power": {"name": "Acendido/apagado"},
@@ -713,7 +729,8 @@
                     "gain": "Ganancia",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Reproducir/pausa",
-                    "previous_track": "Pista anterior"
+                    "previous_track": "Pista anterior",
+                    "next_track": "Pista seguinte"
                 }
             },
             "multifunction_key_raw": {
@@ -731,7 +748,8 @@
                     "gain": "Ganancia",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Reproducir/pausa",
-                    "previous_track": "Pista anterior"
+                    "previous_track": "Pista anterior",
+                    "next_track": "Pista seguinte"
                 }
             },
             "output_options_raw": {"name": "Opcións de saída (sen procesar)"},
@@ -775,7 +793,8 @@
                     "gain": "Ganancia",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Reproducir/pausa",
-                    "previous_track": "Pista anterior"
+                    "previous_track": "Pista anterior",
+                    "next_track": "Pista seguinte"
                 }
             },
             "remote_b_key_function_raw": {
@@ -793,7 +812,8 @@
                     "gain": "Ganancia",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Reproducir/pausa",
-                    "previous_track": "Pista anterior"
+                    "previous_track": "Pista anterior",
+                    "next_track": "Pista seguinte"
                 }
             },
             "remote_enable_raw": {
@@ -910,6 +930,7 @@
         "limit_exceeded": {"message": "O volume solicitado supera o máximo configurado"},
         "loud_change": {"message": "Este cambio pode recuperar un volume máis alto: silencia antes o dispositivo, ou cambia nas opcións da integración cando se permiten estes cambios"},
         "maybe_added": {"message": "É posible que o perfil do PEQ se engadise, así que comproba os perfís antes de tentalo de novo: {error}"},
+        "maybe_pressed": {"message": "É posible que o reprodutor recibise a tecla multimedia ou que non, e non se envía de novo: {error}"},
         "maybe_renamed": {"message": "É posible que o perfil do PEQ xa teña o novo nome, así que compróbao antes de tentalo de novo: {error}"},
         "maybe_saved": {"message": "É posible que a escena se sobrescribise ou que non. Gárdaa de novo se queres asegurarte: {error}"},
         "maybe_still_muted": {"message": "É posible que o dispositivo siga silenciado: {error}"},

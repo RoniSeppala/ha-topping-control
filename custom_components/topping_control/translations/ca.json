@@ -52,7 +52,8 @@
                     "max_volume_lo_bal": "Màxim de LO BAL (dB)",
                     "max_volume_hpa_se_high": "Màxim de HPA SE, guany alt (dB)",
                     "max_volume_hpa_bal_high": "Màxim de HPA BAL, guany alt (dB)",
-                    "max_peq_boost": "Reforç màxim del PEQ (dB)"
+                    "max_peq_boost": "Reforç màxim del PEQ (dB)",
+                    "media_button": "Control multimèdia"
                 },
                 "data_description": {
                     "monitoring_enabled": "Si aquesta opció està desactivada, la connexió Bluetooth queda lliure, per exemple per a l’aplicació TOPPING, i totes les entitats passen a estar no disponibles.",
@@ -66,7 +67,8 @@
                     "max_volume_lo_bal": "El volum més alt que Home Assistant pot establir en aquesta sortida. Si aquest camp és buit, Home Assistant només pot abaixar el volum.",
                     "max_volume_hpa_se_high": "El volum més alt que Home Assistant pot establir en aquesta sortida mentre el guany dels auriculars és alt. Si aquest camp és buit, Home Assistant només pot abaixar el volum.",
                     "max_volume_hpa_bal_high": "El volum més alt que Home Assistant pot establir en aquesta sortida mentre el guany dels auriculars és alt. Si aquest camp és buit, Home Assistant només pot abaixar el volum.",
-                    "max_peq_boost": "El reforç més alt que un canvi d’un filtre del PEQ o de la preamplificació del PEQ des de Home Assistant pot causar. Es rebutja un canvi que apujaria el reforç per damunt d’aquest valor. A 0 dB, cap canvi no pot causar reforç. Això no limita quina ranura de PEQ es pot seleccionar, i no afecta l’aplicació TOPPING."
+                    "max_peq_boost": "El reforç més alt que un canvi d’un filtre del PEQ o de la preamplificació del PEQ des de Home Assistant pot causar. Es rebutja un canvi que apujaria el reforç per damunt d’aquest valor. A 0 dB, cap canvi no pot causar reforç. Això no limita quina ranura de PEQ es pot seleccionar, i no afecta l’aplicació TOPPING.",
+                    "media_button": "Afegeix els botons «Reprodueix/pausa», «Pista següent» i «Pista anterior». Controlen el reproductor de l’ordinador o de l’streamer connectat al port USB del dispositiu. Només funcionen mentre l’entrada és USB, i requereixen el control del dispositiu i una connexió permanent. A cada pulsació, Home Assistant assigna breument la funció multimèdia al botó triat del comandament, el prem i després restaura la seva funció original. Durant aquest temps, normalment d’1 a 2 segons, aquest botó del comandament físic també controla el reproductor. Si la connexió es perd entremig, la funció es restaura en la connexió següent."
                 }
             }
         },
@@ -91,6 +93,13 @@
                 "muted": "Només mentre està silenciat",
                 "limits": "En qualsevol moment, dins dels límits de volum",
                 "any": "En qualsevol moment, sense protecció"
+            }
+        },
+        "media_button": {
+            "options": {
+                "off": "Desactivat",
+                "button_a": "Amb el botó A del comandament",
+                "button_b": "Amb el botó B del comandament"
             }
         },
         "peq_channel": {
@@ -416,7 +425,8 @@
                     "gain": "Guany",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Reprodueix/pausa",
-                    "previous_track": "Pista anterior"
+                    "previous_track": "Pista anterior",
+                    "next_track": "Pista següent"
                 }
             },
             "multifunction_double_key_control": {
@@ -434,7 +444,8 @@
                     "gain": "Guany",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Reprodueix/pausa",
-                    "previous_track": "Pista anterior"
+                    "previous_track": "Pista anterior",
+                    "next_track": "Pista següent"
                 }
             },
             "remote_a_key_function_control": {
@@ -452,7 +463,8 @@
                     "gain": "Guany",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Reprodueix/pausa",
-                    "previous_track": "Pista anterior"
+                    "previous_track": "Pista anterior",
+                    "next_track": "Pista següent"
                 }
             },
             "remote_b_key_function_control": {
@@ -470,7 +482,8 @@
                     "gain": "Guany",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Reprodueix/pausa",
-                    "previous_track": "Pista anterior"
+                    "previous_track": "Pista anterior",
+                    "next_track": "Pista següent"
                 }
             },
             "volume_memory_mode_control": {
@@ -511,7 +524,10 @@
             "scene_c1": {"name": "Recupera l’escena C1"},
             "scene_c2": {"name": "Recupera l’escena C2"},
             "button_a": {"name": "Prem el botó A del comandament"},
-            "button_b": {"name": "Prem el botó B del comandament"}
+            "button_b": {"name": "Prem el botó B del comandament"},
+            "media_play_pause": {"name": "Reprodueix/pausa"},
+            "media_next_track": {"name": "Pista següent"},
+            "media_previous_track": {"name": "Pista anterior"}
         },
         "binary_sensor": {
             "power": {"name": "Engega/apaga"},
@@ -713,7 +729,8 @@
                     "gain": "Guany",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Reprodueix/pausa",
-                    "previous_track": "Pista anterior"
+                    "previous_track": "Pista anterior",
+                    "next_track": "Pista següent"
                 }
             },
             "multifunction_key_raw": {
@@ -731,7 +748,8 @@
                     "gain": "Guany",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Reprodueix/pausa",
-                    "previous_track": "Pista anterior"
+                    "previous_track": "Pista anterior",
+                    "next_track": "Pista següent"
                 }
             },
             "output_options_raw": {"name": "Opcions de sortida (sense processar)"},
@@ -775,7 +793,8 @@
                     "gain": "Guany",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Reprodueix/pausa",
-                    "previous_track": "Pista anterior"
+                    "previous_track": "Pista anterior",
+                    "next_track": "Pista següent"
                 }
             },
             "remote_b_key_function_raw": {
@@ -793,7 +812,8 @@
                     "gain": "Guany",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Reprodueix/pausa",
-                    "previous_track": "Pista anterior"
+                    "previous_track": "Pista anterior",
+                    "next_track": "Pista següent"
                 }
             },
             "remote_enable_raw": {
@@ -910,6 +930,7 @@
         "limit_exceeded": {"message": "El volum sol·licitat supera el màxim configurat"},
         "loud_change": {"message": "Aquest canvi pot recuperar un volum més alt: silencia abans el dispositiu, o canvia a les opcions de la integració quan es permeten aquests canvis"},
         "maybe_added": {"message": "És possible que el perfil de PEQ s’hagi afegit, així que comprova els perfils abans de tornar-ho a provar: {error}"},
+        "maybe_pressed": {"message": "És possible que el reproductor hagi rebut la tecla multimèdia o que no, i no es torna a enviar: {error}"},
         "maybe_renamed": {"message": "És possible que el perfil de PEQ ja tingui el nom nou, així que comprova-ho abans de tornar-ho a provar: {error}"},
         "maybe_saved": {"message": "És possible que l’escena s’hagi sobreescrit o que no. Torna-la a desar si vols estar-ne segur: {error}"},
         "maybe_still_muted": {"message": "És possible que el dispositiu continuï silenciat: {error}"},

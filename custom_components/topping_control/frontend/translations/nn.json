@@ -79,7 +79,12 @@
         "pressing": "Ventar på at eininga skal utføre funksjonen til knappen.",
         "recalling": "Eininga gjenopprettar scena. Det tek fem sekund eller lenger. Fram til då verkar berre lydlaus.",
         "dacMode": "Desse knappane kan ikkje brukast medan modusen for linjeutgangen er DAC.",
-        "unknownFunction": "Ein knapp kan ikkje brukast så lenge funksjonen er ukjend."
+        "unknownFunction": "Ein knapp kan ikkje brukast så lenge funksjonen er ukjend.",
+        "media": "Mediestyring",
+        "previousTrack": "Førre spor",
+        "playPause": "Spel av/pause",
+        "nextTrack": "Neste spor",
+        "mediaBlocked": "Medieknappane verkar berre med USB-inngangen og vedvarande tilkopling."
     },
     "choices": "Val på eininga",
     "offeredHint": "Berre dei markerte vala er tilgjengelege på dei andre korta og med dreieknappen og fjernkontrollen.",

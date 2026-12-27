@@ -52,7 +52,8 @@
                     "max_volume_lo_bal": "Maximum für LO BAL (dB)",
                     "max_volume_hpa_se_high": "Maximum für HPA SE, höchi Verstärkig (dB)",
                     "max_volume_hpa_bal_high": "Maximum für HPA BAL, höchi Verstärkig (dB)",
-                    "max_peq_boost": "Maximali PEQ-Aahebig (dB)"
+                    "max_peq_boost": "Maximali PEQ-Aahebig (dB)",
+                    "media_button": "Mediestüürig"
                 },
                 "data_description": {
                     "monitoring_enabled": "We die Option usgschautet isch, isch d Bluetooth-Verbindig frei, zum Bischpiu für d TOPPING-App, und aui Entitäte si nid verfüegbar.",
@@ -66,7 +67,8 @@
                     "max_volume_lo_bal": "Di höchschti Lutsterchi, wo Home Assistant a däm Usgang darf yystelle. We das Fäud läär isch, cha Home Assistant d Lutsterchi nume verringere.",
                     "max_volume_hpa_se_high": "Di höchschti Lutsterchi, wo Home Assistant a däm Usgang darf yystelle, solang d Chopfhörerverstärkig höch isch. We das Fäud läär isch, cha Home Assistant d Lutsterchi nume verringere.",
                     "max_volume_hpa_bal_high": "Di höchschti Lutsterchi, wo Home Assistant a däm Usgang darf yystelle, solang d Chopfhörerverstärkig höch isch. We das Fäud läär isch, cha Home Assistant d Lutsterchi nume verringere.",
-                    "max_peq_boost": "Di höchschti Aahebig, wo ne Änderig a me PEQ-Fiuter oder a der PEQ-Vorverstärkig us Home Assistant darf verursache. E Änderig, wo d Aahebig über dä Wärt würd erhöche, wird abglehnt. Bi 0 dB darf kei Änderig e Aahebig verursache. Das schränkt nid y, weli PEQ-Slot cha usgwäut wärde, und würkt sech nid uf d TOPPING-App us."
+                    "max_peq_boost": "Di höchschti Aahebig, wo ne Änderig a me PEQ-Fiuter oder a der PEQ-Vorverstärkig us Home Assistant darf verursache. E Änderig, wo d Aahebig über dä Wärt würd erhöche, wird abglehnt. Bi 0 dB darf kei Änderig e Aahebig verursache. Das schränkt nid y, weli PEQ-Slot cha usgwäut wärde, und würkt sech nid uf d TOPPING-App us.",
+                    "media_button": "Füegt d Chnöpf «Abspile/Pouse», «Nöchschts Stück» und «Vorhärigs Stück» hinzue. Si stüüre der Player ufem Computer oder Streamer, wo am USB-Aaschluss vom Grät aagschlosse isch. Si funktioniere nume, solang der Ygang USB isch, und bruuche d Grätstüürig und e duurhafti Verbindig. Bi jedem Drücke git Home Assistant em usgwählte Chnopf vor Fernbedienig churz d Mediefunktion, drückt ne und stellt de sy ursprünglechi Funktion wider här. I dere Zyt, meischtens 1 bis 2 Sekunde, stüüret dä Chnopf uf der ächte Fernbedienig ou der Player. We d Verbindig derzwüsche verlore geit, wird d Funktion bi der nächschte Verbindig wider härgstellt."
                 }
             }
         },
@@ -91,6 +93,13 @@
                 "muted": "Nume solang ds Grät stumm gschaltet isch",
                 "limits": "Jederzyt, innerhaub vo de Lutsterchigränze",
                 "any": "Jederzyt, ohni Schutz"
+            }
+        },
+        "media_button": {
+            "options": {
+                "off": "Us",
+                "button_a": "Mit Chnopf A vor Fernbedienig",
+                "button_b": "Mit Chnopf B vor Fernbedienig"
             }
         },
         "peq_channel": {
@@ -416,7 +425,8 @@
                     "gain": "Verstärkig",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Abspile/Pouse",
-                    "previous_track": "Vorhärigs Stück"
+                    "previous_track": "Vorhärigs Stück",
+                    "next_track": "Nöchschts Stück"
                 }
             },
             "multifunction_double_key_control": {
@@ -434,7 +444,8 @@
                     "gain": "Verstärkig",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Abspile/Pouse",
-                    "previous_track": "Vorhärigs Stück"
+                    "previous_track": "Vorhärigs Stück",
+                    "next_track": "Nöchschts Stück"
                 }
             },
             "remote_a_key_function_control": {
@@ -452,7 +463,8 @@
                     "gain": "Verstärkig",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Abspile/Pouse",
-                    "previous_track": "Vorhärigs Stück"
+                    "previous_track": "Vorhärigs Stück",
+                    "next_track": "Nöchschts Stück"
                 }
             },
             "remote_b_key_function_control": {
@@ -470,7 +482,8 @@
                     "gain": "Verstärkig",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Abspile/Pouse",
-                    "previous_track": "Vorhärigs Stück"
+                    "previous_track": "Vorhärigs Stück",
+                    "next_track": "Nöchschts Stück"
                 }
             },
             "volume_memory_mode_control": {
@@ -511,7 +524,10 @@
             "scene_c1": {"name": "Szene C1 abrüefe"},
             "scene_c2": {"name": "Szene C2 abrüefe"},
             "button_a": {"name": "Chnopf A vor Fernbedienig drücke"},
-            "button_b": {"name": "Chnopf B vor Fernbedienig drücke"}
+            "button_b": {"name": "Chnopf B vor Fernbedienig drücke"},
+            "media_play_pause": {"name": "Abspile/Pouse"},
+            "media_next_track": {"name": "Nöchschts Stück"},
+            "media_previous_track": {"name": "Vorhärigs Stück"}
         },
         "binary_sensor": {
             "power": {"name": "Yy/Us"},
@@ -713,7 +729,8 @@
                     "gain": "Verstärkig",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Abspile/Pouse",
-                    "previous_track": "Vorhärigs Stück"
+                    "previous_track": "Vorhärigs Stück",
+                    "next_track": "Nöchschts Stück"
                 }
             },
             "multifunction_key_raw": {
@@ -731,7 +748,8 @@
                     "gain": "Verstärkig",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Abspile/Pouse",
-                    "previous_track": "Vorhärigs Stück"
+                    "previous_track": "Vorhärigs Stück",
+                    "next_track": "Nöchschts Stück"
                 }
             },
             "output_options_raw": {"name": "Usgangsoptione (Rohwärt)"},
@@ -775,7 +793,8 @@
                     "gain": "Verstärkig",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Abspile/Pouse",
-                    "previous_track": "Vorhärigs Stück"
+                    "previous_track": "Vorhärigs Stück",
+                    "next_track": "Nöchschts Stück"
                 }
             },
             "remote_b_key_function_raw": {
@@ -793,7 +812,8 @@
                     "gain": "Verstärkig",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Abspile/Pouse",
-                    "previous_track": "Vorhärigs Stück"
+                    "previous_track": "Vorhärigs Stück",
+                    "next_track": "Nöchschts Stück"
                 }
             },
             "remote_enable_raw": {
@@ -910,6 +930,7 @@
         "limit_exceeded": {"message": "D aagforderet Lutsterchi isch höcher aus ds feschtgleite Maximum"},
         "loud_change": {"message": "Die Änderig cha ne lütere Pegu abrüefe: Schalt zersch ds Grät stumm, oder änder i de Optione vor Integration, wenn luti Änderige erloubt sy"},
         "maybe_added": {"message": "Ds PEQ-Profil isch villech hinzuegfüegt worde, drum prüef d Profil, bevor du’s nomau probiersch: {error}"},
+        "maybe_pressed": {"message": "Der Player het d Medietaschte villech übercho, villech ou nid, und si wird nid nomau gschickt: {error}"},
         "maybe_renamed": {"message": "Ds PEQ-Profil het villech scho der nöi Name, drum prüef’s, bevor du’s nomau probiersch: {error}"},
         "maybe_saved": {"message": "D Szene isch villech überschribe worde, villech ou nid. Speicher se nomau, we du sicher wosch sy: {error}"},
         "maybe_still_muted": {"message": "Ds Grät isch villech no stumm gschaltet: {error}"},

@@ -79,7 +79,12 @@
         "pressing": "Aguardando o dispositivo executar a função do botão.",
         "recalling": "O dispositivo está recuperando a cena. Isso leva cinco segundos ou mais. Até lá, somente o mudo funciona.",
         "dacMode": "Estes botões não podem ser usados enquanto o modo da saída de linha for DAC.",
-        "unknownFunction": "Um botão não pode ser usado enquanto sua função for desconhecida."
+        "unknownFunction": "Um botão não pode ser usado enquanto sua função for desconhecida.",
+        "media": "Controle de mídia",
+        "previousTrack": "Faixa anterior",
+        "playPause": "Reproduzir/pausar",
+        "nextTrack": "Próxima faixa",
+        "mediaBlocked": "Os botões de mídia funcionam somente com a entrada USB e uma conexão permanente."
     },
     "choices": "Escolhas no dispositivo",
     "offeredHint": "Somente as escolhas marcadas são oferecidas nos outros cartões, pelo botão giratório e pelo controle remoto.",

@@ -79,7 +79,12 @@
         "pressing": "Esperant que el dispositiu executi la funció del botó.",
         "recalling": "El dispositiu està recuperant l’escena. Triga cinc segons o més. Fins aleshores, només funciona el silenci.",
         "dacMode": "Aquests botons no es poden fer servir mentre el mode de sortida de línia sigui DAC.",
-        "unknownFunction": "Un botó no es pot fer servir mentre se’n desconegui la funció."
+        "unknownFunction": "Un botó no es pot fer servir mentre se’n desconegui la funció.",
+        "media": "Control multimèdia",
+        "previousTrack": "Pista anterior",
+        "playPause": "Reprodueix/pausa",
+        "nextTrack": "Pista següent",
+        "mediaBlocked": "Els botons multimèdia només funcionen amb l’entrada USB i una connexió permanent."
     },
     "choices": "Opcions al dispositiu",
     "offeredHint": "Només les opcions marcades s’ofereixen a les altres targetes, amb el botó giratori i amb el comandament a distància.",

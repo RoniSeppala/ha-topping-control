@@ -79,7 +79,12 @@
         "pressing": "Laukiama, kol prietaisas įvykdys mygtuko funkciją.",
         "recalling": "Prietaisas atkuria sceną. Tai trunka penkias sekundes arba ilgiau. Iki tol veikia tik nutildymas.",
         "dacMode": "Šių mygtukų negalima naudoti, kol linijinės išvesties režimas yra DAC.",
-        "unknownFunction": "Mygtuko negalima naudoti, kol jo funkcija nežinoma."
+        "unknownFunction": "Mygtuko negalima naudoti, kol jo funkcija nežinoma.",
+        "media": "Medijos valdymas",
+        "previousTrack": "Ankstesnis takelis",
+        "playPause": "Paleisti/pristabdyti",
+        "nextTrack": "Kitas takelis",
+        "mediaBlocked": "Medijos mygtukai veikia tik su USB įvestimi ir nuolatiniu ryšiu."
     },
     "choices": "Pasirinkimai prietaise",
     "offeredHint": "Tik pažymėti pasirinkimai siūlomi kitose kortelėse ir pasiekiami rankenėle bei nuotolinio valdymo pultu.",

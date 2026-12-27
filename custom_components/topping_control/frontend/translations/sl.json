@@ -79,7 +79,12 @@
         "pressing": "Čakanje, da naprava izvede funkcijo gumba.",
         "recalling": "Naprava priklicuje sceno. To traja pet sekund ali dlje. Do takrat deluje samo utišanje.",
         "dacMode": "Teh gumbov ni mogoče uporabljati, dokler je način linijskega izhoda DAC.",
-        "unknownFunction": "Gumba ni mogoče uporabljati, dokler njegova funkcija ni znana."
+        "unknownFunction": "Gumba ni mogoče uporabljati, dokler njegova funkcija ni znana.",
+        "media": "Upravljanje predstavnosti",
+        "previousTrack": "Prejšnja skladba",
+        "playPause": "Predvajanje/premor",
+        "nextTrack": "Naslednja skladba",
+        "mediaBlocked": "Predstavnostni gumbi delujejo samo z vhodom USB in trajno povezavo."
     },
     "choices": "Izbire na napravi",
     "offeredHint": "Na drugih karticah ter z vrtljivim gumbom in daljinskim upravljalnikom so na voljo samo označene izbire.",

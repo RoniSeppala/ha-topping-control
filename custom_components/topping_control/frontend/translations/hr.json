@@ -79,7 +79,12 @@
         "pressing": "Čeka se da uređaj izvrši funkciju gumba.",
         "recalling": "Uređaj učitava scenu. To traje pet sekundi ili dulje. Do tada radi samo isključenje zvuka.",
         "dacMode": "Ovi se gumbi ne mogu koristiti dok je način linijskog izlaza DAC.",
-        "unknownFunction": "Gumb se ne može koristiti dok njegova funkcija nije poznata."
+        "unknownFunction": "Gumb se ne može koristiti dok njegova funkcija nije poznata.",
+        "media": "Upravljanje medijima",
+        "previousTrack": "Prethodna pjesma",
+        "playPause": "Reprodukcija/pauza",
+        "nextTrack": "Sljedeća pjesma",
+        "mediaBlocked": "Medijski gumbi rade samo s USB ulazom i trajnom vezom."
     },
     "choices": "Izbori na uređaju",
     "offeredHint": "Samo se označeni izbori nude na ostalim karticama te putem kotačića i daljinskog upravljača.",

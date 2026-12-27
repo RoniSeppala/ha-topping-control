@@ -52,7 +52,8 @@
                     "max_volume_lo_bal": "Massimo LO BAL (dB)",
                     "max_volume_hpa_se_high": "Massimo HPA SE, guadagno alto (dB)",
                     "max_volume_hpa_bal_high": "Massimo HPA BAL, guadagno alto (dB)",
-                    "max_peq_boost": "Amplificazione massima del PEQ (dB)"
+                    "max_peq_boost": "Amplificazione massima del PEQ (dB)",
+                    "media_button": "Controllo multimediale"
                 },
                 "data_description": {
                     "monitoring_enabled": "Se questa opzione è disattivata, la connessione Bluetooth è libera, ad esempio per l’app TOPPING, e tutte le entità risultano non disponibili.",
@@ -66,7 +67,8 @@
                     "max_volume_lo_bal": "Il volume più alto che Home Assistant può impostare su questa uscita. Se questo campo è vuoto, Home Assistant può solo abbassare il volume.",
                     "max_volume_hpa_se_high": "Il volume più alto che Home Assistant può impostare su questa uscita mentre il guadagno delle cuffie è alto. Se questo campo è vuoto, Home Assistant può solo abbassare il volume.",
                     "max_volume_hpa_bal_high": "Il volume più alto che Home Assistant può impostare su questa uscita mentre il guadagno delle cuffie è alto. Se questo campo è vuoto, Home Assistant può solo abbassare il volume.",
-                    "max_peq_boost": "L’amplificazione più alta che una modifica di un filtro del PEQ o della preamplificazione del PEQ da Home Assistant può causare. Una modifica che porterebbe l’amplificazione sopra questo valore viene rifiutata. A 0 dB, nessuna modifica può causare amplificazione. Questo non limita quale slot PEQ si può selezionare, e non ha effetto sull’app TOPPING."
+                    "max_peq_boost": "L’amplificazione più alta che una modifica di un filtro del PEQ o della preamplificazione del PEQ da Home Assistant può causare. Una modifica che porterebbe l’amplificazione sopra questo valore viene rifiutata. A 0 dB, nessuna modifica può causare amplificazione. Questo non limita quale slot PEQ si può selezionare, e non ha effetto sull’app TOPPING.",
+                    "media_button": "Aggiunge i pulsanti «Riproduci/pausa», «Traccia successiva» e «Traccia precedente». Controllano il lettore sul computer o sullo streamer collegato alla porta USB del dispositivo. Funzionano solo mentre l’ingresso è USB e richiedono il controllo del dispositivo e una connessione permanente. A ogni pressione, Home Assistant assegna per un momento la funzione multimediale al pulsante scelto del telecomando, lo preme e poi ripristina la sua funzione originale. Durante questo intervallo, di solito 1 o 2 secondi, anche quel pulsante sul telecomando vero controlla il lettore. Se nel frattempo la connessione si interrompe, la funzione viene ripristinata alla connessione successiva."
                 }
             }
         },
@@ -91,6 +93,13 @@
                 "muted": "Solo mentre è silenziato",
                 "limits": "In qualsiasi momento, entro i limiti di volume",
                 "any": "In qualsiasi momento, senza protezione"
+            }
+        },
+        "media_button": {
+            "options": {
+                "off": "Disattivato",
+                "button_a": "Con il pulsante A del telecomando",
+                "button_b": "Con il pulsante B del telecomando"
             }
         },
         "peq_channel": {
@@ -416,7 +425,8 @@
                     "gain": "Guadagno",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Riproduci/pausa",
-                    "previous_track": "Traccia precedente"
+                    "previous_track": "Traccia precedente",
+                    "next_track": "Traccia successiva"
                 }
             },
             "multifunction_double_key_control": {
@@ -434,7 +444,8 @@
                     "gain": "Guadagno",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Riproduci/pausa",
-                    "previous_track": "Traccia precedente"
+                    "previous_track": "Traccia precedente",
+                    "next_track": "Traccia successiva"
                 }
             },
             "remote_a_key_function_control": {
@@ -452,7 +463,8 @@
                     "gain": "Guadagno",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Riproduci/pausa",
-                    "previous_track": "Traccia precedente"
+                    "previous_track": "Traccia precedente",
+                    "next_track": "Traccia successiva"
                 }
             },
             "remote_b_key_function_control": {
@@ -470,7 +482,8 @@
                     "gain": "Guadagno",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Riproduci/pausa",
-                    "previous_track": "Traccia precedente"
+                    "previous_track": "Traccia precedente",
+                    "next_track": "Traccia successiva"
                 }
             },
             "volume_memory_mode_control": {
@@ -511,7 +524,10 @@
             "scene_c1": {"name": "Richiama la scena C1"},
             "scene_c2": {"name": "Richiama la scena C2"},
             "button_a": {"name": "Premi il pulsante A del telecomando"},
-            "button_b": {"name": "Premi il pulsante B del telecomando"}
+            "button_b": {"name": "Premi il pulsante B del telecomando"},
+            "media_play_pause": {"name": "Riproduci/pausa"},
+            "media_next_track": {"name": "Traccia successiva"},
+            "media_previous_track": {"name": "Traccia precedente"}
         },
         "binary_sensor": {
             "power": {"name": "Accensione"},
@@ -713,7 +729,8 @@
                     "gain": "Guadagno",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Riproduci/pausa",
-                    "previous_track": "Traccia precedente"
+                    "previous_track": "Traccia precedente",
+                    "next_track": "Traccia successiva"
                 }
             },
             "multifunction_key_raw": {
@@ -731,7 +748,8 @@
                     "gain": "Guadagno",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Riproduci/pausa",
-                    "previous_track": "Traccia precedente"
+                    "previous_track": "Traccia precedente",
+                    "next_track": "Traccia successiva"
                 }
             },
             "output_options_raw": {"name": "Opzioni di uscita (valore grezzo)"},
@@ -775,7 +793,8 @@
                     "gain": "Guadagno",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Riproduci/pausa",
-                    "previous_track": "Traccia precedente"
+                    "previous_track": "Traccia precedente",
+                    "next_track": "Traccia successiva"
                 }
             },
             "remote_b_key_function_raw": {
@@ -793,7 +812,8 @@
                     "gain": "Guadagno",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Riproduci/pausa",
-                    "previous_track": "Traccia precedente"
+                    "previous_track": "Traccia precedente",
+                    "next_track": "Traccia successiva"
                 }
             },
             "remote_enable_raw": {
@@ -910,6 +930,7 @@
         "limit_exceeded": {"message": "Il volume richiesto supera il massimo configurato"},
         "loud_change": {"message": "Questa modifica può richiamare un volume più alto: silenzia prima il dispositivo, oppure cambia nelle opzioni dell’integrazione quando queste modifiche sono consentite"},
         "maybe_added": {"message": "Il profilo PEQ potrebbe essere stato aggiunto, quindi controlla i profili prima di riprovare: {error}"},
+        "maybe_pressed": {"message": "Il lettore potrebbe aver ricevuto il tasto multimediale oppure no, e il tasto non viene inviato di nuovo: {error}"},
         "maybe_renamed": {"message": "Il profilo PEQ potrebbe avere già il nuovo nome, quindi controllalo prima di riprovare: {error}"},
         "maybe_saved": {"message": "La scena potrebbe essere stata sovrascritta oppure no. Salvala di nuovo se vuoi esserne sicuro: {error}"},
         "maybe_still_muted": {"message": "Il dispositivo potrebbe essere ancora silenziato: {error}"},

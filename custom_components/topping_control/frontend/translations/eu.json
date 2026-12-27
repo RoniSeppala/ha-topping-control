@@ -79,7 +79,12 @@
         "pressing": "Gailuak botoiaren funtzioa exekutatzeko zain.",
         "recalling": "Gailua eszena berreskuratzen ari da. Bost segundo edo gehiago behar ditu. Ordura arte, mututzeak bakarrik funtzionatzen du.",
         "dacMode": "Botoi hauek ezin dira erabili linea-irteeraren modua DAC den bitartean.",
-        "unknownFunction": "Botoi bat ezin da erabili haren funtzioa ezezaguna den bitartean."
+        "unknownFunction": "Botoi bat ezin da erabili haren funtzioa ezezaguna den bitartean.",
+        "media": "Multimediaren kontrola",
+        "previousTrack": "Aurreko pista",
+        "playPause": "Erreproduzitu/pausatu",
+        "nextTrack": "Hurrengo pista",
+        "mediaBlocked": "Multimedia-botoiek USB sarrerarekin eta konexio iraunkorrarekin bakarrik funtzionatzen dute."
     },
     "choices": "Gailuko aukerak",
     "offeredHint": "Markatutako aukerak bakarrik eskaintzen dira beste txarteletan, botoi birakarian eta urruneko agintean.",

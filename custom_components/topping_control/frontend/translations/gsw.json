@@ -79,7 +79,12 @@
         "pressing": "Warte, bis ds Grät d Funktion vom Chnopf usfüehrt.",
         "recalling": "Ds Grät rüeft d Szene ab. Das geit füf Sekunde oder lenger. Bis denn funktioniert nume ds Stummschalte.",
         "dacMode": "Die Chnöpf chöi nid bruucht wärde, solang der Line-Out-Modus DAC isch.",
-        "unknownFunction": "E Chnopf cha nid bruucht wärde, solang sini Funktion unbekannt isch."
+        "unknownFunction": "E Chnopf cha nid bruucht wärde, solang sini Funktion unbekannt isch.",
+        "media": "Mediestüürig",
+        "previousTrack": "Vorhärigs Stück",
+        "playPause": "Abspile/Pouse",
+        "nextTrack": "Nöchschts Stück",
+        "mediaBlocked": "D Mediechnöpf funktioniere nume mit em USB-Ygang und ere duurhafte Verbindig."
     },
     "choices": "Uswaumüglechkeite am Grät",
     "offeredHint": "Nume di markierte Uswaumüglechkeite wärde uf den andere Charte, vom Drähchnopf und vo der Fernbedienig aabote.",

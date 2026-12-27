@@ -245,6 +245,9 @@ SELECTORS = {266, 272, 274, 284, 344, 346, 348, 358, 362, 368, 372, 374, 390} | 
 # Sent directly in the later session, and not yet under mute.
 LATER = {266, 272, 348, 358, 362, 390, 405, 408} | KEYS | SWITCHES
 IMPLEMENTED = SELECTORS | SWITCHES | LEVEL | EFFECTS
+# The app does not offer next track, so there is no captured frame. The device accepted
+# it for all four functions and reported it; see "Media keys" in control-protocol.md.
+NEXT_TRACK = {356, 380, 382, 406}
 # Bit masks of the enabled choices, captured with each choice turned off once.
 RANGES = {364, 366, 409, 410, 411}
 # Settings that recall a stored level or stored sound processing.
@@ -321,6 +324,8 @@ def test_offered_settings_have_complete_evidence() -> None:
             # EQ8 was captured later, and is checked in test_peq_edit.py. EQ9 and
             # EQ10 follow the same numbering, but were not sent.
             labels = {slot: label for slot, label in labels.items() if slot < 8}
+        if command in NEXT_TRACK:
+            labels = {code: label for code, label in labels.items() if code != 15}
         # The app writes "0.5dB"; the existing volume step sensor uses "0.5 dB".
         assert {
             value: label.replace(" dB", "dB")
@@ -388,6 +393,7 @@ def test_requests_and_replies_match_the_captured_frames() -> None:
     assert checked.pop(330) == set(CONTROL_ARGUMENTS[330][1]) - {8, 9, 10}
     assert checked == {
         command: set(CONTROL_ARGUMENTS[command][1])
+        - ({15} if command in NEXT_TRACK else set())
         for command in IMPLEMENTED - {330, 350}
     }
 
@@ -400,7 +406,7 @@ def test_uncaptured_values_and_settings_cannot_be_encoded() -> None:
                 build_request(command, 1, {field: value})
     with pytest.raises(ProtocolError):
         build_request(403, 1, {"dim_screen_timeout": 20})
-    for code in (10, 12, 15):
+    for code in (10, 12, 16):
         with pytest.raises(ProtocolError):
             build_request(356, 1, {"multifunction_key": code})
     # The request name is internal; callers use the reported field.

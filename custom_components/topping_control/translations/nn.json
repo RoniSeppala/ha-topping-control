@@ -52,7 +52,8 @@
                     "max_volume_lo_bal": "Maksimum for LO BAL (dB)",
                     "max_volume_hpa_se_high": "Maksimum for HPA SE, høg forsterking (dB)",
                     "max_volume_hpa_bal_high": "Maksimum for HPA BAL, høg forsterking (dB)",
-                    "max_peq_boost": "Maksimal PEQ-boost (dB)"
+                    "max_peq_boost": "Maksimal PEQ-boost (dB)",
+                    "media_button": "Mediestyring"
                 },
                 "data_description": {
                     "monitoring_enabled": "Dersom dette er slått av, er Bluetooth-tilkoplinga ledig, til dømes for TOPPING-appen, og alle entitetar er utilgjengelege.",
@@ -66,7 +67,8 @@
                     "max_volume_lo_bal": "Det høgaste volumet som Home Assistant har lov til å stille inn på denne utgangen. Dersom dette feltet er tomt, kan Home Assistant berre skru ned volumet.",
                     "max_volume_hpa_se_high": "Det høgaste volumet som Home Assistant har lov til å stille inn på denne utgangen medan forsterkinga for hovudtelefonar er høg. Dersom dette feltet er tomt, kan Home Assistant berre skru ned volumet.",
                     "max_volume_hpa_bal_high": "Det høgaste volumet som Home Assistant har lov til å stille inn på denne utgangen medan forsterkinga for hovudtelefonar er høg. Dersom dette feltet er tomt, kan Home Assistant berre skru ned volumet.",
-                    "max_peq_boost": "Den høgaste boosten som ei endring av eit PEQ-filter eller av PEQ-forforsterkinga frå Home Assistant har lov til å føre til. Ei endring som ville ha heva boosten over denne verdien, blir avvist. Ved 0 dB får inga endring føre til ein boost. Dette avgrensar ikkje kva PEQ-plass som kan veljast, og det påverkar ikkje TOPPING-appen."
+                    "max_peq_boost": "Den høgaste boosten som ei endring av eit PEQ-filter eller av PEQ-forforsterkinga frå Home Assistant har lov til å føre til. Ei endring som ville ha heva boosten over denne verdien, blir avvist. Ved 0 dB får inga endring føre til ein boost. Dette avgrensar ikkje kva PEQ-plass som kan veljast, og det påverkar ikkje TOPPING-appen.",
+                    "media_button": "Dette legg til knappane «Spel av/pause», «Neste spor» og «Førre spor». Dei styrer spelaren på datamaskina eller strøymaren som er kopla til USB-porten på eininga. Dei verkar berre medan inngangen er USB, og krev styring av eininga og vedvarande tilkopling. Ved kvart trykk gir Home Assistant den valde knappen på fjernkontrollen mediefunksjonen ei kort stund, trykkjer på han og gjenopprettar deretter den opphavlege funksjonen. I denne tida, vanlegvis 1 til 2 sekund, styrer òg den knappen på den fysiske fjernkontrollen spelaren. Dersom tilkoplinga blir broten i mellomtida, blir funksjonen gjenoppretta ved neste tilkopling."
                 }
             }
         },
@@ -91,6 +93,13 @@
                 "muted": "Berre når eininga er på lydlaus",
                 "limits": "Når som helst, innanfor volumgrensene",
                 "any": "Når som helst, utan vern"
+            }
+        },
+        "media_button": {
+            "options": {
+                "off": "Av",
+                "button_a": "Med knapp A på fjernkontrollen",
+                "button_b": "Med knapp B på fjernkontrollen"
             }
         },
         "peq_channel": {
@@ -416,7 +425,8 @@
                     "gain": "Forsterking",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Spel av/pause",
-                    "previous_track": "Førre spor"
+                    "previous_track": "Førre spor",
+                    "next_track": "Neste spor"
                 }
             },
             "multifunction_double_key_control": {
@@ -434,7 +444,8 @@
                     "gain": "Forsterking",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Spel av/pause",
-                    "previous_track": "Førre spor"
+                    "previous_track": "Førre spor",
+                    "next_track": "Neste spor"
                 }
             },
             "remote_a_key_function_control": {
@@ -452,7 +463,8 @@
                     "gain": "Forsterking",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Spel av/pause",
-                    "previous_track": "Førre spor"
+                    "previous_track": "Førre spor",
+                    "next_track": "Neste spor"
                 }
             },
             "remote_b_key_function_control": {
@@ -470,7 +482,8 @@
                     "gain": "Forsterking",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Spel av/pause",
-                    "previous_track": "Førre spor"
+                    "previous_track": "Førre spor",
+                    "next_track": "Neste spor"
                 }
             },
             "volume_memory_mode_control": {
@@ -511,7 +524,10 @@
             "scene_c1": {"name": "Gjenopprett scene C1"},
             "scene_c2": {"name": "Gjenopprett scene C2"},
             "button_a": {"name": "Trykk på knapp A på fjernkontrollen"},
-            "button_b": {"name": "Trykk på knapp B på fjernkontrollen"}
+            "button_b": {"name": "Trykk på knapp B på fjernkontrollen"},
+            "media_play_pause": {"name": "Spel av/pause"},
+            "media_next_track": {"name": "Neste spor"},
+            "media_previous_track": {"name": "Førre spor"}
         },
         "binary_sensor": {
             "power": {"name": "Straum"},
@@ -713,7 +729,8 @@
                     "gain": "Forsterking",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Spel av/pause",
-                    "previous_track": "Førre spor"
+                    "previous_track": "Førre spor",
+                    "next_track": "Neste spor"
                 }
             },
             "multifunction_key_raw": {
@@ -731,7 +748,8 @@
                     "gain": "Forsterking",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Spel av/pause",
-                    "previous_track": "Førre spor"
+                    "previous_track": "Førre spor",
+                    "next_track": "Neste spor"
                 }
             },
             "output_options_raw": {"name": "Val for utgang (råverdi)"},
@@ -775,7 +793,8 @@
                     "gain": "Forsterking",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Spel av/pause",
-                    "previous_track": "Førre spor"
+                    "previous_track": "Førre spor",
+                    "next_track": "Neste spor"
                 }
             },
             "remote_b_key_function_raw": {
@@ -793,7 +812,8 @@
                     "gain": "Forsterking",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Spel av/pause",
-                    "previous_track": "Førre spor"
+                    "previous_track": "Førre spor",
+                    "next_track": "Neste spor"
                 }
             },
             "remote_enable_raw": {
@@ -910,6 +930,7 @@
         "limit_exceeded": {"message": "Det ønskte volumet er over det innstilte maksimumet"},
         "loud_change": {"message": "Denne endringa kan gjenopprette eit høgare lydnivå: Set eininga på lydlaus først, eller endre når slike endringar er tillatne, i innstillingane for integrasjonen"},
         "maybe_added": {"message": "PEQ-profilen kan ha blitt lagd til, så kontroller profilane før du prøver igjen: {error}"},
+        "maybe_pressed": {"message": "Spelaren kan ha fått medietasten, men det er ikkje sikkert, og han blir ikkje send på nytt: {error}"},
         "maybe_renamed": {"message": "PEQ-profilen kan allereie ha det nye namnet, så kontroller han før du prøver igjen: {error}"},
         "maybe_saved": {"message": "Scena kan ha blitt overskriven, men det er ikkje sikkert. Lagre ho på nytt om du vil vere sikker: {error}"},
         "maybe_still_muted": {"message": "Eininga kan framleis vere på lydlaus: {error}"},

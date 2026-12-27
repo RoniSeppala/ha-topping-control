@@ -49,6 +49,10 @@ MESSAGES = {
         "The PEQ profile may have been added, so check the profiles before you try "
         "again: {error}"
     ),
+    "maybe_pressed": (
+        "The player may or may not have received the media key, and it is not sent "
+        "again: {error}"
+    ),
     "maybe_renamed": (
         "The PEQ profile may already have the new name, so check it before you try "
         "again: {error}"

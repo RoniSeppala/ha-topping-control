@@ -70,6 +70,8 @@ CMD_OUTPUT_RANGE = 366
 CMD_STEP = 370
 CMD_VOLUME_MEMORY = 376
 CMD_PEQ_MEMORY = 378
+CMD_BUTTON_A_FUNCTION = 380
+CMD_BUTTON_B_FUNCTION = 382
 CMD_BUTTON_A = 384
 CMD_BUTTON_B = 386
 CMD_CROSSFEED_MEMORY = 392
@@ -93,6 +95,11 @@ BUTTON_FUNCTIONS = {
     CMD_BUTTON_A: "remote_a_key_function",
     CMD_BUTTON_B: "remote_b_key_function",
 }
+# The commands that assign those functions.
+BUTTON_ASSIGNMENTS = {
+    CMD_BUTTON_A: CMD_BUTTON_A_FUNCTION,
+    CMD_BUTTON_B: CMD_BUTTON_B_FUNCTION,
+}
 # These commands have no value, neither in the request nor in the reply.
 ACTION_COMMANDS = (*SCENE_COMMANDS, *BUTTON_FUNCTIONS)
 # A change to one of these settings can also change the active volume or gain.
@@ -105,9 +112,13 @@ KEY_PEQ = 6
 KEY_POWER_TRIGGER = 7
 KEY_GAIN = 9
 KEY_CROSSFEED = 11
-# Functions of the knob and of the two free remote control buttons. The device
-# also reports 15 after a change in its own menu; its meaning is unknown. Home
-# Assistant translates only options in lower case. The labels of the official app
+KEY_PLAY_PAUSE = 13
+KEY_PREVIOUS_TRACK = 14
+KEY_NEXT_TRACK = 15
+# The device sends these keys to the computer on its USB port.
+MEDIA_FUNCTIONS = (KEY_PLAY_PAUSE, KEY_PREVIOUS_TRACK, KEY_NEXT_TRACK)
+# Functions of the knob and of the two free remote control buttons. Home Assistant
+# translates only options in lower case. The labels of the official app
 # are their English texts in translations/en.json.
 _KEY_FUNCTIONS = {
     KEY_INPUT: "input_select",
@@ -121,8 +132,9 @@ _KEY_FUNCTIONS = {
     8: "pcm_filter",
     KEY_GAIN: "gain",
     KEY_CROSSFEED: "crossfeed",
-    13: "play_pause",
-    14: "previous_track",
+    KEY_PLAY_PAUSE: "play_pause",
+    KEY_PREVIOUS_TRACK: "previous_track",
+    KEY_NEXT_TRACK: "next_track",
 }
 
 # Settings that cannot raise the volume, with every value of the official app
@@ -177,8 +189,8 @@ SETTING_OPTIONS: dict[int, tuple[str, dict[int, str]]] = {
         "vu_display_mode",
         {0: "all_on", 1: "normal_page", 2: "fft_page", 3: "all_off"},
     ),
-    380: ("remote_a_key_function", _KEY_FUNCTIONS),
-    382: ("remote_b_key_function", _KEY_FUNCTIONS),
+    CMD_BUTTON_A_FUNCTION: ("remote_a_key_function", _KEY_FUNCTIONS),
+    CMD_BUTTON_B_FUNCTION: ("remote_b_key_function", _KEY_FUNCTIONS),
     390: ("spdif_select", {0: "1", 1: "2"}),
     403: (
         "dim_screen_timeout",

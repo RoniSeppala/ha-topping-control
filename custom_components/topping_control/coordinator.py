@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Callable, Iterator
+from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -52,6 +52,7 @@ from .control import (
 from .errors import ErrorText, translated
 from .input_level import InputLevelHub
 from .issues import async_note_answer, async_note_failure
+from .media import MediaControl
 from .peq import PeqState, PeqTracker
 from .peq_edit import (
     PeqChange,
@@ -66,6 +67,7 @@ from .protocol import (
     BALANCE_VALUES,
     CMD_APTX,
     CMD_BALANCE,
+    CMD_BUTTON_A,
     CMD_GAIN,
     CMD_MUTE,
     CMD_PEQ_ENABLE,
@@ -102,6 +104,7 @@ from .transport import (
     CommunicationError,
     ControlRejected,
     EditPlan,
+    PersistentSession,
     Recall,
     async_get_status,
     async_retry_cleanup,
@@ -202,6 +205,10 @@ class ControlIntent:
     error: HomeAssistantError | None = None
     # The change of the PEQ filters, preamp or profiles, which has no value of its own.
     edit: PeqChange | None = None
+    # Holds the turn for the media keys, which report their own results.
+    media: bool = False
+    # Puts the function of a remote button back, which nobody has requested.
+    restores: bool = False
 
 
 @dataclass
@@ -292,6 +299,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         self._stopping = False
         self.peq = PeqTracker(self._on_peq_change)
         self.levels = InputLevelHub(self._level_obstacle, self._level_permitted)
+        self.media = MediaControl(self, entry)
         self._recovery: asyncio.TimerHandle | None = None
         self._persistent_monitor = (
             PersistentMonitor(self, POLLING_INTERVALS[mode])
@@ -304,13 +312,14 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         """Also log a recovery, which Home Assistant does only for its own polling."""
         if not self.last_update_success:
             _LOGGER.info("Fetching %s data recovered", self.name)
-        super().async_set_updated_data(data)
+        super().async_set_updated_data(self.media.mask(data))
 
     @callback
     def async_update_listeners(self) -> None:
         """Also tell those who look at the input level why it may have ended."""
         super().async_update_listeners()
         self.levels.refresh()
+        self.media.check()
 
     def _level_obstacle(self) -> str | None:
         """Return why the device cannot send the input level, if it cannot."""
@@ -356,13 +365,36 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             and self.address not in self.hass.data.get(_PENDING, {})
         ):
             return False
+        if not self._context_allows(command):
+            return False
+        return command != CMD_VOLUME or (
+            self.data.raw["is_mute"] == 0 and self.data.raw["mode"] == 0
+        )
+
+    def _context_allows(self, command: int) -> bool:
         try:
             validate_control_status(self.data, power=command == CMD_POWER)
             validate_setting_context(self.data, command)
         except ProtocolError:
             return False
-        return command != CMD_VOLUME or (
-            self.data.raw["is_mute"] == 0 and self.data.raw["mode"] == 0
+        return True
+
+    def may_restore(self, command: int) -> bool:
+        """Like available_for(), but also while the entry is ending.
+
+        A function that was only borrowed is then put back, unless device control was
+        turned off meanwhile.
+        """
+        entry = self.config_entry
+        return (
+            self.control_enabled is True
+            and self.monitoring_enabled
+            and entry is not None
+            and entry.options.get(CONF_CONTROL_ENABLED) is True
+            and self.last_update_success
+            and self.data is not None
+            and self.address not in self.hass.data.get(_PENDING, {})
+            and self._context_allows(command)
         )
 
     @property
@@ -530,6 +562,69 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             raise HomeAssistantError("Unsupported range command")
         await self._set_non_volume(command, mask)
 
+    @property
+    def monitor(self) -> PersistentMonitor:
+        """The owner of the persistent connection."""
+        assert self._persistent_monitor is not None
+        return self._persistent_monitor
+
+    @property
+    def mute_waits(self) -> bool:
+        """Whether mute was requested, which goes before everything else."""
+        return any(waiting.mutes for waiting in self._waiting)
+
+    async def async_hold_connection(
+        self, work: Callable[[PersistentSession], Awaitable[None]]
+    ) -> None:
+        """Let the media keys work after the running change, before those that wait."""
+        while (
+            self._control_task is not None
+            or self._intent is not None
+            or self._pending_volume is not None
+            or self.mute_waits
+        ):
+            await self._turn.wait()
+            if not self.media.wanted:
+                return
+        self._intent = ControlIntent(
+            CMD_BUTTON_A, 0, float("inf"), self.data, False, media=True
+        )
+        self._control_task = asyncio.current_task()
+        self._control_finished.clear()
+        try:
+            await self.monitor.hold(work)
+        finally:
+            self._control_task = None
+            self._intent = None
+            self._control_finished.set()
+            self.wake_waiting()
+
+    @property
+    def may_put_back(self) -> bool:
+        """Whether async_put_back() can start now. The next status asks again."""
+        return not self._busy and self._control_authorised()
+
+    async def async_put_back(self, command: int, value: int) -> None:
+        """Restore the function of a remote button over a fresh connection."""
+        request = self._new_intent(command, value)
+        request.restores = True
+        await self._execute(request)
+
+    def connection_error(self, error: CommunicationError) -> HomeAssistantError:
+        """Translate why the connection could not be used."""
+        return self._connection_error(error, HomeAssistantError)
+
+    def uncertain_press(
+        self, error: CommunicationError | ErrorText
+    ) -> HomeAssistantError:
+        """Say that a media key was sent, but not confirmed."""
+        if isinstance(error, CommunicationError):
+            return self._connection_error(error, HomeAssistantError, "maybe_pressed")
+        return translated(
+            HomeAssistantError,
+            ErrorText("maybe_pressed", {"error": self._localised(error)}),
+        )
+
     async def async_change_peq(self, edit: PeqChange) -> None:
         """Change the active slot or the profiles after earlier changes."""
         waiting = WaitingRequest(edit.command, 0, None, self.data, edit=edit)
@@ -597,7 +692,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         for item in self._waiting[first:]:
             item.error = translated(HomeAssistantError, DROPPED)
         del self._waiting[first:]
-        self._wake_waiting()
+        self.wake_waiting()
 
     def reported(self, field: str) -> object:
         """Return the last reported setting, or None while it is unknown."""
@@ -798,6 +893,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             self._make_way_for_mute()
         elif (command, value) == (CMD_POWER, 0):
             self._drop_waiting(reason=STANDBY_REQUESTED)
+            self.media.drop_presses(STANDBY_REQUESTED)
             # Before standby waits, so that nothing louder is sent first and a failure
             # cannot drop it.
             self.invalidate_pending_volume()
@@ -856,9 +952,10 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             self._intent is not None
             or self._pending_volume is not None
             or self._waiting
+            or self.media.holds
         )
 
-    def _wake_waiting(self) -> None:
+    def wake_waiting(self) -> None:
         self._turn.set()
         self._turn = asyncio.Event()
 
@@ -870,7 +967,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         """
         contradicted = False
         for request in (self._pending_volume, self._intent):
-            if request is not None:
+            if request is not None and not request.media:
                 # Also ends a temporary mute without unmuting.
                 request.keep_muted = True
                 if self._unmutes(request):
@@ -885,7 +982,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             else:
                 continue
             self._waiting.remove(waiting)
-        self._wake_waiting()
+        self.wake_waiting()
 
     @staticmethod
     def _unmutes(request: ControlIntent | WaitingRequest) -> bool:
@@ -917,7 +1014,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             ):
                 waiting.error = finished.error
             self._waiting.remove(waiting)
-        self._wake_waiting()
+        self.wake_waiting()
 
     @staticmethod
     def _repeats(waiting: WaitingRequest, finished: ControlIntent) -> bool:
@@ -937,9 +1034,9 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
     def _settle_waiting(self, finished: ControlIntent) -> None:
         """Let the requests that wait for a finished change follow it, or drop them."""
         if finished.error is not None:
-            if finished.revoked:
+            if finished.revoked or finished.restores:
                 # Waiting requests that remain, for example mute, do not rely on it.
-                self._wake_waiting()
+                self.wake_waiting()
             else:
                 self._drop_waiting(finished)
             return
@@ -958,7 +1055,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             following = self._waiting[0]
             following.done = self._repeats(following, finished)
             following.reuse_until = asyncio.get_running_loop().time() + BASELINE_REUSE
-        self._wake_waiting()
+        self.wake_waiting()
 
     async def _await_turn(self, waiting: WaitingRequest) -> WaitingRequest | None:
         """Wait for the changes before this one, or return None if nothing is left.
@@ -971,7 +1068,11 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         mute = waiting.mutes
         if not mute and (
             command in _ALONE
-            or (self._intent is not None and self._intent.command in _ALONE)
+            or (
+                self._intent is not None
+                and not self._intent.media
+                and self._intent.command in _ALONE
+            )
         ):
             raise translated(HomeAssistantError, ErrorText("control_in_progress"))
         if waiting.edit is not None:
@@ -993,7 +1094,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             elif len(self._waiting) >= MAX_WAITING:
                 raise translated(HomeAssistantError, ErrorText("too_many_waiting"))
             self._waiting.append(waiting)
-        self._wake_waiting()
+        self.wake_waiting()
         self.async_update_listeners()
         # The running control may take as long as a recall, which mute must outlast.
         allowed = RECALL_DEADLINE + (CONTROL_DEADLINE if mute else 0)
@@ -1008,6 +1109,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                         self._waiting[0] is waiting
                         and self._intent is None
                         and self._pending_volume is None
+                        # The function of a remote button is put back first.
+                        and (mute or not self.media.holds)
                     ):
                         await self._turn.wait()
         except BaseException as error:
@@ -1019,7 +1122,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 )
                 for item in later:
                     item.error = translated(HomeAssistantError, DROPPED)
-                self._wake_waiting()
+                self.wake_waiting()
             if isinstance(error, TimeoutError):
                 raise translated(
                     HomeAssistantError, ErrorText("control_expired")
@@ -1030,7 +1133,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         if waiting.error is not None:
             raise _again(waiting.error)
         if waiting.superseded or waiting.done:
-            self._wake_waiting()
+            self.wake_waiting()
             return None
         return waiting
 
@@ -1075,8 +1178,10 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
     async def async_set_volume(self, value: float) -> None:
         """Keep only the latest unsubmitted absolute volume request."""
         # Behind another setting, it takes its turn. Otherwise only the newest counts.
-        queues = bool(self._waiting) or (
-            self._intent is not None and self._intent.command != CMD_VOLUME
+        queues = (
+            bool(self._waiting)
+            or self.media.holds
+            or (self._intent is not None and self._intent.command != CMD_VOLUME)
         )
         had_pending = self._pending_volume is not None
         if not queues:
@@ -1097,7 +1202,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 self._waiting.pop().error = translated(
                     HomeAssistantError, ErrorText("volume_invalidated")
                 )
-                self._wake_waiting()
+                self.wake_waiting()
             raise translated(HomeAssistantError, error.message) from None
         if queues:
             await self._set_waiting_volume(attenuation)
@@ -1116,7 +1221,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 self._drop_waiting()
             raise
         finally:
-            self._wake_waiting()
+            self.wake_waiting()
             if not self._stopping:
                 self.async_update_listeners()
 
@@ -1319,6 +1424,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         cleanup_failed = False
 
         def policy(status: DeviceStatus) -> None:
+            if request.restores and not self.media.is_borrowed(status):
+                raise ProtocolError("state_mismatch", ErrorText("button_changed"))
             if recall is not None:
                 function = button_function(status, request.command)
                 if function != button_function(request.context, request.command):
@@ -1401,7 +1508,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
 
         def acknowledged(projected: DeviceStatus) -> None:
             if not self._stopping and request.command == CMD_MUTE:
-                self.data = projected
+                self.data = self.media.mask(projected)
                 self.async_update_listeners()
 
         try:
@@ -1460,6 +1567,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                     and queries_peq(self.peq, request.context),
                     edit=plan,
                 )
+                self.media.note(status)
+            self.media.assigned_by_user(request.command)
             if self._stopping:
                 raise translated(HomeAssistantError, ErrorText("entry_stopping"))
             if request.command == CMD_APTX and request.submitted:
@@ -1498,6 +1607,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 self.invalidate_pending_volume()
                 self.async_set_update_error(self._connection_error(error, UpdateFailed))
             elif not self._stopping and error.status is not None:
+                if self._persistent_monitor is None:
+                    self.media.note(error.status)
                 self._accept_status(error.status)
                 self.async_set_updated_data(error.status)
             if request.superseded and not error.cleanup_failed:
@@ -1615,6 +1726,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                         else "poll",
                         peq=self.peq,
                     )
+                self.media.note(status)
+                status = self.media.mask(status)
         except CommunicationError as error:
             self.invalidate_pending_volume()
             self.note_failure(error)
@@ -1643,6 +1756,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             self._cancel_recovery()
             self.invalidate_pending_volume()
             self._drop_waiting()
+            # While the connection is still there.
+            await self.media.async_stop()
             # The native refresh finally block can run while cancellation settles.
             self.update_interval = None
             if (

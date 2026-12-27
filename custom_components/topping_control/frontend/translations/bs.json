@@ -79,7 +79,12 @@
         "pressing": "Čeka se da uređaj izvrši funkciju dugmeta.",
         "recalling": "Uređaj učitava scenu. To traje pet sekundi ili duže. Do tada radi samo isključenje zvuka.",
         "dacMode": "Ova dugmad se ne mogu koristiti dok je način linijskog izlaza DAC.",
-        "unknownFunction": "Dugme se ne može koristiti dok njegova funkcija nije poznata."
+        "unknownFunction": "Dugme se ne može koristiti dok njegova funkcija nije poznata.",
+        "media": "Upravljanje medijima",
+        "previousTrack": "Prethodna numera",
+        "playPause": "Pusti/pauziraj",
+        "nextTrack": "Sljedeća numera",
+        "mediaBlocked": "Medijska dugmad rade samo s USB ulazom i trajnom konekcijom."
     },
     "choices": "Izbori na uređaju",
     "offeredHint": "Samo označeni izbori se nude na ostalim karticama i putem točkića i daljinskog upravljača.",

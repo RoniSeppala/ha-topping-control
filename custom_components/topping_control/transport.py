@@ -739,6 +739,8 @@ class PersistentSession(_Transaction):
         self._peq_read_at: float | None = None
         # Receives the input levels, and decides whether they are wanted.
         self.levels: InputLevelHub | None = None
+        # Learns every full status before anything else uses it.
+        self.on_status: Callable[[DeviceStatus], None] | None = None
         # Answers to the device are written between the requests, never during one.
         self._write_lock = asyncio.Lock()
         self._answer: asyncio.Task[None] | None = None
@@ -947,7 +949,23 @@ class PersistentSession(_Transaction):
         """Retrieve a complete status correlated to this request."""
         status = await self._exchange(CMD_STATUS, {})
         assert isinstance(status, DeviceStatus)
+        if self.on_status is not None:
+            self.on_status(status)
         return status
+
+    async def send(
+        self,
+        command: int,
+        arguments: Mapping[str, object],
+        check: Callable[[], None],
+        submitted: Callable[[], None] | None = None,
+    ) -> None:
+        """Send one command and wait for its reply, without reading a status.
+
+        The check runs directly before the write. A missing reply ends the session.
+        """
+        result = await self._exchange(command, arguments, check, submitted)
+        assert isinstance(result, CommandAcknowledgement)
 
     async def read_peq(self, *, required: bool = False) -> bool:
         """Query the PEQ slot, gain and filters, which the status does not hold.

@@ -52,7 +52,8 @@
                     "max_volume_lo_bal": "Najveća glasnoća za LO BAL (dB)",
                     "max_volume_hpa_se_high": "Najveća glasnoća za HPA SE, visoko pojačanje (dB)",
                     "max_volume_hpa_bal_high": "Najveća glasnoća za HPA BAL, visoko pojačanje (dB)",
-                    "max_peq_boost": "Najveće PEQ pojačanje (dB)"
+                    "max_peq_boost": "Najveće PEQ pojačanje (dB)",
+                    "media_button": "Upravljanje medijima"
                 },
                 "data_description": {
                     "monitoring_enabled": "Ako je ovo isključeno, Bluetooth veza je slobodna, na primjer za aplikaciju TOPPING, a svi su entiteti nedostupni.",
@@ -66,7 +67,8 @@
                     "max_volume_lo_bal": "Najveća glasnoća koju Home Assistant smije postaviti na ovom izlazu. Ako je ovo polje prazno, Home Assistant može samo smanjiti glasnoću.",
                     "max_volume_hpa_se_high": "Najveća glasnoća koju Home Assistant smije postaviti na ovom izlazu dok je pojačanje slušalica visoko. Ako je ovo polje prazno, Home Assistant može samo smanjiti glasnoću.",
                     "max_volume_hpa_bal_high": "Najveća glasnoća koju Home Assistant smije postaviti na ovom izlazu dok je pojačanje slušalica visoko. Ako je ovo polje prazno, Home Assistant može samo smanjiti glasnoću.",
-                    "max_peq_boost": "Najveće pojačanje koje smije izazvati promjena PEQ filtra ili PEQ predpojačanja iz Home Assistanta. Promjena koja bi povećala pojačanje iznad ove vrijednosti odbija se. Na 0 dB nijedna promjena ne smije izazvati pojačanje. Ovo ne ograničava koje se PEQ mjesto može odabrati i ne utječe na aplikaciju TOPPING."
+                    "max_peq_boost": "Najveće pojačanje koje smije izazvati promjena PEQ filtra ili PEQ predpojačanja iz Home Assistanta. Promjena koja bi povećala pojačanje iznad ove vrijednosti odbija se. Na 0 dB nijedna promjena ne smije izazvati pojačanje. Ovo ne ograničava koje se PEQ mjesto može odabrati i ne utječe na aplikaciju TOPPING.",
+                    "media_button": "Dodaje gumbe „Reprodukcija/pauza”, „Sljedeća pjesma” i „Prethodna pjesma”. Oni upravljaju playerom na računalu ili streameru koji je spojen na USB priključak uređaja. Rade samo dok je ulaz USB te zahtijevaju upravljanje uređajem i trajnu vezu. Pri svakom pritisku Home Assistant odabranom gumbu daljinskog upravljača nakratko dodijeli medijsku funkciju, pritisne ga i zatim vrati njegovu izvornu funkciju. Tijekom tog vremena, obično 1 do 2 sekunde, taj gumb na stvarnom daljinskom upravljaču također upravlja playerom. Ako se veza u međuvremenu prekine, funkcija se vraća pri sljedećem povezivanju."
                 }
             }
         },
@@ -91,6 +93,13 @@
                 "muted": "Samo dok je zvuk isključen",
                 "limits": "U bilo kojem trenutku, unutar ograničenja glasnoće",
                 "any": "U bilo kojem trenutku, bez zaštite"
+            }
+        },
+        "media_button": {
+            "options": {
+                "off": "Isključeno",
+                "button_a": "Pomoću gumba A daljinskog upravljača",
+                "button_b": "Pomoću gumba B daljinskog upravljača"
             }
         },
         "peq_channel": {
@@ -416,7 +425,8 @@
                     "gain": "Pojačanje",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Reprodukcija/pauza",
-                    "previous_track": "Prethodna pjesma"
+                    "previous_track": "Prethodna pjesma",
+                    "next_track": "Sljedeća pjesma"
                 }
             },
             "multifunction_double_key_control": {
@@ -434,7 +444,8 @@
                     "gain": "Pojačanje",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Reprodukcija/pauza",
-                    "previous_track": "Prethodna pjesma"
+                    "previous_track": "Prethodna pjesma",
+                    "next_track": "Sljedeća pjesma"
                 }
             },
             "remote_a_key_function_control": {
@@ -452,7 +463,8 @@
                     "gain": "Pojačanje",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Reprodukcija/pauza",
-                    "previous_track": "Prethodna pjesma"
+                    "previous_track": "Prethodna pjesma",
+                    "next_track": "Sljedeća pjesma"
                 }
             },
             "remote_b_key_function_control": {
@@ -470,7 +482,8 @@
                     "gain": "Pojačanje",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Reprodukcija/pauza",
-                    "previous_track": "Prethodna pjesma"
+                    "previous_track": "Prethodna pjesma",
+                    "next_track": "Sljedeća pjesma"
                 }
             },
             "volume_memory_mode_control": {
@@ -511,7 +524,10 @@
             "scene_c1": {"name": "Učitaj scenu C1"},
             "scene_c2": {"name": "Učitaj scenu C2"},
             "button_a": {"name": "Pritisni gumb A daljinskog upravljača"},
-            "button_b": {"name": "Pritisni gumb B daljinskog upravljača"}
+            "button_b": {"name": "Pritisni gumb B daljinskog upravljača"},
+            "media_play_pause": {"name": "Reprodukcija/pauza"},
+            "media_next_track": {"name": "Sljedeća pjesma"},
+            "media_previous_track": {"name": "Prethodna pjesma"}
         },
         "binary_sensor": {
             "power": {"name": "Napajanje"},
@@ -713,7 +729,8 @@
                     "gain": "Pojačanje",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Reprodukcija/pauza",
-                    "previous_track": "Prethodna pjesma"
+                    "previous_track": "Prethodna pjesma",
+                    "next_track": "Sljedeća pjesma"
                 }
             },
             "multifunction_key_raw": {
@@ -731,7 +748,8 @@
                     "gain": "Pojačanje",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Reprodukcija/pauza",
-                    "previous_track": "Prethodna pjesma"
+                    "previous_track": "Prethodna pjesma",
+                    "next_track": "Sljedeća pjesma"
                 }
             },
             "output_options_raw": {"name": "Opcije izlaza (neobrađeno)"},
@@ -775,7 +793,8 @@
                     "gain": "Pojačanje",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Reprodukcija/pauza",
-                    "previous_track": "Prethodna pjesma"
+                    "previous_track": "Prethodna pjesma",
+                    "next_track": "Sljedeća pjesma"
                 }
             },
             "remote_b_key_function_raw": {
@@ -793,7 +812,8 @@
                     "gain": "Pojačanje",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Reprodukcija/pauza",
-                    "previous_track": "Prethodna pjesma"
+                    "previous_track": "Prethodna pjesma",
+                    "next_track": "Sljedeća pjesma"
                 }
             },
             "remote_enable_raw": {
@@ -910,6 +930,7 @@
         "limit_exceeded": {"message": "Zatražena glasnoća premašuje postavljenu najveću vrijednost"},
         "loud_change": {"message": "Ova promjena može učitati glasniju razinu: najprije isključite zvuk uređaja ili u opcijama integracije promijenite kada su glasne promjene dopuštene"},
         "maybe_added": {"message": "PEQ profil možda je dodan, zato provjerite profile prije ponovnog pokušaja: {error}"},
+        "maybe_pressed": {"message": "Player je možda primio medijsku tipku, a možda i nije, i ona se ne šalje ponovno: {error}"},
         "maybe_renamed": {"message": "PEQ profil možda već ima novi naziv, zato ga provjerite prije ponovnog pokušaja: {error}"},
         "maybe_saved": {"message": "Scena je možda prepisana, a možda i nije. Ako želite biti sigurni, spremite je ponovno: {error}"},
         "maybe_still_muted": {"message": "Zvuk uređaja možda je još isključen: {error}"},

@@ -79,7 +79,12 @@
         "pressing": "Cihazın tuşun işlevini çalıştırması bekleniyor.",
         "recalling": "Cihaz sahneyi geri yüklüyor. Bu, beş saniye veya daha uzun sürer. O zamana kadar yalnızca sessize alma çalışır.",
         "dacMode": "Hat çıkışı modu DAC iken bu tuşlar kullanılamaz.",
-        "unknownFunction": "İşlevi bilinmeyen bir tuş kullanılamaz."
+        "unknownFunction": "İşlevi bilinmeyen bir tuş kullanılamaz.",
+        "media": "Medya kontrolü",
+        "previousTrack": "Önceki parça",
+        "playPause": "Oynat/duraklat",
+        "nextTrack": "Sonraki parça",
+        "mediaBlocked": "Medya düğmeleri yalnızca USB girişi ve kalıcı bağlantı ile çalışır."
     },
     "choices": "Cihazdaki seçenekler",
     "offeredHint": "Diğer kartlarda, döner düğmede ve uzaktan kumandada yalnızca işaretli seçenekler sunulur.",

@@ -79,7 +79,12 @@
         "pressing": "Se așteaptă ca dispozitivul să execute funcția butonului.",
         "recalling": "Dispozitivul încarcă scena. Durează cinci secunde sau mai mult. Până atunci, funcționează numai dezactivarea sunetului.",
         "dacMode": "Aceste butoane nu pot fi folosite cât timp modul ieșirii de linie este DAC.",
-        "unknownFunction": "Un buton nu poate fi folosit cât timp funcția sa este necunoscută."
+        "unknownFunction": "Un buton nu poate fi folosit cât timp funcția sa este necunoscută.",
+        "media": "Control media",
+        "previousTrack": "Piesa anterioară",
+        "playPause": "Redare/pauză",
+        "nextTrack": "Piesa următoare",
+        "mediaBlocked": "Butoanele media funcționează numai cu intrarea USB și o conexiune persistentă."
     },
     "choices": "Variante pe dispozitiv",
     "offeredHint": "Numai variantele marcate sunt oferite pe celelalte carduri, de butonul rotativ și de telecomandă.",

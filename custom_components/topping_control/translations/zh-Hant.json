@@ -52,7 +52,8 @@
                     "max_volume_lo_bal": "LO BAL 最大音量（dB）",
                     "max_volume_hpa_se_high": "HPA SE 最大音量，高增益（dB）",
                     "max_volume_hpa_bal_high": "HPA BAL 最大音量，高增益（dB）",
-                    "max_peq_boost": "PEQ 最大增幅（dB）"
+                    "max_peq_boost": "PEQ 最大增幅（dB）",
+                    "media_button": "媒體控制"
                 },
                 "data_description": {
                     "monitoring_enabled": "關閉此選項後，藍牙連線會空出來，例如供 TOPPING App 使用，同時所有實體都不可用。",
@@ -66,7 +67,8 @@
                     "max_volume_lo_bal": "允許 Home Assistant 為此輸出設定的最大音量。如果此欄位空白，Home Assistant 只能調低音量。",
                     "max_volume_hpa_se_high": "耳機增益為「高」時，允許 Home Assistant 為此輸出設定的最大音量。如果此欄位空白，Home Assistant 只能調低音量。",
                     "max_volume_hpa_bal_high": "耳機增益為「高」時，允許 Home Assistant 為此輸出設定的最大音量。如果此欄位空白，Home Assistant 只能調低音量。",
-                    "max_peq_boost": "從 Home Assistant 變更 PEQ 濾波器或 PEQ 前級增益時，允許造成的最大增幅。會使增幅超過此值的變更將被拒絕。設為 0 dB 時，任何變更都不得造成增幅。此選項不限制可以選擇哪個 PEQ 儲位，也不影響 TOPPING 應用程式。"
+                    "max_peq_boost": "從 Home Assistant 變更 PEQ 濾波器或 PEQ 前級增益時，允許造成的最大增幅。會使增幅超過此值的變更將被拒絕。設為 0 dB 時，任何變更都不得造成增幅。此選項不限制可以選擇哪個 PEQ 儲位，也不影響 TOPPING 應用程式。",
+                    "media_button": "新增「播放/暫停」、「下一首」和「上一首」按鈕。這些按鈕可控制連接到裝置 USB 連接埠的電腦或串流裝置上的播放器。僅當輸入為 USB 時才會運作，且需要裝置控制和持續連線。每次按下時，Home Assistant 會暫時將媒體功能指定給所選的遙控器按鈕、按下它，然後還原其原本的功能。在此期間（通常為 1 到 2 秒），實體遙控器上的該按鈕也會控制播放器。如果中途連線中斷，原始功能會在下次連線時還原。"
                 }
             }
         },
@@ -91,6 +93,13 @@
                 "muted": "僅在靜音時",
                 "limits": "隨時，在音量限制內",
                 "any": "隨時，無保護"
+            }
+        },
+        "media_button": {
+            "options": {
+                "off": "關閉",
+                "button_a": "使用遙控器按鈕 A",
+                "button_b": "使用遙控器按鈕 B"
             }
         },
         "peq_channel": {
@@ -416,7 +425,8 @@
                     "gain": "增益",
                     "crossfeed": "交叉饋送",
                     "play_pause": "播放/暫停",
-                    "previous_track": "上一首"
+                    "previous_track": "上一首",
+                    "next_track": "下一首"
                 }
             },
             "multifunction_double_key_control": {
@@ -434,7 +444,8 @@
                     "gain": "增益",
                     "crossfeed": "交叉饋送",
                     "play_pause": "播放/暫停",
-                    "previous_track": "上一首"
+                    "previous_track": "上一首",
+                    "next_track": "下一首"
                 }
             },
             "remote_a_key_function_control": {
@@ -452,7 +463,8 @@
                     "gain": "增益",
                     "crossfeed": "交叉饋送",
                     "play_pause": "播放/暫停",
-                    "previous_track": "上一首"
+                    "previous_track": "上一首",
+                    "next_track": "下一首"
                 }
             },
             "remote_b_key_function_control": {
@@ -470,7 +482,8 @@
                     "gain": "增益",
                     "crossfeed": "交叉饋送",
                     "play_pause": "播放/暫停",
-                    "previous_track": "上一首"
+                    "previous_track": "上一首",
+                    "next_track": "下一首"
                 }
             },
             "volume_memory_mode_control": {
@@ -511,7 +524,10 @@
             "scene_c1": {"name": "載入場景 C1"},
             "scene_c2": {"name": "載入場景 C2"},
             "button_a": {"name": "按下遙控器按鈕 A"},
-            "button_b": {"name": "按下遙控器按鈕 B"}
+            "button_b": {"name": "按下遙控器按鈕 B"},
+            "media_play_pause": {"name": "播放/暫停"},
+            "media_next_track": {"name": "下一首"},
+            "media_previous_track": {"name": "上一首"}
         },
         "binary_sensor": {
             "power": {"name": "電源"},
@@ -713,7 +729,8 @@
                     "gain": "增益",
                     "crossfeed": "交叉饋送",
                     "play_pause": "播放/暫停",
-                    "previous_track": "上一首"
+                    "previous_track": "上一首",
+                    "next_track": "下一首"
                 }
             },
             "multifunction_key_raw": {
@@ -731,7 +748,8 @@
                     "gain": "增益",
                     "crossfeed": "交叉饋送",
                     "play_pause": "播放/暫停",
-                    "previous_track": "上一首"
+                    "previous_track": "上一首",
+                    "next_track": "下一首"
                 }
             },
             "output_options_raw": {"name": "輸出可選項目（原始值）"},
@@ -775,7 +793,8 @@
                     "gain": "增益",
                     "crossfeed": "交叉饋送",
                     "play_pause": "播放/暫停",
-                    "previous_track": "上一首"
+                    "previous_track": "上一首",
+                    "next_track": "下一首"
                 }
             },
             "remote_b_key_function_raw": {
@@ -793,7 +812,8 @@
                     "gain": "增益",
                     "crossfeed": "交叉饋送",
                     "play_pause": "播放/暫停",
-                    "previous_track": "上一首"
+                    "previous_track": "上一首",
+                    "next_track": "下一首"
                 }
             },
             "remote_enable_raw": {
@@ -910,6 +930,7 @@
         "limit_exceeded": {"message": "請求的音量超過所設定的最大音量"},
         "loud_change": {"message": "此變更可能恢復更大的音量：請先將裝置靜音，或在整合選項中修改何時允許此類變更"},
         "maybe_added": {"message": "PEQ 設定檔可能已新增，因此請在重試前檢查各設定檔：{error}"},
+        "maybe_pressed": {"message": "播放器可能已收到媒體鍵，也可能未收到，且不會重新傳送：{error}"},
         "maybe_renamed": {"message": "PEQ 設定檔可能已使用新名稱，因此請在重試前檢查：{error}"},
         "maybe_saved": {"message": "場景可能已被覆寫，也可能未被覆寫。如需確認儲存成功，請再儲存一次：{error}"},
         "maybe_still_muted": {"message": "裝置可能仍處於靜音狀態：{error}"},

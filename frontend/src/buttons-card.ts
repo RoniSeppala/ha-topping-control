@@ -14,7 +14,7 @@ export class ToppingControlButtonsCard extends ThemedCard {
     ];
 
     getCardSize(): number {
-        return 4;
+        return 4 + (this._hasMedia ? 1 : 0);
     }
 
     getGridOptions(): GridOptions {

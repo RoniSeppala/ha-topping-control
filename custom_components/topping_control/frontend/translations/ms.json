@@ -79,7 +79,12 @@
         "pressing": "Menunggu peranti menjalankan fungsi butang.",
         "recalling": "Peranti sedang memulihkan babak. Ini mengambil masa lima saat atau lebih. Sehingga selesai, hanya fungsi senyap boleh digunakan.",
         "dacMode": "Butang ini tidak boleh digunakan semasa mod line out ialah DAC.",
-        "unknownFunction": "Butang tidak boleh digunakan selagi fungsinya tidak diketahui."
+        "unknownFunction": "Butang tidak boleh digunakan selagi fungsinya tidak diketahui.",
+        "media": "Kawalan media",
+        "previousTrack": "Trek sebelumnya",
+        "playPause": "Main/jeda",
+        "nextTrack": "Trek seterusnya",
+        "mediaBlocked": "Butang media hanya berfungsi dengan input USB dan sambungan berterusan."
     },
     "choices": "Pilihan pada peranti",
     "offeredHint": "Hanya pilihan yang ditandakan ditawarkan pada kad lain serta oleh tombol dan alat kawalan jauh.",

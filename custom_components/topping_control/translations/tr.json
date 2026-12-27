@@ -52,7 +52,8 @@
                     "max_volume_lo_bal": "LO BAL maksimumu (dB)",
                     "max_volume_hpa_se_high": "HPA SE maksimumu, yüksek kazanç (dB)",
                     "max_volume_hpa_bal_high": "HPA BAL maksimumu, yüksek kazanç (dB)",
-                    "max_peq_boost": "PEQ maksimum yükseltmesi (dB)"
+                    "max_peq_boost": "PEQ maksimum yükseltmesi (dB)",
+                    "media_button": "Medya kontrolü"
                 },
                 "data_description": {
                     "monitoring_enabled": "Bu seçenek kapalıysa Bluetooth bağlantısı örneğin TOPPING uygulaması için boşta olur ve tüm varlıklar kullanım dışı kalır.",
@@ -66,7 +67,8 @@
                     "max_volume_lo_bal": "Home Assistant’ın bu çıkışta ayarlayabileceği en yüksek ses seviyesi. Bu alan boşsa Home Assistant ses seviyesini yalnızca düşürebilir.",
                     "max_volume_hpa_se_high": "Kulaklık kazancı yüksekken Home Assistant’ın bu çıkışta ayarlayabileceği en yüksek ses seviyesi. Bu alan boşsa Home Assistant ses seviyesini yalnızca düşürebilir.",
                     "max_volume_hpa_bal_high": "Kulaklık kazancı yüksekken Home Assistant’ın bu çıkışta ayarlayabileceği en yüksek ses seviyesi. Bu alan boşsa Home Assistant ses seviyesini yalnızca düşürebilir.",
-                    "max_peq_boost": "Home Assistant’tan bir PEQ filtresinde veya PEQ ön kazancında yapılan bir değişikliğin neden olabileceği en yüksek yükseltme. Yükseltmeyi bu değerin üzerine çıkaracak bir değişiklik reddedilir. 0 dB’de hiçbir değişiklik yükseltmeye neden olamaz. Bu, hangi PEQ yuvasının seçilebileceğini sınırlamaz ve TOPPING uygulamasını etkilemez."
+                    "max_peq_boost": "Home Assistant’tan bir PEQ filtresinde veya PEQ ön kazancında yapılan bir değişikliğin neden olabileceği en yüksek yükseltme. Yükseltmeyi bu değerin üzerine çıkaracak bir değişiklik reddedilir. 0 dB’de hiçbir değişiklik yükseltmeye neden olamaz. Bu, hangi PEQ yuvasının seçilebileceğini sınırlamaz ve TOPPING uygulamasını etkilemez.",
+                    "media_button": "“Oynat/duraklat”, “Sonraki parça” ve “Önceki parça” düğmelerini ekler. Bu düğmeler, cihazın USB bağlantı noktasına bağlı bilgisayardaki veya streamer’daki oynatıcıyı kontrol eder. Yalnızca giriş USB iken çalışırlar ve cihaz kontrolü ile kalıcı bağlantı gerektirirler. Her basışta Home Assistant, seçilen kumanda tuşuna kısa süreliğine medya işlevini verir, tuşa basar ve ardından tuşun özgün işlevini geri yükler. Bu süre boyunca, genellikle 1-2 saniye, gerçek kumandadaki aynı tuş da oynatıcıyı kontrol eder. Bağlantı bu arada koparsa işlev bir sonraki bağlantıda geri yüklenir."
                 }
             }
         },
@@ -91,6 +93,13 @@
                 "muted": "Yalnızca sessizdeyken",
                 "limits": "Her zaman, ses seviyesi sınırları içinde",
                 "any": "Her zaman, koruma olmadan"
+            }
+        },
+        "media_button": {
+            "options": {
+                "off": "Kapalı",
+                "button_a": "Kumandanın A tuşuyla",
+                "button_b": "Kumandanın B tuşuyla"
             }
         },
         "peq_channel": {
@@ -416,7 +425,8 @@
                     "gain": "Kazanç",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Oynat/duraklat",
-                    "previous_track": "Önceki parça"
+                    "previous_track": "Önceki parça",
+                    "next_track": "Sonraki parça"
                 }
             },
             "multifunction_double_key_control": {
@@ -434,7 +444,8 @@
                     "gain": "Kazanç",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Oynat/duraklat",
-                    "previous_track": "Önceki parça"
+                    "previous_track": "Önceki parça",
+                    "next_track": "Sonraki parça"
                 }
             },
             "remote_a_key_function_control": {
@@ -452,7 +463,8 @@
                     "gain": "Kazanç",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Oynat/duraklat",
-                    "previous_track": "Önceki parça"
+                    "previous_track": "Önceki parça",
+                    "next_track": "Sonraki parça"
                 }
             },
             "remote_b_key_function_control": {
@@ -470,7 +482,8 @@
                     "gain": "Kazanç",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Oynat/duraklat",
-                    "previous_track": "Önceki parça"
+                    "previous_track": "Önceki parça",
+                    "next_track": "Sonraki parça"
                 }
             },
             "volume_memory_mode_control": {
@@ -511,7 +524,10 @@
             "scene_c1": {"name": "C1 sahnesini geri yükle"},
             "scene_c2": {"name": "C2 sahnesini geri yükle"},
             "button_a": {"name": "Kumandanın A tuşuna bas"},
-            "button_b": {"name": "Kumandanın B tuşuna bas"}
+            "button_b": {"name": "Kumandanın B tuşuna bas"},
+            "media_play_pause": {"name": "Oynat/duraklat"},
+            "media_next_track": {"name": "Sonraki parça"},
+            "media_previous_track": {"name": "Önceki parça"}
         },
         "binary_sensor": {
             "power": {"name": "Güç"},
@@ -713,7 +729,8 @@
                     "gain": "Kazanç",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Oynat/duraklat",
-                    "previous_track": "Önceki parça"
+                    "previous_track": "Önceki parça",
+                    "next_track": "Sonraki parça"
                 }
             },
             "multifunction_key_raw": {
@@ -731,7 +748,8 @@
                     "gain": "Kazanç",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Oynat/duraklat",
-                    "previous_track": "Önceki parça"
+                    "previous_track": "Önceki parça",
+                    "next_track": "Sonraki parça"
                 }
             },
             "output_options_raw": {"name": "Çıkış seçenekleri (ham)"},
@@ -775,7 +793,8 @@
                     "gain": "Kazanç",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Oynat/duraklat",
-                    "previous_track": "Önceki parça"
+                    "previous_track": "Önceki parça",
+                    "next_track": "Sonraki parça"
                 }
             },
             "remote_b_key_function_raw": {
@@ -793,7 +812,8 @@
                     "gain": "Kazanç",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Oynat/duraklat",
-                    "previous_track": "Önceki parça"
+                    "previous_track": "Önceki parça",
+                    "next_track": "Sonraki parça"
                 }
             },
             "remote_enable_raw": {
@@ -910,6 +930,7 @@
         "limit_exceeded": {"message": "İstenen ses seviyesi, ayarlanan maksimumu aşıyor"},
         "loud_change": {"message": "Bu değişiklik daha yüksek bir ses seviyesini geri yükleyebilir: önce cihazı sessize alın veya entegrasyon seçeneklerinde bu tür değişikliklere ne zaman izin verileceğini değiştirin"},
         "maybe_added": {"message": "PEQ profili eklenmiş olabilir, bu yüzden yeniden denemeden önce profilleri kontrol edin: {error}"},
+        "maybe_pressed": {"message": "Oynatıcı medya tuşunu almış da olabilir, almamış da; tuş yeniden gönderilmez: {error}"},
         "maybe_renamed": {"message": "PEQ profili yeni adı almış olabilir, bu yüzden yeniden denemeden önce kontrol edin: {error}"},
         "maybe_saved": {"message": "Sahnenin üzerine yazılmış da olabilir, yazılmamış da. Emin olmak istiyorsanız yeniden kaydedin: {error}"},
         "maybe_still_muted": {"message": "Cihaz hâlâ sessizde olabilir: {error}"},

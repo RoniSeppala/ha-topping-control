@@ -42,7 +42,7 @@ export class ToppingControlWideCard extends EditorDialogCard {
     }
 
     getCardSize(): number {
-        return 24;
+        return 24 + (this._hasMedia ? 1 : 0);
     }
 
     getGridOptions(): GridOptions {

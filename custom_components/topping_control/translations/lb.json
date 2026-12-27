@@ -52,7 +52,8 @@
                     "max_volume_lo_bal": "Maximum fir LO BAL (dB)",
                     "max_volume_hpa_se_high": "Maximum fir HPA SE, héich Verstäerkung (dB)",
                     "max_volume_hpa_bal_high": "Maximum fir HPA BAL, héich Verstäerkung (dB)",
-                    "max_peq_boost": "Maximale PEQ-Boost (dB)"
+                    "max_peq_boost": "Maximale PEQ-Boost (dB)",
+                    "media_button": "Mediesteierung"
                 },
                 "data_description": {
                     "monitoring_enabled": "Wann dës Optioun ausgeschalt ass, ass d’Bluetooth-Verbindung fräi, zum Beispill fir d’TOPPING-App, an all Entitéite sinn net erreechbar.",
@@ -66,7 +67,8 @@
                     "max_volume_lo_bal": "Déi héchst Lautstäerkt, déi den Home Assistant op dëser Sortie astellen däerf. Wann dëst Feld eidel ass, kann den Home Assistant d’Lautstäerkt nëmme reduzéieren.",
                     "max_volume_hpa_se_high": "Déi héchst Lautstäerkt, déi den Home Assistant op dëser Sortie astellen däerf, soulaang d’Kopfhörerverstäerkung héich ass. Wann dëst Feld eidel ass, kann den Home Assistant d’Lautstäerkt nëmme reduzéieren.",
                     "max_volume_hpa_bal_high": "Déi héchst Lautstäerkt, déi den Home Assistant op dëser Sortie astellen däerf, soulaang d’Kopfhörerverstäerkung héich ass. Wann dëst Feld eidel ass, kann den Home Assistant d’Lautstäerkt nëmme reduzéieren.",
-                    "max_peq_boost": "Deen héchste Boost, deen eng Ännerung un engem PEQ-Filter oder un der PEQ-Virverstäerkung aus dem Home Assistant verursaachen däerf. Eng Ännerung, déi de Boost iwwer dëse Wäert géif erhéijen, gëtt ofgeleent. Bei 0 dB däerf keng Ännerung e Boost verursaachen. Dat limitéiert net, wéi ee PEQ-Slot ausgewielt ka ginn, an huet keen Afloss op d’TOPPING-App."
+                    "max_peq_boost": "Deen héchste Boost, deen eng Ännerung un engem PEQ-Filter oder un der PEQ-Virverstäerkung aus dem Home Assistant verursaachen däerf. Eng Ännerung, déi de Boost iwwer dëse Wäert géif erhéijen, gëtt ofgeleent. Bei 0 dB däerf keng Ännerung e Boost verursaachen. Dat limitéiert net, wéi ee PEQ-Slot ausgewielt ka ginn, an huet keen Afloss op d’TOPPING-App.",
+                    "media_button": "Setzt d’Knäppercher „Ofspillen/Paus“, „Nächst Stéck“ an „Viregt Stéck“ derbäi. Si steieren de Player um Computer oder Streamer, deen um USB-Port vum Apparat ugeschloss ass. Si funktionéieren nëmme wärend d’Entrée USB ass, a brauchen d’Apparatsteierung an eng dauerhaft Verbindung. Bei all Drock gëtt den Home Assistant dem gewielte Knäppche vun der Télécommande kuerz d’Mediefunktioun, dréckt en a stellt dann dem Knäppche seng ursprénglech Funktioun erëm hier. Wärend dëser Zäit, normalerweis 1 bis 2 Sekonnen, steiert dee Knäppchen op der richteger Télécommande och de Player. Wann d’Verbindung dertëscht verluer geet, gëtt d’Funktioun bei der nächster Verbindung erëm hiergestallt."
                 }
             }
         },
@@ -91,6 +93,13 @@
                 "muted": "Nëmme wann den Apparat stommgeschalt ass",
                 "limits": "Zu all Moment, bannent de Lautstäerktlimitten",
                 "any": "Zu all Moment, ouni Schutz"
+            }
+        },
+        "media_button": {
+            "options": {
+                "off": "Aus",
+                "button_a": "Mam Knäppche A vun der Télécommande",
+                "button_b": "Mam Knäppche B vun der Télécommande"
             }
         },
         "peq_channel": {
@@ -416,7 +425,8 @@
                     "gain": "Verstäerkung",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Ofspillen/Paus",
-                    "previous_track": "Viregt Stéck"
+                    "previous_track": "Viregt Stéck",
+                    "next_track": "Nächst Stéck"
                 }
             },
             "multifunction_double_key_control": {
@@ -434,7 +444,8 @@
                     "gain": "Verstäerkung",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Ofspillen/Paus",
-                    "previous_track": "Viregt Stéck"
+                    "previous_track": "Viregt Stéck",
+                    "next_track": "Nächst Stéck"
                 }
             },
             "remote_a_key_function_control": {
@@ -452,7 +463,8 @@
                     "gain": "Verstäerkung",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Ofspillen/Paus",
-                    "previous_track": "Viregt Stéck"
+                    "previous_track": "Viregt Stéck",
+                    "next_track": "Nächst Stéck"
                 }
             },
             "remote_b_key_function_control": {
@@ -470,7 +482,8 @@
                     "gain": "Verstäerkung",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Ofspillen/Paus",
-                    "previous_track": "Viregt Stéck"
+                    "previous_track": "Viregt Stéck",
+                    "next_track": "Nächst Stéck"
                 }
             },
             "volume_memory_mode_control": {
@@ -511,7 +524,10 @@
             "scene_c1": {"name": "Zeen C1 opruffen"},
             "scene_c2": {"name": "Zeen C2 opruffen"},
             "button_a": {"name": "Knäppchen A vun der Télécommande drécken"},
-            "button_b": {"name": "Knäppche B vun der Télécommande drécken"}
+            "button_b": {"name": "Knäppche B vun der Télécommande drécken"},
+            "media_play_pause": {"name": "Ofspillen/Paus"},
+            "media_next_track": {"name": "Nächst Stéck"},
+            "media_previous_track": {"name": "Viregt Stéck"}
         },
         "binary_sensor": {
             "power": {"name": "Un/Aus"},
@@ -713,7 +729,8 @@
                     "gain": "Verstäerkung",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Ofspillen/Paus",
-                    "previous_track": "Viregt Stéck"
+                    "previous_track": "Viregt Stéck",
+                    "next_track": "Nächst Stéck"
                 }
             },
             "multifunction_key_raw": {
@@ -731,7 +748,8 @@
                     "gain": "Verstäerkung",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Ofspillen/Paus",
-                    "previous_track": "Viregt Stéck"
+                    "previous_track": "Viregt Stéck",
+                    "next_track": "Nächst Stéck"
                 }
             },
             "output_options_raw": {"name": "Optioune vun de Sortien (Réiwäert)"},
@@ -775,7 +793,8 @@
                     "gain": "Verstäerkung",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Ofspillen/Paus",
-                    "previous_track": "Viregt Stéck"
+                    "previous_track": "Viregt Stéck",
+                    "next_track": "Nächst Stéck"
                 }
             },
             "remote_b_key_function_raw": {
@@ -793,7 +812,8 @@
                     "gain": "Verstäerkung",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Ofspillen/Paus",
-                    "previous_track": "Viregt Stéck"
+                    "previous_track": "Viregt Stéck",
+                    "next_track": "Nächst Stéck"
                 }
             },
             "remote_enable_raw": {
@@ -910,6 +930,7 @@
         "limit_exceeded": {"message": "Déi ugefrot Lautstäerkt iwwerschreit de festgeluechte Maximum"},
         "loud_change": {"message": "Dës Ännerung kann e méi haarde Pegel opruffen: Schalt den Apparat fir d’éischt stomm, oder änner an den Optioune vun der Integratioun, wéini haart Ännerungen erlaabt sinn"},
         "maybe_added": {"message": "De PEQ-Profil ass vläicht derbäigesat ginn, iwwerpréif dofir d’Profiler, ier s du et nach eng Kéier probéiers: {error}"},
+        "maybe_pressed": {"message": "De Player huet de Medienuerder vläicht kritt, vläicht och net, an en gëtt net nach eng Kéier geschéckt: {error}"},
         "maybe_renamed": {"message": "De PEQ-Profil huet vläicht schonn den neien Numm, iwwerpréif en dofir, ier s du et nach eng Kéier probéiers: {error}"},
         "maybe_saved": {"message": "D’Zeen ass vläicht iwwerschriwwe ginn, vläicht och net. Späicher se nach eng Kéier, wann s du sécher wëlls sinn: {error}"},
         "maybe_still_muted": {"message": "Den Apparat ass vläicht nach stommgeschalt: {error}"},

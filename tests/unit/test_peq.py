@@ -461,7 +461,7 @@ def test_commands_that_recall_a_slot() -> None:
             assert recalls_peq(status, command) is (route == needed)
         for command in (258, 260, 330, 336, 376):
             assert not recalls_peq(status, command)
-    for function in range(15):
+    for function in range(16):
         status = supported(peq_memory_mode=2, remote_a_key_function=function)
         assert recalls_peq(status, 384) is (function == 6)
 

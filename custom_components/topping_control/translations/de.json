@@ -52,7 +52,8 @@
                     "max_volume_lo_bal": "Maximum für LO BAL (dB)",
                     "max_volume_hpa_se_high": "Maximum für HPA SE, hohe Verstärkung (dB)",
                     "max_volume_hpa_bal_high": "Maximum für HPA BAL, hohe Verstärkung (dB)",
-                    "max_peq_boost": "Maximale PEQ-Anhebung (dB)"
+                    "max_peq_boost": "Maximale PEQ-Anhebung (dB)",
+                    "media_button": "Mediensteuerung"
                 },
                 "data_description": {
                     "monitoring_enabled": "Wenn diese Option ausgeschaltet ist, ist die Bluetooth-Verbindung frei, zum Beispiel für die TOPPING-App, und alle Entitäten sind nicht verfügbar.",
@@ -66,7 +67,8 @@
                     "max_volume_lo_bal": "Die höchste Lautstärke, die Home Assistant an diesem Ausgang einstellen darf. Wenn dieses Feld leer ist, kann Home Assistant die Lautstärke nur verringern.",
                     "max_volume_hpa_se_high": "Die höchste Lautstärke, die Home Assistant an diesem Ausgang einstellen darf, solange die Kopfhörerverstärkung hoch ist. Wenn dieses Feld leer ist, kann Home Assistant die Lautstärke nur verringern.",
                     "max_volume_hpa_bal_high": "Die höchste Lautstärke, die Home Assistant an diesem Ausgang einstellen darf, solange die Kopfhörerverstärkung hoch ist. Wenn dieses Feld leer ist, kann Home Assistant die Lautstärke nur verringern.",
-                    "max_peq_boost": "Die höchste Anhebung, die eine Änderung an einem PEQ-Filter oder an der PEQ-Vorverstärkung aus Home Assistant verursachen darf. Eine Änderung, die die Anhebung über diesen Wert erhöhen würde, wird abgelehnt. Bei 0 dB darf keine Änderung eine Anhebung verursachen. Dies schränkt nicht ein, welcher PEQ-Slot ausgewählt werden kann, und wirkt sich nicht auf die TOPPING-App aus."
+                    "max_peq_boost": "Die höchste Anhebung, die eine Änderung an einem PEQ-Filter oder an der PEQ-Vorverstärkung aus Home Assistant verursachen darf. Eine Änderung, die die Anhebung über diesen Wert erhöhen würde, wird abgelehnt. Bei 0 dB darf keine Änderung eine Anhebung verursachen. Dies schränkt nicht ein, welcher PEQ-Slot ausgewählt werden kann, und wirkt sich nicht auf die TOPPING-App aus.",
+                    "media_button": "Fügt die Tasten „Wiedergabe/Pause“, „Nächster Titel“ und „Vorheriger Titel“ hinzu. Sie steuern den Player auf dem Computer oder Streamer, der an den USB-Anschluss des Geräts angeschlossen ist. Sie funktionieren nur, solange der Eingang USB ist, und benötigen die Gerätesteuerung und eine dauerhafte Verbindung. Bei jedem Drücken weist Home Assistant der gewählten Taste der Fernbedienung kurz die Medienfunktion zu, drückt sie und stellt dann ihre ursprüngliche Funktion wieder her. In dieser Zeit, meist 1 bis 2 Sekunden, steuert diese Taste auf der echten Fernbedienung ebenfalls den Player. Geht die Verbindung dazwischen verloren, wird die Funktion bei der nächsten Verbindung wiederhergestellt."
                 }
             }
         },
@@ -91,6 +93,13 @@
                 "muted": "Nur solange das Gerät stummgeschaltet ist",
                 "limits": "Jederzeit, innerhalb der Lautstärkegrenzen",
                 "any": "Jederzeit, ohne Schutz"
+            }
+        },
+        "media_button": {
+            "options": {
+                "off": "Aus",
+                "button_a": "Mit Taste A der Fernbedienung",
+                "button_b": "Mit Taste B der Fernbedienung"
             }
         },
         "peq_channel": {
@@ -416,7 +425,8 @@
                     "gain": "Verstärkung",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Wiedergabe/Pause",
-                    "previous_track": "Vorheriger Titel"
+                    "previous_track": "Vorheriger Titel",
+                    "next_track": "Nächster Titel"
                 }
             },
             "multifunction_double_key_control": {
@@ -434,7 +444,8 @@
                     "gain": "Verstärkung",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Wiedergabe/Pause",
-                    "previous_track": "Vorheriger Titel"
+                    "previous_track": "Vorheriger Titel",
+                    "next_track": "Nächster Titel"
                 }
             },
             "remote_a_key_function_control": {
@@ -452,7 +463,8 @@
                     "gain": "Verstärkung",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Wiedergabe/Pause",
-                    "previous_track": "Vorheriger Titel"
+                    "previous_track": "Vorheriger Titel",
+                    "next_track": "Nächster Titel"
                 }
             },
             "remote_b_key_function_control": {
@@ -470,7 +482,8 @@
                     "gain": "Verstärkung",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Wiedergabe/Pause",
-                    "previous_track": "Vorheriger Titel"
+                    "previous_track": "Vorheriger Titel",
+                    "next_track": "Nächster Titel"
                 }
             },
             "volume_memory_mode_control": {
@@ -511,7 +524,10 @@
             "scene_c1": {"name": "Szene C1 abrufen"},
             "scene_c2": {"name": "Szene C2 abrufen"},
             "button_a": {"name": "Taste A der Fernbedienung drücken"},
-            "button_b": {"name": "Taste B der Fernbedienung drücken"}
+            "button_b": {"name": "Taste B der Fernbedienung drücken"},
+            "media_play_pause": {"name": "Wiedergabe/Pause"},
+            "media_next_track": {"name": "Nächster Titel"},
+            "media_previous_track": {"name": "Vorheriger Titel"}
         },
         "binary_sensor": {
             "power": {"name": "Ein/Aus"},
@@ -713,7 +729,8 @@
                     "gain": "Verstärkung",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Wiedergabe/Pause",
-                    "previous_track": "Vorheriger Titel"
+                    "previous_track": "Vorheriger Titel",
+                    "next_track": "Nächster Titel"
                 }
             },
             "multifunction_key_raw": {
@@ -731,7 +748,8 @@
                     "gain": "Verstärkung",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Wiedergabe/Pause",
-                    "previous_track": "Vorheriger Titel"
+                    "previous_track": "Vorheriger Titel",
+                    "next_track": "Nächster Titel"
                 }
             },
             "output_options_raw": {"name": "Ausgangsoptionen (Rohwert)"},
@@ -775,7 +793,8 @@
                     "gain": "Verstärkung",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Wiedergabe/Pause",
-                    "previous_track": "Vorheriger Titel"
+                    "previous_track": "Vorheriger Titel",
+                    "next_track": "Nächster Titel"
                 }
             },
             "remote_b_key_function_raw": {
@@ -793,7 +812,8 @@
                     "gain": "Verstärkung",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Wiedergabe/Pause",
-                    "previous_track": "Vorheriger Titel"
+                    "previous_track": "Vorheriger Titel",
+                    "next_track": "Nächster Titel"
                 }
             },
             "remote_enable_raw": {
@@ -910,6 +930,7 @@
         "limit_exceeded": {"message": "Die angeforderte Lautstärke überschreitet das festgelegte Maximum"},
         "loud_change": {"message": "Diese Änderung kann einen lauteren Pegel abrufen: Schalte zuerst das Gerät stumm, oder ändere in den Optionen der Integration, wann laute Änderungen erlaubt sind"},
         "maybe_added": {"message": "Das PEQ-Profil wurde möglicherweise hinzugefügt. Prüfe daher die Profile, bevor du es erneut versuchst: {error}"},
+        "maybe_pressed": {"message": "Der Player hat die Medientaste möglicherweise empfangen, möglicherweise auch nicht, und sie wird nicht erneut gesendet: {error}"},
         "maybe_renamed": {"message": "Das PEQ-Profil hat möglicherweise schon den neuen Namen. Prüfe es daher, bevor du es erneut versuchst: {error}"},
         "maybe_saved": {"message": "Die Szene wurde möglicherweise überschrieben, möglicherweise auch nicht. Speichere sie erneut, wenn du sicher sein willst: {error}"},
         "maybe_still_muted": {"message": "Das Gerät ist möglicherweise noch stummgeschaltet: {error}"},

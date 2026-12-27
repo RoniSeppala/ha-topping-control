@@ -73,6 +73,8 @@ A wrong word here can make somebody's headphones much louder than expected. Comp
 | `maybe_added`, `maybe_renamed`, `noAnswer` | *May have been* is uncertain. The user has to look before they try again |
 | `save_scene` and its description | The scene that is stored in the device is **overwritten**, and this **cannot be undone**. The volume **is** saved, and mute is **not**. *Mute is not saved* must not sound like *no sound is saved* |
 | `maybe_saved` | *May or may not have been* is uncertain. The text must not say that the scene was overwritten, or that it was not |
+| `media_button` (its description) and `mediaBlocked` | The buttons work **only** while the input is USB. Home Assistant borrows the remote button for a moment and then puts back its **original** function. Meanwhile, the button on the real remote control also controls the player |
+| `maybe_pressed` | The player *may or may not* have received the key. It is **not** sent again |
 | Errors about limits, such as `limit_exceeded`, `configure_limit` and `dac_limits` | Which limit is meant, and that 0 dB is the loudest level |
 | Errors such as *Not sent* and *Nothing was changed* | The change did **not** happen |
 
@@ -131,11 +133,13 @@ Write *Bluetooth* as Home Assistant does in your language: 蓝牙 in simplified 
 | Knob | The round control on the device, which can be turned and pressed |
 | Level | How loud it is, in dB |
 | Line out | The output for speakers or an amplifier |
+| Media control, media buttons | Keys for the player: play or pause, next and previous track. *Control* means operating, and *media* is the word of Home Assistant |
 | Monitoring | Home Assistant reads the state of the device regularly |
 | Multifunction key | The knob of the device, which can have another function |
 | Mute | Turns the sound off, while the device stays on |
 | Panel | The controls of a card |
 | Persistent connection | The connection stays open |
+| Player | The program or device that plays the music. Not a person |
 | Polarity: normal, inverted | The direction of the audio signal |
 | Polling interval | The time between two requests of the state |
 | Power (*Power control*, *Power*) | Turning the device on, or to standby. Not electrical power in watts, and not strength |
@@ -161,6 +165,7 @@ Write *Bluetooth* as Home Assistant does in your language: 蓝牙 in simplified 
 | Slot | One of the places in the device that store a PEQ profile |
 | Standby | The device is turned off, but can be turned on from Home Assistant |
 | Step | The smallest change of a value |
+| Streamer | A network music player that is connected to the device. Not a person who streams video |
 | Theme | The colours of the display |
 | Trigger | A 12-volt signal between audio devices that turns them on together. Not the trigger of an automation |
 | Tuning (*Audio tuning*) | Settings of the sound |

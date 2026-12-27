@@ -52,7 +52,8 @@
                     "max_volume_lo_bal": "LO BAL gehienekoa (dB)",
                     "max_volume_hpa_se_high": "HPA SE gehienekoa, irabazi altua (dB)",
                     "max_volume_hpa_bal_high": "HPA BAL gehienekoa, irabazi altua (dB)",
-                    "max_peq_boost": "PEQaren gehieneko anplifikazioa (dB)"
+                    "max_peq_boost": "PEQaren gehieneko anplifikazioa (dB)",
+                    "media_button": "Multimediaren kontrola"
                 },
                 "data_description": {
                     "monitoring_enabled": "Aukera hau desgaituta badago, Bluetooth konexioa libre dago, adibidez TOPPING aplikaziorako, eta entitate bat ere ez dago erabilgarri.",
@@ -66,7 +67,8 @@
                     "max_volume_lo_bal": "Home Assistant-ek irteera honetan ezar dezakeen bolumenik altuena. Eremu hau hutsik badago, Home Assistant-ek bolumena jaitsi baino ezin du egin.",
                     "max_volume_hpa_se_high": "Home Assistant-ek irteera honetan ezar dezakeen bolumenik altuena, entzungailuen irabazia altua den bitartean. Eremu hau hutsik badago, Home Assistant-ek bolumena jaitsi baino ezin du egin.",
                     "max_volume_hpa_bal_high": "Home Assistant-ek irteera honetan ezar dezakeen bolumenik altuena, entzungailuen irabazia altua den bitartean. Eremu hau hutsik badago, Home Assistant-ek bolumena jaitsi baino ezin du egin.",
-                    "max_peq_boost": "Home Assistant-etik PEQ iragazki bat edo PEQ aurreanplifikazioa aldatzeak eragin dezakeen anplifikaziorik handiena. Anplifikazioa balio honetatik gora igoko lukeen aldaketa baztertu egiten da. 0 dB-an, aldaketa batek ere ezin du anplifikaziorik eragin. Honek ez du mugatzen zein PEQ zirrikitu hauta daitekeen, eta ez du eraginik TOPPING aplikazioan."
+                    "max_peq_boost": "Home Assistant-etik PEQ iragazki bat edo PEQ aurreanplifikazioa aldatzeak eragin dezakeen anplifikaziorik handiena. Anplifikazioa balio honetatik gora igoko lukeen aldaketa baztertu egiten da. 0 dB-an, aldaketa batek ere ezin du anplifikaziorik eragin. Honek ez du mugatzen zein PEQ zirrikitu hauta daitekeen, eta ez du eraginik TOPPING aplikazioan.",
+                    "media_button": "“Erreproduzitu/pausatu”, “Hurrengo pista” eta “Aurreko pista” botoiak gehitzen ditu. Gailuaren USB atakara konektatutako ordenagailuko edo streamerreko erreproduzigailua kontrolatzen dute. Sarrera USB den bitartean bakarrik funtzionatzen dute, eta gailuaren kontrola eta konexio iraunkorra behar dituzte. Sakatze bakoitzean, Home Assistant-ek multimedia-funtzioa ematen dio une batez aukeratutako urruneko agintearen botoiari, sakatu egiten du eta gero haren jatorrizko funtzioa leheneratzen du. Denbora horretan, normalean 1 eta 2 segundo artean, benetako urruneko agintearen botoi horrek ere erreproduzigailua kontrolatzen du. Bitartean konexioa galtzen bada, funtzioa hurrengo konexioan leheneratzen da."
                 }
             }
         },
@@ -91,6 +93,13 @@
                 "muted": "Mutututa dagoen bitartean bakarrik",
                 "limits": "Edozein unetan, bolumen-mugen barruan",
                 "any": "Edozein unetan, babesik gabe"
+            }
+        },
+        "media_button": {
+            "options": {
+                "off": "Desaktibatuta",
+                "button_a": "Urruneko agintearen A botoiarekin",
+                "button_b": "Urruneko agintearen B botoiarekin"
             }
         },
         "peq_channel": {
@@ -416,7 +425,8 @@
                     "gain": "Irabazia",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Erreproduzitu/pausatu",
-                    "previous_track": "Aurreko pista"
+                    "previous_track": "Aurreko pista",
+                    "next_track": "Hurrengo pista"
                 }
             },
             "multifunction_double_key_control": {
@@ -434,7 +444,8 @@
                     "gain": "Irabazia",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Erreproduzitu/pausatu",
-                    "previous_track": "Aurreko pista"
+                    "previous_track": "Aurreko pista",
+                    "next_track": "Hurrengo pista"
                 }
             },
             "remote_a_key_function_control": {
@@ -452,7 +463,8 @@
                     "gain": "Irabazia",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Erreproduzitu/pausatu",
-                    "previous_track": "Aurreko pista"
+                    "previous_track": "Aurreko pista",
+                    "next_track": "Hurrengo pista"
                 }
             },
             "remote_b_key_function_control": {
@@ -470,7 +482,8 @@
                     "gain": "Irabazia",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Erreproduzitu/pausatu",
-                    "previous_track": "Aurreko pista"
+                    "previous_track": "Aurreko pista",
+                    "next_track": "Hurrengo pista"
                 }
             },
             "volume_memory_mode_control": {
@@ -511,7 +524,10 @@
             "scene_c1": {"name": "Berreskuratu C1 eszena"},
             "scene_c2": {"name": "Berreskuratu C2 eszena"},
             "button_a": {"name": "Sakatu urruneko agintearen A botoia"},
-            "button_b": {"name": "Sakatu urruneko agintearen B botoia"}
+            "button_b": {"name": "Sakatu urruneko agintearen B botoia"},
+            "media_play_pause": {"name": "Erreproduzitu/pausatu"},
+            "media_next_track": {"name": "Hurrengo pista"},
+            "media_previous_track": {"name": "Aurreko pista"}
         },
         "binary_sensor": {
             "power": {"name": "Piztu/itzali"},
@@ -713,7 +729,8 @@
                     "gain": "Irabazia",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Erreproduzitu/pausatu",
-                    "previous_track": "Aurreko pista"
+                    "previous_track": "Aurreko pista",
+                    "next_track": "Hurrengo pista"
                 }
             },
             "multifunction_key_raw": {
@@ -731,7 +748,8 @@
                     "gain": "Irabazia",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Erreproduzitu/pausatu",
-                    "previous_track": "Aurreko pista"
+                    "previous_track": "Aurreko pista",
+                    "next_track": "Hurrengo pista"
                 }
             },
             "output_options_raw": {"name": "Irteera-aukerak (gordina)"},
@@ -775,7 +793,8 @@
                     "gain": "Irabazia",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Erreproduzitu/pausatu",
-                    "previous_track": "Aurreko pista"
+                    "previous_track": "Aurreko pista",
+                    "next_track": "Hurrengo pista"
                 }
             },
             "remote_b_key_function_raw": {
@@ -793,7 +812,8 @@
                     "gain": "Irabazia",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Erreproduzitu/pausatu",
-                    "previous_track": "Aurreko pista"
+                    "previous_track": "Aurreko pista",
+                    "next_track": "Hurrengo pista"
                 }
             },
             "remote_enable_raw": {
@@ -910,6 +930,7 @@
         "limit_exceeded": {"message": "Eskatutako bolumenak konfiguratutako gehienekoa gainditzen du"},
         "loud_change": {"message": "Aldaketa honek maila ozenagoa berreskura dezake: mututu lehenik gailua, edo aldatu integrazioaren aukeretan noiz dauden baimenduta horrelako aldaketak"},
         "maybe_added": {"message": "Baliteke PEQ profila gehitu izana, beraz egiaztatu profilak berriro saiatu aurretik: {error}"},
+        "maybe_pressed": {"message": "Baliteke erreproduzigailuak multimedia-tekla jaso izana, edo ez, eta ez da berriro bidaltzen: {error}"},
         "maybe_renamed": {"message": "Baliteke PEQ profilak dagoeneko izen berria izatea, beraz egiaztatu berriro saiatu aurretik: {error}"},
         "maybe_saved": {"message": "Baliteke eszena gainidatzi izana, edo ez. Gorde berriro ziur egon nahi baduzu: {error}"},
         "maybe_still_muted": {"message": "Baliteke gailua oraindik mutututa egotea: {error}"},

@@ -79,7 +79,12 @@
         "pressing": "Wachtsje oant it apparaat de funksje fan de knop útfiert.",
         "recalling": "It apparaat ropt de sêne op. Dit duorret fiif sekonden of langer. Oant dan wurket allinnich dôvje.",
         "dacMode": "Dizze knoppen kinne net brûkt wurde salang’t de modus fan de line-útgong DAC is.",
-        "unknownFunction": "In knop kin net brûkt wurde salang’t syn funksje ûnbekend is."
+        "unknownFunction": "In knop kin net brûkt wurde salang’t syn funksje ûnbekend is.",
+        "media": "Mediabetsjinning",
+        "previousTrack": "Foarige nûmer",
+        "playPause": "Ôfspylje/pauzearje",
+        "nextTrack": "Folgjende nûmer",
+        "mediaBlocked": "De mediaknoppen wurkje allinnich mei de USB-yngong en in fêste ferbining."
     },
     "choices": "Karren op it apparaat",
     "offeredHint": "Allinnich de markearre karren wurde oanbean op de oare kaarten en troch de draaiknop en de ôfstânsbetsjinning.",

@@ -79,7 +79,12 @@
         "pressing": "Gaida, līdz ierīce izpildīs pogas funkciju.",
         "recalling": "Ierīce ielādē ainu. Tas ilgst piecas sekundes vai ilgāk. Līdz tam darbojas tikai apklusināšana.",
         "dacMode": "Šīs pogas nevar izmantot, kamēr līnijas izejas režīms ir DAC.",
-        "unknownFunction": "Pogu nevar izmantot, kamēr tās funkcija nav zināma."
+        "unknownFunction": "Pogu nevar izmantot, kamēr tās funkcija nav zināma.",
+        "media": "Multivides vadība",
+        "previousTrack": "Iepriekšējais celiņš",
+        "playPause": "Atskaņot/pauzēt",
+        "nextTrack": "Nākamais celiņš",
+        "mediaBlocked": "Multivides pogas darbojas tikai ar USB ieeju un pastāvīgu savienojumu."
     },
     "choices": "Izvēles ierīcē",
     "offeredHint": "Tikai atzīmētās izvēles ir pieejamas pārējās kartītēs, ar grozāmpogu un ar tālvadības pulti.",

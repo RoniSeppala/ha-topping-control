@@ -52,7 +52,8 @@
                     "max_volume_lo_bal": "LO BAL maksimum (dB)",
                     "max_volume_hpa_se_high": "HPA SE maksimum, suur võimendus (dB)",
                     "max_volume_hpa_bal_high": "HPA BAL maksimum, suur võimendus (dB)",
-                    "max_peq_boost": "PEQ suurim tõste (dB)"
+                    "max_peq_boost": "PEQ suurim tõste (dB)",
+                    "media_button": "Meedia juhtimine"
                 },
                 "data_description": {
                     "monitoring_enabled": "Kui see valik on välja lülitatud, on Bluetoothi ühendus vaba, näiteks TOPPINGu rakenduse jaoks, ja ükski olem pole saadaval.",
@@ -66,7 +67,8 @@
                     "max_volume_lo_bal": "Suurim helitugevus, mille Home Assistant tohib sellele väljundile määrata. Kui see väli on tühi, saab Home Assistant helitugevust ainult vähendada.",
                     "max_volume_hpa_se_high": "Suurim helitugevus, mille Home Assistant tohib sellele väljundile määrata, kui kõrvaklappide võimendus on suur. Kui see väli on tühi, saab Home Assistant helitugevust ainult vähendada.",
                     "max_volume_hpa_bal_high": "Suurim helitugevus, mille Home Assistant tohib sellele väljundile määrata, kui kõrvaklappide võimendus on suur. Kui see väli on tühi, saab Home Assistant helitugevust ainult vähendada.",
-                    "max_peq_boost": "Suurim tõste, mida PEQ filtri või PEQ eelvõimenduse muutmine Home Assistantist tohib põhjustada. Muudatus, mis tõstaks tõste sellest väärtusest kõrgemale, lükatakse tagasi. Väärtuse 0 dB korral ei tohi ükski muudatus tõstet põhjustada. See ei piira, millist PEQ pesa saab valida, ega mõjuta TOPPINGu rakendust."
+                    "max_peq_boost": "Suurim tõste, mida PEQ filtri või PEQ eelvõimenduse muutmine Home Assistantist tohib põhjustada. Muudatus, mis tõstaks tõste sellest väärtusest kõrgemale, lükatakse tagasi. Väärtuse 0 dB korral ei tohi ükski muudatus tõstet põhjustada. See ei piira, millist PEQ pesa saab valida, ega mõjuta TOPPINGu rakendust.",
+                    "media_button": "Lisab nupud „Esita/paus“, „Järgmine lugu“ ja „Eelmine lugu“. Need juhivad pleierit arvutis või striimeris, mis on ühendatud seadme USB-porti. Need töötavad ainult siis, kui sisend on USB, ning vajavad seadme juhtimist ja püsiühendust. Iga vajutuse ajal annab Home Assistant valitud puldinupule korraks meediafunktsiooni, vajutab seda ja taastab seejärel selle algse funktsiooni. Selle aja jooksul, tavaliselt 1 kuni 2 sekundit, juhib pleierit ka see nupp päris puldil. Kui ühendus vahepeal katkeb, taastatakse funktsioon järgmise ühenduse ajal."
                 }
             }
         },
@@ -91,6 +93,13 @@
                 "muted": "Ainult vaigistatuna",
                 "limits": "Igal ajal, helitugevuse piirangute piires",
                 "any": "Igal ajal, ilma kaitseta"
+            }
+        },
+        "media_button": {
+            "options": {
+                "off": "Väljas",
+                "button_a": "Puldi nupuga A",
+                "button_b": "Puldi nupuga B"
             }
         },
         "peq_channel": {
@@ -416,7 +425,8 @@
                     "gain": "Võimendus",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Esita/paus",
-                    "previous_track": "Eelmine lugu"
+                    "previous_track": "Eelmine lugu",
+                    "next_track": "Järgmine lugu"
                 }
             },
             "multifunction_double_key_control": {
@@ -434,7 +444,8 @@
                     "gain": "Võimendus",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Esita/paus",
-                    "previous_track": "Eelmine lugu"
+                    "previous_track": "Eelmine lugu",
+                    "next_track": "Järgmine lugu"
                 }
             },
             "remote_a_key_function_control": {
@@ -452,7 +463,8 @@
                     "gain": "Võimendus",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Esita/paus",
-                    "previous_track": "Eelmine lugu"
+                    "previous_track": "Eelmine lugu",
+                    "next_track": "Järgmine lugu"
                 }
             },
             "remote_b_key_function_control": {
@@ -470,7 +482,8 @@
                     "gain": "Võimendus",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Esita/paus",
-                    "previous_track": "Eelmine lugu"
+                    "previous_track": "Eelmine lugu",
+                    "next_track": "Järgmine lugu"
                 }
             },
             "volume_memory_mode_control": {
@@ -511,7 +524,10 @@
             "scene_c1": {"name": "Taasta stseen C1"},
             "scene_c2": {"name": "Taasta stseen C2"},
             "button_a": {"name": "Vajuta puldi nuppu A"},
-            "button_b": {"name": "Vajuta puldi nuppu B"}
+            "button_b": {"name": "Vajuta puldi nuppu B"},
+            "media_play_pause": {"name": "Esita/paus"},
+            "media_next_track": {"name": "Järgmine lugu"},
+            "media_previous_track": {"name": "Eelmine lugu"}
         },
         "binary_sensor": {
             "power": {"name": "Toide"},
@@ -713,7 +729,8 @@
                     "gain": "Võimendus",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Esita/paus",
-                    "previous_track": "Eelmine lugu"
+                    "previous_track": "Eelmine lugu",
+                    "next_track": "Järgmine lugu"
                 }
             },
             "multifunction_key_raw": {
@@ -731,7 +748,8 @@
                     "gain": "Võimendus",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Esita/paus",
-                    "previous_track": "Eelmine lugu"
+                    "previous_track": "Eelmine lugu",
+                    "next_track": "Järgmine lugu"
                 }
             },
             "output_options_raw": {"name": "Väljundi valikud (toorväärtus)"},
@@ -775,7 +793,8 @@
                     "gain": "Võimendus",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Esita/paus",
-                    "previous_track": "Eelmine lugu"
+                    "previous_track": "Eelmine lugu",
+                    "next_track": "Järgmine lugu"
                 }
             },
             "remote_b_key_function_raw": {
@@ -793,7 +812,8 @@
                     "gain": "Võimendus",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Esita/paus",
-                    "previous_track": "Eelmine lugu"
+                    "previous_track": "Eelmine lugu",
+                    "next_track": "Järgmine lugu"
                 }
             },
             "remote_enable_raw": {
@@ -910,6 +930,7 @@
         "limit_exceeded": {"message": "Soovitud helitugevus ületab määratud maksimumi"},
         "loud_change": {"message": "See muudatus võib taastada valjema taseme: vaigista esmalt seade või muuda sidumise seadetes, millal valjud muudatused on lubatud"},
         "maybe_added": {"message": "PEQ profiil võis olla lisatud, seega kontrolli profiile enne, kui uuesti proovid: {error}"},
+        "maybe_pressed": {"message": "Pleier võis meediaklahvi kätte saada, aga ei pruukinud, ja seda uuesti ei saadeta: {error}"},
         "maybe_renamed": {"message": "PEQ profiilil võib juba olla uus nimi, seega kontrolli seda enne, kui uuesti proovid: {error}"},
         "maybe_saved": {"message": "Stseen võidi üle kirjutada, aga ei pruugitud. Kui soovid kindel olla, salvesta see uuesti: {error}"},
         "maybe_still_muted": {"message": "Seade võib olla endiselt vaigistatud: {error}"},

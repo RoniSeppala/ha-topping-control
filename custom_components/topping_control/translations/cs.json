@@ -52,7 +52,8 @@
                     "max_volume_lo_bal": "Maximum LO BAL (dB)",
                     "max_volume_hpa_se_high": "Maximum HPA SE, vysoké zesílení (dB)",
                     "max_volume_hpa_bal_high": "Maximum HPA BAL, vysoké zesílení (dB)",
-                    "max_peq_boost": "Maximální zdůraznění PEQ (dB)"
+                    "max_peq_boost": "Maximální zdůraznění PEQ (dB)",
+                    "media_button": "Ovládání médií"
                 },
                 "data_description": {
                     "monitoring_enabled": "Pokud je tato volba vypnutá, připojení Bluetooth je volné, například pro aplikaci TOPPING, a všechny entity jsou nedostupné.",
@@ -66,7 +67,8 @@
                     "max_volume_lo_bal": "Nejvyšší hlasitost, kterou smí Home Assistant na tomto výstupu nastavit. Pokud je toto pole prázdné, Home Assistant může hlasitost pouze snížit.",
                     "max_volume_hpa_se_high": "Nejvyšší hlasitost, kterou smí Home Assistant na tomto výstupu nastavit, když je zesílení sluchátek vysoké. Pokud je toto pole prázdné, Home Assistant může hlasitost pouze snížit.",
                     "max_volume_hpa_bal_high": "Nejvyšší hlasitost, kterou smí Home Assistant na tomto výstupu nastavit, když je zesílení sluchátek vysoké. Pokud je toto pole prázdné, Home Assistant může hlasitost pouze snížit.",
-                    "max_peq_boost": "Nejvyšší zdůraznění, které smí způsobit změna filtru PEQ nebo předzesílení PEQ z Home Assistant. Změna, která by zvýšila zdůraznění nad tuto hodnotu, bude odmítnuta. Při 0 dB nesmí žádná změna způsobit zdůraznění. Neomezuje to, který slot PEQ lze vybrat, a neovlivňuje to aplikaci TOPPING."
+                    "max_peq_boost": "Nejvyšší zdůraznění, které smí způsobit změna filtru PEQ nebo předzesílení PEQ z Home Assistant. Změna, která by zvýšila zdůraznění nad tuto hodnotu, bude odmítnuta. Při 0 dB nesmí žádná změna způsobit zdůraznění. Neomezuje to, který slot PEQ lze vybrat, a neovlivňuje to aplikaci TOPPING.",
+                    "media_button": "Přidá tlačítka „Přehrát/Pozastavit“, „Další stopa“ a „Předchozí stopa“. Ovládají přehrávač v počítači nebo streameru, který je připojen k portu USB zařízení. Fungují pouze tehdy, když je vstupem USB, a vyžadují ovládání zařízení a trvalé připojení. Při každém stisknutí Home Assistant krátce přiřadí zvolenému tlačítku dálkového ovládání mediální funkci, stiskne ho a poté obnoví jeho původní funkci. Během této doby, obvykle 1 až 2 sekundy, ovládá přehrávač také toto tlačítko na skutečném dálkovém ovládání. Pokud se mezitím připojení přeruší, funkce se obnoví při dalším připojení."
                 }
             }
         },
@@ -91,6 +93,13 @@
                 "muted": "Pouze při ztlumení",
                 "limits": "Kdykoli, v rámci limitů hlasitosti",
                 "any": "Kdykoli, bez ochrany"
+            }
+        },
+        "media_button": {
+            "options": {
+                "off": "Vypnuto",
+                "button_a": "Pomocí tlačítka A dálkového ovládání",
+                "button_b": "Pomocí tlačítka B dálkového ovládání"
             }
         },
         "peq_channel": {
@@ -416,7 +425,8 @@
                     "gain": "Zesílení",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Přehrát/Pozastavit",
-                    "previous_track": "Předchozí stopa"
+                    "previous_track": "Předchozí stopa",
+                    "next_track": "Další stopa"
                 }
             },
             "multifunction_double_key_control": {
@@ -434,7 +444,8 @@
                     "gain": "Zesílení",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Přehrát/Pozastavit",
-                    "previous_track": "Předchozí stopa"
+                    "previous_track": "Předchozí stopa",
+                    "next_track": "Další stopa"
                 }
             },
             "remote_a_key_function_control": {
@@ -452,7 +463,8 @@
                     "gain": "Zesílení",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Přehrát/Pozastavit",
-                    "previous_track": "Předchozí stopa"
+                    "previous_track": "Předchozí stopa",
+                    "next_track": "Další stopa"
                 }
             },
             "remote_b_key_function_control": {
@@ -470,7 +482,8 @@
                     "gain": "Zesílení",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Přehrát/Pozastavit",
-                    "previous_track": "Předchozí stopa"
+                    "previous_track": "Předchozí stopa",
+                    "next_track": "Další stopa"
                 }
             },
             "volume_memory_mode_control": {
@@ -511,7 +524,10 @@
             "scene_c1": {"name": "Vyvolat scénu C1"},
             "scene_c2": {"name": "Vyvolat scénu C2"},
             "button_a": {"name": "Stisknout tlačítko A dálkového ovládání"},
-            "button_b": {"name": "Stisknout tlačítko B dálkového ovládání"}
+            "button_b": {"name": "Stisknout tlačítko B dálkového ovládání"},
+            "media_play_pause": {"name": "Přehrát/Pozastavit"},
+            "media_next_track": {"name": "Další stopa"},
+            "media_previous_track": {"name": "Předchozí stopa"}
         },
         "binary_sensor": {
             "power": {"name": "Napájení"},
@@ -713,7 +729,8 @@
                     "gain": "Zesílení",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Přehrát/Pozastavit",
-                    "previous_track": "Předchozí stopa"
+                    "previous_track": "Předchozí stopa",
+                    "next_track": "Další stopa"
                 }
             },
             "multifunction_key_raw": {
@@ -731,7 +748,8 @@
                     "gain": "Zesílení",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Přehrát/Pozastavit",
-                    "previous_track": "Předchozí stopa"
+                    "previous_track": "Předchozí stopa",
+                    "next_track": "Další stopa"
                 }
             },
             "output_options_raw": {"name": "Možnosti výstupů (nezpracováno)"},
@@ -775,7 +793,8 @@
                     "gain": "Zesílení",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Přehrát/Pozastavit",
-                    "previous_track": "Předchozí stopa"
+                    "previous_track": "Předchozí stopa",
+                    "next_track": "Další stopa"
                 }
             },
             "remote_b_key_function_raw": {
@@ -793,7 +812,8 @@
                     "gain": "Zesílení",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Přehrát/Pozastavit",
-                    "previous_track": "Předchozí stopa"
+                    "previous_track": "Předchozí stopa",
+                    "next_track": "Další stopa"
                 }
             },
             "remote_enable_raw": {
@@ -910,6 +930,7 @@
         "limit_exceeded": {"message": "Požadovaná hlasitost překračuje nastavené maximum"},
         "loud_change": {"message": "Tato změna může obnovit hlasitější úroveň: nejprve zařízení ztlumte, nebo ve volbách integrace změňte, kdy jsou hlasité změny povolené"},
         "maybe_added": {"message": "Profil PEQ mohl být přidán, proto před dalším pokusem zkontrolujte profily: {error}"},
+        "maybe_pressed": {"message": "Přehrávač mohl, ale nemusel mediální klávesu přijmout, a ta se znovu neposílá: {error}"},
         "maybe_renamed": {"message": "Profil PEQ už může mít nový název, proto ho před dalším pokusem zkontrolujte: {error}"},
         "maybe_saved": {"message": "Scéna mohla, ale nemusela být přepsána. Pokud chcete mít jistotu, uložte ji znovu: {error}"},
         "maybe_still_muted": {"message": "Zařízení může být stále ztlumené: {error}"},

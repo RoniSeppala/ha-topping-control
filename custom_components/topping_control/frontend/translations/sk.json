@@ -79,7 +79,12 @@
         "pressing": "Čaká sa, kým zariadenie vykoná funkciu tlačidla.",
         "recalling": "Zariadenie vyvoláva scénu. Trvá to päť sekúnd alebo dlhšie. Dovtedy funguje iba stlmenie.",
         "dacMode": "Tieto tlačidlá nemožno použiť, keď je režim linkového výstupu DAC.",
-        "unknownFunction": "Tlačidlo nemožno použiť, kým nie je známa jeho funkcia."
+        "unknownFunction": "Tlačidlo nemožno použiť, kým nie je známa jeho funkcia.",
+        "media": "Ovládanie médií",
+        "previousTrack": "Predchádzajúca skladba",
+        "playPause": "Prehrať/pozastaviť",
+        "nextTrack": "Nasledujúca skladba",
+        "mediaBlocked": "Mediálne tlačidlá fungujú iba so vstupom USB a trvalým pripojením."
     },
     "choices": "Položky v zariadení",
     "offeredHint": "Na ostatných kartách, otočným ovládačom a diaľkovým ovládaním možno vybrať iba označené položky.",

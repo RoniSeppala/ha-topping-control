@@ -33,10 +33,20 @@ const ACTIONS = [
     { role: "sceneC2Control", name: "C2" },
 ] as const satisfies readonly { role: EntityRole; name: string; functionRole?: EntityRole }[];
 
+/** The keys for the player on the computer. They exist only if the user has turned them on. */
+const MEDIA_KEYS = [
+    { role: "mediaPreviousControl", name: "previousTrack", icon: "mdi:skip-previous" },
+    { role: "mediaPlayPauseControl", name: "playPause", icon: "mdi:play-pause" },
+    { role: "mediaNextControl", name: "nextTrack", icon: "mdi:skip-next" },
+] as const satisfies readonly { role: EntityRole; name: string; icon: string }[];
+
 /** The entities of these buttons. */
-export const ACTION_ROLES: readonly EntityRole[] = ACTIONS.flatMap((action) =>
-    "functionRole" in action ? [action.role, action.functionRole] : [action.role],
-);
+export const ACTION_ROLES: readonly EntityRole[] = [
+    ...ACTIONS.flatMap((action) =>
+        "functionRole" in action ? [action.role, action.functionRole] : [action.role],
+    ),
+    ...MEDIA_KEYS.map(({ role }) => role),
+];
 
 type Action = (typeof ACTIONS)[number];
 type Route = "input" | "output";
@@ -724,19 +734,47 @@ export abstract class ThemedCard extends BaseCard {
     /** The buttons A, B, C1 and C2, with what they do and when they cannot be used. */
     protected _renderActions(titled = true): TemplateResult | typeof nothing {
         const actions = ACTIONS.filter(({ role }) => this._has(role));
-        return actions.length === 0
+        return actions.length === 0 && !this._hasMedia
             ? nothing
             : html`<div class="group actions">
                   ${titled
                       ? html`<div class="label" aria-hidden="true">${text.actions.title}</div>`
                       : nothing}
-                  <div class="keys" role="group" aria-label=${text.actions.title}>
-                      ${actions.map((action) => this._renderAction(action))}
-                  </div>
+                  ${actions.length === 0
+                      ? nothing
+                      : html`<div class="keys" role="group" aria-label=${text.actions.title}>
+                            ${actions.map((action) => this._renderAction(action))}
+                        </div>`}
+                  ${this._renderMedia()}
                   <p class="subtitle" id="actions-note" aria-live="polite">
                       ${this._actionsNote(actions)}
                   </p>
               </div>`;
+    }
+
+    /** Whether the card has keys for the player, which make it one row higher. */
+    protected get _hasMedia(): boolean {
+        return MEDIA_KEYS.some(({ role }) => this._has(role));
+    }
+
+    private _renderMedia(): TemplateResult | typeof nothing {
+        return this._hasMedia
+            ? html`<div class="media-keys" role="group" aria-label=${text.actions.media}>
+                  ${MEDIA_KEYS.filter(({ role }) => this._has(role)).map(
+                      ({ role, name, icon }) => html`<button
+                          type="button"
+                          class="key ${role}"
+                          title=${text.actions[name]}
+                          aria-label=${text.actions[name]}
+                          aria-describedby="actions-note"
+                          ?disabled=${!isPressable(this._entity(role))}
+                          @click=${() => this._pressMedia(role)}
+                      >
+                          <ha-icon icon=${icon} aria-hidden="true"></ha-icon>
+                      </button>`,
+                  )}
+              </div>`
+            : nothing;
     }
 
     private _renderAction(action: Action): TemplateResult {
@@ -778,6 +816,9 @@ export abstract class ThemedCard extends BaseCard {
             if (blocked.length > 0 && blocked.every((action) => "functionRole" in action)) {
                 return text.actions.unknownFunction;
             }
+            if (MEDIA_KEYS.some(({ role }) => this._has(role) && !isPressable(this._entity(role)))) {
+                return text.actions.mediaBlocked;
+            }
         }
         return text.actions.hint;
     }
@@ -795,6 +836,13 @@ export abstract class ThemedCard extends BaseCard {
             this._running = undefined;
         }
         this.requestUpdate();
+    }
+
+    /** Every press counts, also a quick one: the integration sends them one after the other. */
+    private _pressMedia(role: EntityRole): void {
+        if (isPressable(this._entity(role))) {
+            void this._call(role, "press");
+        }
     }
 
     protected _toggleGain(): void {

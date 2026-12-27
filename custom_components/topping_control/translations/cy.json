@@ -52,7 +52,8 @@
                     "max_volume_lo_bal": "Uchder sain mwyaf LO BAL (dB)",
                     "max_volume_hpa_se_high": "Uchder sain mwyaf HPA SE, cynnydd uchel (dB)",
                     "max_volume_hpa_bal_high": "Uchder sain mwyaf HPA BAL, cynnydd uchel (dB)",
-                    "max_peq_boost": "Hwb mwyaf y PEQ (dB)"
+                    "max_peq_boost": "Hwb mwyaf y PEQ (dB)",
+                    "media_button": "Rheoli cyfryngau"
                 },
                 "data_description": {
                     "monitoring_enabled": "Os yw’r dewis hwn i ffwrdd, mae’r cysylltiad Bluetooth yn rhydd, er enghraifft i’r ap TOPPING, ac nid oes unrhyw endid ar gael.",
@@ -66,7 +67,8 @@
                     "max_volume_lo_bal": "Yr uchder sain mwyaf y caiff Home Assistant ei osod ar yr allbwn hwn. Os yw’r maes hwn yn wag, dim ond gostwng yr uchder sain y gall Home Assistant ei wneud.",
                     "max_volume_hpa_se_high": "Yr uchder sain mwyaf y caiff Home Assistant ei osod ar yr allbwn hwn tra bod cynnydd y clustffonau yn uchel. Os yw’r maes hwn yn wag, dim ond gostwng yr uchder sain y gall Home Assistant ei wneud.",
                     "max_volume_hpa_bal_high": "Yr uchder sain mwyaf y caiff Home Assistant ei osod ar yr allbwn hwn tra bod cynnydd y clustffonau yn uchel. Os yw’r maes hwn yn wag, dim ond gostwng yr uchder sain y gall Home Assistant ei wneud.",
-                    "max_peq_boost": "Yr hwb mwyaf y caiff newid i hidlydd PEQ neu i ragfwyhad PEQ o Home Assistant ei achosi. Gwrthodir newid a fyddai’n codi’r hwb uwchlaw’r gwerth hwn. Ar 0 dB, ni chaiff unrhyw newid achosi hwb. Nid yw hyn yn cyfyngu ar ba slot PEQ y gellir ei ddewis, ac nid yw’n effeithio ar ap TOPPING."
+                    "max_peq_boost": "Yr hwb mwyaf y caiff newid i hidlydd PEQ neu i ragfwyhad PEQ o Home Assistant ei achosi. Gwrthodir newid a fyddai’n codi’r hwb uwchlaw’r gwerth hwn. Ar 0 dB, ni chaiff unrhyw newid achosi hwb. Nid yw hyn yn cyfyngu ar ba slot PEQ y gellir ei ddewis, ac nid yw’n effeithio ar ap TOPPING.",
+                    "media_button": "Yn ychwanegu’r botymau “Chwarae/oedi”, “Trac nesaf” a “Trac blaenorol”. Maen nhw’n rheoli’r chwaraewr ar y cyfrifiadur neu’r ffrydiwr sydd wedi’i gysylltu â phorth USB y ddyfais. Dim ond tra bo’r mewnbwn yn USB maen nhw’n gweithio, ac mae angen rheoli’r ddyfais a chysylltiad parhaus. Ar gyfer pob gwasgiad, mae Home Assistant yn rhoi’r swyddogaeth gyfryngau am ennyd i’r botwm a ddewiswyd ar y teclyn rheoli o bell, yn ei wasgu ac yna’n adfer ei swyddogaeth wreiddiol. Yn ystod yr amser hwn, 1 i 2 eiliad fel arfer, mae’r botwm hwnnw ar y teclyn rheoli o bell go iawn hefyd yn rheoli’r chwaraewr. Os collir y cysylltiad yn y cyfamser, caiff y swyddogaeth ei hadfer wrth y cysylltiad nesaf."
                 }
             }
         },
@@ -91,6 +93,13 @@
                 "muted": "Dim ond tra bod y ddyfais wedi’i thewi",
                 "limits": "Unrhyw bryd, o fewn y terfynau uchder sain",
                 "any": "Unrhyw bryd, heb amddiffyniad"
+            }
+        },
+        "media_button": {
+            "options": {
+                "off": "I ffwrdd",
+                "button_a": "Gyda botwm A y teclyn rheoli o bell",
+                "button_b": "Gyda botwm B y teclyn rheoli o bell"
             }
         },
         "peq_channel": {
@@ -416,7 +425,8 @@
                     "gain": "Cynnydd",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Chwarae/oedi",
-                    "previous_track": "Trac blaenorol"
+                    "previous_track": "Trac blaenorol",
+                    "next_track": "Trac nesaf"
                 }
             },
             "multifunction_double_key_control": {
@@ -434,7 +444,8 @@
                     "gain": "Cynnydd",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Chwarae/oedi",
-                    "previous_track": "Trac blaenorol"
+                    "previous_track": "Trac blaenorol",
+                    "next_track": "Trac nesaf"
                 }
             },
             "remote_a_key_function_control": {
@@ -452,7 +463,8 @@
                     "gain": "Cynnydd",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Chwarae/oedi",
-                    "previous_track": "Trac blaenorol"
+                    "previous_track": "Trac blaenorol",
+                    "next_track": "Trac nesaf"
                 }
             },
             "remote_b_key_function_control": {
@@ -470,7 +482,8 @@
                     "gain": "Cynnydd",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Chwarae/oedi",
-                    "previous_track": "Trac blaenorol"
+                    "previous_track": "Trac blaenorol",
+                    "next_track": "Trac nesaf"
                 }
             },
             "volume_memory_mode_control": {
@@ -511,7 +524,10 @@
             "scene_c1": {"name": "Adalw golygfa C1"},
             "scene_c2": {"name": "Adalw golygfa C2"},
             "button_a": {"name": "Gwasgu botwm A y teclyn rheoli o bell"},
-            "button_b": {"name": "Gwasgu botwm B y teclyn rheoli o bell"}
+            "button_b": {"name": "Gwasgu botwm B y teclyn rheoli o bell"},
+            "media_play_pause": {"name": "Chwarae/oedi"},
+            "media_next_track": {"name": "Trac nesaf"},
+            "media_previous_track": {"name": "Trac blaenorol"}
         },
         "binary_sensor": {
             "power": {"name": "Pŵer"},
@@ -713,7 +729,8 @@
                     "gain": "Cynnydd",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Chwarae/oedi",
-                    "previous_track": "Trac blaenorol"
+                    "previous_track": "Trac blaenorol",
+                    "next_track": "Trac nesaf"
                 }
             },
             "multifunction_key_raw": {
@@ -731,7 +748,8 @@
                     "gain": "Cynnydd",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Chwarae/oedi",
-                    "previous_track": "Trac blaenorol"
+                    "previous_track": "Trac blaenorol",
+                    "next_track": "Trac nesaf"
                 }
             },
             "output_options_raw": {"name": "Dewisiadau allbwn (gwerth crai)"},
@@ -775,7 +793,8 @@
                     "gain": "Cynnydd",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Chwarae/oedi",
-                    "previous_track": "Trac blaenorol"
+                    "previous_track": "Trac blaenorol",
+                    "next_track": "Trac nesaf"
                 }
             },
             "remote_b_key_function_raw": {
@@ -793,7 +812,8 @@
                     "gain": "Cynnydd",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Chwarae/oedi",
-                    "previous_track": "Trac blaenorol"
+                    "previous_track": "Trac blaenorol",
+                    "next_track": "Trac nesaf"
                 }
             },
             "remote_enable_raw": {
@@ -910,6 +930,7 @@
         "limit_exceeded": {"message": "Mae’r uchder sain y gofynnwyd amdano yn uwch na’r uchder sain mwyaf a ffurfweddwyd"},
         "loud_change": {"message": "Gall y newid hwn adalw lefel uwch: rhaid tewi’r ddyfais yn gyntaf, neu newid pryd y caniateir newidiadau o’r fath yn newisiadau’r integreiddiad"},
         "maybe_added": {"message": "Efallai fod y proffil PEQ wedi’i ychwanegu, felly gwiriwch y proffiliau cyn rhoi cynnig arall arni: {error}"},
+        "maybe_pressed": {"message": "Efallai fod y chwaraewr wedi derbyn yr allwedd gyfryngau, neu efallai ddim, ac ni chaiff ei hanfon eilwaith: {error}"},
         "maybe_renamed": {"message": "Efallai fod gan y proffil PEQ yr enw newydd eisoes, felly gwiriwch ef cyn rhoi cynnig arall arni: {error}"},
         "maybe_saved": {"message": "Efallai fod yr olygfa wedi’i throsysgrifo, neu efallai ddim. Cadwch hi eto os ydych am fod yn siŵr: {error}"},
         "maybe_still_muted": {"message": "Efallai fod y ddyfais yn dal wedi’i thewi: {error}"},
