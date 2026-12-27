@@ -246,6 +246,7 @@ WRITABLE: Mapping[int, Collection[int]] = MappingProxyType(
         0x7103: (0, 1),
         0x7104: range(4),
         0x7105: range(7),
+        0x7106: range(3),
         0x7108: (0, 1),
         0x710A: range(3),
         0x710D: range(8),

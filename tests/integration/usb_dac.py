@@ -39,6 +39,7 @@ REGISTERS = {
     "is_mute": 0x7103,
     "input_type": 0x7104,
     "output_type": 0x7105,
+    "audio_bt_enable": 0x7106,
     "remote_enable": 0x7108,
     "brightness_type": 0x710A,
     "filter": 0x710D,

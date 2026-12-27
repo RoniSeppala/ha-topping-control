@@ -177,7 +177,7 @@ After a change over USB, a Bluetooth client was connected again only after 33 an
 | `7107`, second time | 0.30 s after that request | 9.4 s after the 0 |
 | `7106` from 0 to 2, without a Bluetooth client | Reported 0.3 s after the change. The value was not noted | Not recorded |
 
-The statuses in between end with `7138` = 0. In all other recordings, more than 600 statuses, it was 1 and never came alone. So the integration ignores it outside its place in a reply, and accepts both values there. Otherwise it would make the change uncertain, as it did for `7106`.
+The statuses in between end with `7138` = 0. In all other recordings, more than 600 statuses, it was 1 and never came alone. So the integration ignores it outside its place in a reply, and accepts both values there. Otherwise it would make the change uncertain, as it did for `7106`. Since it is ignored, the changes to 0, 1 and 2 over USB pass in Home Assistant (**verified (hardware)**, same day and firmware).
 
 #### USB mode
 

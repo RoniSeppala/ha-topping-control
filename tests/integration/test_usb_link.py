@@ -68,11 +68,10 @@ WRITES: dict[str, Any] = json.loads(
         Path(__file__).parents[1] / "unit/fixtures/dx5_ii_usb_write_evidence.json"
     ).read_bytes()
 )
-# Written in the session, and not allowed: the device replaced the first eight,
-# and the last one was written only with the value it had.
+# Written in the session, and not allowed: the device replaced them with another function.
 REFUSED = {
     *((register, value) for register in (0x7118, 0x7123, 0x7124) for value in (10, 12)),
-    *((0x713D, 10), (0x713D, 12), (0x7106, 1)),
+    *((0x713D, 10), (0x713D, 12)),
 }
 # 0 and 1 were tested, but are not in the recording.
 RECORDED: dict[int, list[int]] = {0x7121: [0, 1]}
@@ -87,6 +86,7 @@ for _item in WRITES["writes"]:
 # Tested in a later session, but not recorded.
 LATER: dict[str, tuple[int, ...]] = {
     # Bluetooth audio.
+    "audio_bt_enable": (0, 2),
     # aptX.
     # Line mode.
     # Power trigger, 12 V.

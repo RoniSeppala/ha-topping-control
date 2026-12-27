@@ -703,6 +703,7 @@ WRITES: dict[int, tuple[int, Sequence[int]]] = {
     0x7103: (260, [0, 1]),
     0x7104: (262, [0, 1, 2, 3]),
     0x7105: (264, [0, 1, 2, 3, 4, 5, 6]),
+    0x7106: (266, [1]),
     0x7108: (270, [0, 1]),
     0x710A: (274, [0, 1, 2]),
     0x710D: (284, [0, 1, 2, 3, 4, 5, 6, 7]),
@@ -748,12 +749,10 @@ WRITES: dict[int, tuple[int, Sequence[int]]] = {
 RECORDED: list[dict[str, Any]] = json.loads(
     (Path(__file__).parent / "fixtures/dx5_ii_usb_write_evidence.json").read_bytes()
 )["writes"]
-# Recorded, but not allowed: the device replaced 10 and 12 with another function, 7106
-# was written only with the value it had.
+# Recorded, but not allowed: the device replaced 10 and 12 with another function.
 REFUSED = {
     *((register, 10) for register in (0x7118, 0x7123, 0x7124, 0x713D)),
     *((register, 12) for register in (0x7118, 0x7123, 0x7124, 0x713D)),
-    (0x7106, 1),
 }
 # Numbers: samples of them were recorded, and they have the range that Bluetooth has.
 RANGES = {0x7102, 0x7116, 0x711B, 0x711C, 0x713F, 0x7140, 0x7141}
@@ -762,6 +761,7 @@ UNRECORDED = {(0x7121, 0), (0x7121, 1)}
 # Tested in a later session, which is not in the recording either.
 LATER: dict[int, tuple[int, list[int]]] = {
     # Bluetooth audio.
+    0x7106: (266, [0, 2]),
     # aptX.
     # USB mode.
     # Line mode.
