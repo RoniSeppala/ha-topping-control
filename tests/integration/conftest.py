@@ -455,7 +455,7 @@ class SimulatedGatt:
                 continue
             if request["cmd"] != 278:
                 assert self.control
-                if request["cmd"] in (302, 304, 384, 386):
+                if request["cmd"] in (302, 304, 384, 386, 401, 402):
                     assert request["data"] == {}
                     setters.append((request["cmd"], 0))
                     assert write.kwargs == {"response": False}
@@ -604,6 +604,7 @@ def peq_queries(request: pytest.FixtureRequest) -> Iterator[None]:
         "test_peq_profiles",
         "test_recall",
         "test_requests",
+        "test_save_scene",
     )
     attempts = 3 if module in answering else 0
     with patch.object(transport, "PEQ_ATTEMPTS", attempts):

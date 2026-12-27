@@ -143,6 +143,8 @@ Routing, power and all other settings, and volume on a dirty or expired baseline
 
 Fresh mode opens one temporary connection and reads full status before and after each changed setter; mute publishes the acknowledged change immediately while that same connection confirms full status, and a pre-write rejection publishes the freshly read status without disconnecting monitoring. Power may need repeated read-only queries for up to 15 seconds after acknowledgement to confirm a deferred transition.
 
+Saving a scene is the exception: it changes no setting, so the status is read only before it, and the reply of the device is the only confirmation. A change made at the device during a save is shown at the next event or poll.
+
 Rapid absolute volume requests coalesce for 150 ms, retaining at most one submitted request and the newest unsent request. Any change that waited for another one can reuse the full status that confirmed it for up to 500 ms on the same clean persistent session.
 
 A newer invalid request reaching the integration invalidates earlier unsent volume requests. In fresh mode, the connection already being opened for a volume request carries the newest requested value. A volume request replaced by a newer volume request before its setter was written finishes without an error, and the newest request reports the outcome. Invalidation for any other reason is reported as an error.
@@ -155,7 +157,7 @@ While a control is running, up to eight other requests wait, and are sent in the
 - **Mute:** goes before every other waiting request and is never refused because of the limit of eight. It cancels unsent volume changes, unmutes and wakes, because each of them would end the mute, and everything that was requested after such a change. Volume is refused while mute is requested. A temporary mute from a [change that can recall a louder level](usage.md#changes-that-can-recall-a-louder-level) then stays on.
 - **Standby:** cancels every other unsent volume change and every waiting request except mute.
 - **A failed, expired or cancelled request** cancels everything that was requested after it, except mute, because later requests may rely on it.
-- **Scenes and remote buttons** never wait, and nothing except mute waits for them, because their result is not known in advance. The request is rejected with an error.
+- **Scenes and remote buttons** never wait, and nothing except mute waits for them, because their result is not known in advance. The same applies to saving a scene, so that it never stores what another change is still doing, such as a temporary mute. The request is rejected with an error.
 
 A request waits for at most 30 seconds, and a mute for at most 40. In fresh mode both have 20 seconds more. It is checked against the status at the time when it is sent, including the volume limit of the output that is then active. A request that can make the sound louder is rejected if anything relevant changed on the device since the request was made. Nothing is sent if the connection was lost, the options changed or the integration was unloaded while it waited.
 

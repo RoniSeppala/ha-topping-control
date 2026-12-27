@@ -217,7 +217,7 @@ Your entity IDs can differ. Nothing happens if a control is unavailable, for exa
 - Volume cannot be changed while the device is muted, because the device would unmute itself.
 - The device does not tell whether PEQ is on when Home Assistant connects. The PEQ switch is unknown until it changes, and always in fresh connection mode.
 - PEQ filters can be changed only in the active slot. Deleting PEQ profiles needs the TOPPING app.
-- Scenes can be recalled, but not saved. Use the TOPPING app or the device for that.
+- The content of a stored scene cannot be shown, because the device does not tell it. Home Assistant can [save](docs/usage.md#save-a-scene) and recall the scenes C1 and C2.
 - In fresh connection mode, a slow connection can make a change fail. Nothing is sent then, and you can try again.
 - The integration and the cards support all languages of Home Assistant, but the texts are machine translated and were not checked by native speakers. If you find a mistake, please [fill in this short form](https://github.com/RoniSeppala/ha-topping-control/issues/new?template=translation.yml) or [correct it yourself](docs/translations.md#correct-a-text).
 

@@ -212,6 +212,16 @@
         "export_peq_profile": {
             "name": "Exporter le profil PEQ",
             "description": "Renvoie le profil PEQ actif sous forme de texte, au format d’AutoEq et d’Equalizer APO. Rien n’est envoyé à l’appareil."
+        },
+        "save_scene": {
+            "name": "Enregistrer une scène",
+            "description": "Enregistre les réglages actuels du DX5 II, y compris le volume, comme scène C1 ou C2. Cela écrase la scène stockée dans l’appareil et cette action est irréversible. La sourdine n’est pas enregistrée. Nécessite la commande de l’appareil.",
+            "fields": {
+                "scene": {
+                    "name": "Scène",
+                    "description": "La scène à écraser."
+                }
+            }
         }
     },
     "entity": {
@@ -901,6 +911,7 @@
         "loud_change": {"message": "Ce changement peut rappeler un volume plus fort : mettez d’abord l’appareil en sourdine, ou modifiez dans les options de l’intégration quand ces changements sont autorisés"},
         "maybe_added": {"message": "Le profil PEQ a peut-être été ajouté, vérifiez donc les profils avant de réessayer : {error}"},
         "maybe_renamed": {"message": "Le profil PEQ porte peut-être déjà le nouveau nom, vérifiez-le donc avant de réessayer : {error}"},
+        "maybe_saved": {"message": "La scène a peut-être été écrasée, ou peut-être pas. Enregistrez-la à nouveau si vous voulez en être sûr : {error}"},
         "maybe_still_muted": {"message": "L’appareil est peut-être encore en sourdine : {error}"},
         "missing_address": {"message": "L’adresse de l’appareil configuré est manquante"},
         "missing_service": {"message": "Service de commande manquant ({code})"},

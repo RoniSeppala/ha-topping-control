@@ -212,6 +212,16 @@
         "export_peq_profile": {
             "name": "Izvezi PEQ profil",
             "description": "Vraća aktivni PEQ profil kao tekst, u formatu AutoEq i Equalizer APO. Ništa se ne šalje uređaju."
+        },
+        "save_scene": {
+            "name": "Spremi scenu",
+            "description": "Sprema trenutačne postavke uređaja DX5 II, uključujući glasnoću, kao scenu C1 ili C2. Time se prepisuje scena spremljena u uređaju i to se ne može poništiti. Isključenje zvuka ne sprema se. Potrebno je upravljanje uređajem.",
+            "fields": {
+                "scene": {
+                    "name": "Scena",
+                    "description": "Scena koja će se prepisati."
+                }
+            }
         }
     },
     "entity": {
@@ -901,6 +911,7 @@
         "loud_change": {"message": "Ova promjena može učitati glasniju razinu: najprije isključite zvuk uređaja ili u opcijama integracije promijenite kada su glasne promjene dopuštene"},
         "maybe_added": {"message": "PEQ profil možda je dodan, zato provjerite profile prije ponovnog pokušaja: {error}"},
         "maybe_renamed": {"message": "PEQ profil možda već ima novi naziv, zato ga provjerite prije ponovnog pokušaja: {error}"},
+        "maybe_saved": {"message": "Scena je možda prepisana, a možda i nije. Ako želite biti sigurni, spremite je ponovno: {error}"},
         "maybe_still_muted": {"message": "Zvuk uređaja možda je još isključen: {error}"},
         "missing_address": {"message": "Nedostaje adresa konfiguriranog uređaja"},
         "missing_service": {"message": "Nedostaje usluga za upravljanje ({code})"},

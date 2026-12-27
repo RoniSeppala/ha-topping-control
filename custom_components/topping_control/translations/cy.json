@@ -212,6 +212,16 @@
         "export_peq_profile": {
             "name": "Allforio proffil PEQ",
             "description": "Yn dychwelyd y proffil PEQ gweithredol fel testun, yn fformat AutoEq ac Equalizer APO. Ni anfonir dim i’r ddyfais."
+        },
+        "save_scene": {
+            "name": "Cadw golygfa",
+            "description": "Yn cadw gosodiadau presennol y DX5 II, gan gynnwys uchder y sain, fel golygfa C1 neu C2. Mae hyn yn trosysgrifo’r olygfa sydd wedi’i storio yn y ddyfais ac ni ellir ei ddadwneud. Nid yw tewi’n cael ei gadw. Rhaid i “Rheoli’r ddyfais” fod ymlaen.",
+            "fields": {
+                "scene": {
+                    "name": "Golygfa",
+                    "description": "Yr olygfa i’w throsysgrifo."
+                }
+            }
         }
     },
     "entity": {
@@ -901,6 +911,7 @@
         "loud_change": {"message": "Gall y newid hwn adalw lefel uwch: rhaid tewi’r ddyfais yn gyntaf, neu newid pryd y caniateir newidiadau o’r fath yn newisiadau’r integreiddiad"},
         "maybe_added": {"message": "Efallai fod y proffil PEQ wedi’i ychwanegu, felly gwiriwch y proffiliau cyn rhoi cynnig arall arni: {error}"},
         "maybe_renamed": {"message": "Efallai fod gan y proffil PEQ yr enw newydd eisoes, felly gwiriwch ef cyn rhoi cynnig arall arni: {error}"},
+        "maybe_saved": {"message": "Efallai fod yr olygfa wedi’i throsysgrifo, neu efallai ddim. Cadwch hi eto os ydych am fod yn siŵr: {error}"},
         "maybe_still_muted": {"message": "Efallai fod y ddyfais yn dal wedi’i thewi: {error}"},
         "missing_address": {"message": "Mae cyfeiriad y ddyfais a ffurfweddwyd ar goll"},
         "missing_service": {"message": "Gwasanaeth rheoli ar goll ({code})"},

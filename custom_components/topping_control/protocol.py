@@ -76,6 +76,8 @@ CMD_CROSSFEED_MEMORY = 392
 CMD_CROSSFEED = 396
 CMD_CROSSFEED_CONVOLUTION = 398
 CMD_CROSSFEED_SIMPLE = 400
+CMD_SAVE_SCENE_1 = 401
+CMD_SAVE_SCENE_2 = 402
 CMD_REMOTE_MUTE = 408
 CMD_PEQ_RANGE = 409
 CMD_FILTER_RANGE = 410
@@ -83,6 +85,9 @@ CMD_CROSSFEED_RANGE = 411
 CMD_KEEPALIVE = 413
 ROUTING_COMMANDS = (CMD_INPUT, CMD_OUTPUT)
 SCENE_COMMANDS = (CMD_SCENE_1, CMD_SCENE_2)
+# These overwrite a stored scene for good, so only an action with a named scene may
+# send them. They change no setting, and are not among the ACTION_COMMANDS.
+SAVE_COMMANDS = (CMD_SAVE_SCENE_1, CMD_SAVE_SCENE_2)
 # Custom buttons run the function that is assigned to the same remote button.
 BUTTON_FUNCTIONS = {
     CMD_BUTTON_A: "remote_a_key_function",
@@ -460,7 +465,10 @@ def build_request(cmd: int, session_id: int, data: Mapping[str, object]) -> byte
         not isinstance(data, Mapping)
         or type(cmd) is not int
         or not (
-            (cmd in (CMD_STATUS, CMD_PEQ_STATE, *ACTION_COMMANDS) and not data)
+            (
+                cmd in (CMD_STATUS, CMD_PEQ_STATE, *ACTION_COMMANDS, *SAVE_COMMANDS)
+                and not data
+            )
             or (
                 cmd in CONTROL_ARGUMENTS
                 and data.keys() == {CONTROL_ARGUMENTS[cmd][0]}

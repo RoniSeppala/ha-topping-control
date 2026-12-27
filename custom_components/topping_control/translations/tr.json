@@ -212,6 +212,16 @@
         "export_peq_profile": {
             "name": "PEQ profilini dışa aktar",
             "description": "Etkin PEQ profilini AutoEq ve Equalizer APO biçiminde metin olarak döndürür. Cihaza hiçbir şey gönderilmez."
+        },
+        "save_scene": {
+            "name": "Sahneyi kaydet",
+            "description": "DX5 II’nin ses seviyesi dahil mevcut ayarlarını C1 veya C2 sahnesi olarak kaydeder. Bu işlem cihazda kayıtlı sahnenin üzerine yazar ve geri alınamaz. Sessize alma kaydedilmez. Cihaz kontrolü gerekir.",
+            "fields": {
+                "scene": {
+                    "name": "Sahne",
+                    "description": "Üzerine yazılacak sahne."
+                }
+            }
         }
     },
     "entity": {
@@ -901,6 +911,7 @@
         "loud_change": {"message": "Bu değişiklik daha yüksek bir ses seviyesini geri yükleyebilir: önce cihazı sessize alın veya entegrasyon seçeneklerinde bu tür değişikliklere ne zaman izin verileceğini değiştirin"},
         "maybe_added": {"message": "PEQ profili eklenmiş olabilir, bu yüzden yeniden denemeden önce profilleri kontrol edin: {error}"},
         "maybe_renamed": {"message": "PEQ profili yeni adı almış olabilir, bu yüzden yeniden denemeden önce kontrol edin: {error}"},
+        "maybe_saved": {"message": "Sahnenin üzerine yazılmış da olabilir, yazılmamış da. Emin olmak istiyorsanız yeniden kaydedin: {error}"},
         "maybe_still_muted": {"message": "Cihaz hâlâ sessizde olabilir: {error}"},
         "missing_address": {"message": "Yapılandırılmış cihaz adresi eksik"},
         "missing_service": {"message": "Kontrol hizmeti eksik ({code})"},

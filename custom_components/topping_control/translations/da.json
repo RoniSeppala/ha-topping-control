@@ -212,6 +212,16 @@
         "export_peq_profile": {
             "name": "Eksportér PEQ-profil",
             "description": "Returnerer den aktive PEQ-profil som tekst i formatet fra AutoEq og Equalizer APO. Der sendes intet til enheden."
+        },
+        "save_scene": {
+            "name": "Gem scene",
+            "description": "Gemmer de nuværende indstillinger på DX5 II, inklusive lydstyrken, som scene C1 eller C2. Dette overskriver den scene, der er gemt i enheden, og kan ikke fortrydes. Lydløs gemmes ikke. Kræver, at ”Styring af enheden” er slået til.",
+            "fields": {
+                "scene": {
+                    "name": "Scene",
+                    "description": "Den scene, der skal overskrives."
+                }
+            }
         }
     },
     "entity": {
@@ -901,6 +911,7 @@
         "loud_change": {"message": "Denne ændring kan gendanne et højere lydniveau: Sæt først enheden på lydløs, eller ændr i integrationens indstillinger, hvornår sådanne ændringer er tilladt"},
         "maybe_added": {"message": "PEQ-profilen er muligvis blevet tilføjet, så kontrollér profilerne, før du prøver igen: {error}"},
         "maybe_renamed": {"message": "PEQ-profilen har muligvis allerede det nye navn, så kontrollér den, før du prøver igen: {error}"},
+        "maybe_saved": {"message": "Scenen er muligvis blevet overskrevet, muligvis ikke. Gem den igen, hvis du vil være sikker: {error}"},
         "maybe_still_muted": {"message": "Enheden er muligvis stadig på lydløs: {error}"},
         "missing_address": {"message": "Den konfigurerede enhedsadresse mangler"},
         "missing_service": {"message": "Tjenesten til styring mangler ({code})"},

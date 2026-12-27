@@ -212,6 +212,16 @@
         "export_peq_profile": {
             "name": "Ekspor profil PEQ",
             "description": "Mengembalikan profil PEQ yang aktif sebagai teks, dalam format AutoEq dan Equalizer APO. Tidak ada yang dikirim ke perangkat."
+        },
+        "save_scene": {
+            "name": "Simpan skenario",
+            "description": "Menyimpan pengaturan DX5 II saat ini, termasuk volume, sebagai skenario C1 atau C2. Ini menimpa skenario yang tersimpan di perangkat dan tidak dapat dibatalkan. Pembisuan tidak disimpan. Memerlukan kontrol perangkat.",
+            "fields": {
+                "scene": {
+                    "name": "Skenario",
+                    "description": "Skenario yang akan ditimpa."
+                }
+            }
         }
     },
     "entity": {
@@ -901,6 +911,7 @@
         "loud_change": {"message": "Perubahan ini dapat memulihkan level yang lebih keras: bisukan perangkat dahulu, atau ubah kapan perubahan seperti ini diizinkan di opsi integrasi"},
         "maybe_added": {"message": "Profil PEQ mungkin sudah ditambahkan, jadi periksa profil sebelum mencoba lagi: {error}"},
         "maybe_renamed": {"message": "Profil PEQ mungkin sudah memakai nama baru, jadi periksa sebelum mencoba lagi: {error}"},
+        "maybe_saved": {"message": "Skenario mungkin sudah ditimpa, mungkin juga belum. Simpan lagi jika Anda ingin memastikan: {error}"},
         "maybe_still_muted": {"message": "Perangkat mungkin masih dibisukan: {error}"},
         "missing_address": {"message": "Alamat perangkat yang dikonfigurasi tidak ada"},
         "missing_service": {"message": "Layanan kontrol tidak ada ({code})"},

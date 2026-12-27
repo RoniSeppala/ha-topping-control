@@ -212,6 +212,16 @@
         "export_peq_profile": {
             "name": "Eksportuj profil PEQ",
             "description": "Zwraca aktywny profil PEQ jako tekst w formacie AutoEq i Equalizer APO. Nic nie jest wysyłane do urządzenia."
+        },
+        "save_scene": {
+            "name": "Zapisz scenę",
+            "description": "Zapisuje bieżące ustawienia urządzenia DX5 II, w tym głośność, jako scenę C1 lub C2. Nadpisuje to scenę zapisaną w urządzeniu i nie można tego cofnąć. Wyciszenie nie jest zapisywane. Wymaga sterowania urządzeniem.",
+            "fields": {
+                "scene": {
+                    "name": "Scena",
+                    "description": "Scena do nadpisania."
+                }
+            }
         }
     },
     "entity": {
@@ -901,6 +911,7 @@
         "loud_change": {"message": "Ta zmiana może przywrócić głośniejszy poziom: najpierw wycisz urządzenie lub zmień w opcjach integracji, kiedy głośne zmiany są dozwolone"},
         "maybe_added": {"message": "Profil PEQ mógł zostać dodany, więc sprawdź profile, zanim spróbujesz ponownie: {error}"},
         "maybe_renamed": {"message": "Profil PEQ może już mieć nową nazwę, więc sprawdź go, zanim spróbujesz ponownie: {error}"},
+        "maybe_saved": {"message": "Scena mogła zostać nadpisana, ale nie musiała. Jeśli chcesz mieć pewność, zapisz ją ponownie: {error}"},
         "maybe_still_muted": {"message": "Urządzenie może być nadal wyciszone: {error}"},
         "missing_address": {"message": "Brak skonfigurowanego adresu urządzenia"},
         "missing_service": {"message": "Brak usługi sterowania ({code})"},

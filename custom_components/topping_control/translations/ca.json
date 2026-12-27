@@ -212,6 +212,16 @@
         "export_peq_profile": {
             "name": "Exporta el perfil de PEQ",
             "description": "Retorna el perfil de PEQ actiu com a text, en el format d’AutoEq i Equalizer APO. No s’envia res al dispositiu."
+        },
+        "save_scene": {
+            "name": "Desa l’escena",
+            "description": "Desa la configuració actual del DX5 II, inclòs el volum, com a escena C1 o C2. Això sobreescriu l’escena emmagatzemada al dispositiu i no es pot desfer. El silenci no es desa. Necessita el control del dispositiu.",
+            "fields": {
+                "scene": {
+                    "name": "Escena",
+                    "description": "L’escena que se sobreescriurà."
+                }
+            }
         }
     },
     "entity": {
@@ -901,6 +911,7 @@
         "loud_change": {"message": "Aquest canvi pot recuperar un volum més alt: silencia abans el dispositiu, o canvia a les opcions de la integració quan es permeten aquests canvis"},
         "maybe_added": {"message": "És possible que el perfil de PEQ s’hagi afegit, així que comprova els perfils abans de tornar-ho a provar: {error}"},
         "maybe_renamed": {"message": "És possible que el perfil de PEQ ja tingui el nom nou, així que comprova-ho abans de tornar-ho a provar: {error}"},
+        "maybe_saved": {"message": "És possible que l’escena s’hagi sobreescrit o que no. Torna-la a desar si vols estar-ne segur: {error}"},
         "maybe_still_muted": {"message": "És possible que el dispositiu continuï silenciat: {error}"},
         "missing_address": {"message": "Falta l’adreça del dispositiu configurat"},
         "missing_service": {"message": "Falta el servei de control ({code})"},

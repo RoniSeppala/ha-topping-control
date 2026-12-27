@@ -212,6 +212,16 @@
         "export_peq_profile": {
             "name": "Xuất hồ sơ PEQ",
             "description": "Trả về hồ sơ PEQ đang dùng dưới dạng văn bản, theo định dạng của AutoEq và Equalizer APO. Không có gì được gửi đến thiết bị."
+        },
+        "save_scene": {
+            "name": "Lưu cảnh",
+            "description": "Lưu các cài đặt hiện tại của DX5 II, bao gồm cả âm lượng, thành cảnh C1 hoặc C2. Thao tác này ghi đè cảnh đang lưu trong thiết bị và không thể hoàn tác. Trạng thái tắt tiếng không được lưu. Cần bật điều khiển thiết bị.",
+            "fields": {
+                "scene": {
+                    "name": "Cảnh",
+                    "description": "Cảnh sẽ bị ghi đè."
+                }
+            }
         }
     },
     "entity": {
@@ -901,6 +911,7 @@
         "loud_change": {"message": "Thay đổi này có thể nạp lại mức âm lượng lớn hơn: hãy tắt tiếng thiết bị trước, hoặc đổi thời điểm cho phép các thay đổi có thể gây âm lượng lớn trong tùy chọn của bộ tích hợp"},
         "maybe_added": {"message": "Hồ sơ PEQ có thể đã được thêm, vì vậy hãy kiểm tra các hồ sơ trước khi thử lại: {error}"},
         "maybe_renamed": {"message": "Hồ sơ PEQ có thể đã mang tên mới, vì vậy hãy kiểm tra trước khi thử lại: {error}"},
+        "maybe_saved": {"message": "Cảnh có thể đã hoặc chưa bị ghi đè. Hãy lưu lại lần nữa nếu bạn muốn chắc chắn: {error}"},
         "maybe_still_muted": {"message": "Thiết bị có thể vẫn đang tắt tiếng: {error}"},
         "missing_address": {"message": "Thiếu địa chỉ của thiết bị đã cấu hình"},
         "missing_service": {"message": "Thiếu dịch vụ điều khiển ({code})"},

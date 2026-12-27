@@ -212,6 +212,16 @@
         "export_peq_profile": {
             "name": "Voer PEQ-profiel uit",
             "description": "Gee die aktiewe PEQ-profiel terug as teks, in die formaat van AutoEq en Equalizer APO. Niks word na die toestel gestuur nie."
+        },
+        "save_scene": {
+            "name": "Stoor toneel",
+            "description": "Stoor die huidige instellings van die DX5 II, insluitend die volume, as toneel C1 of C2. Dit oorskryf die toneel wat in die toestel gestoor is en kan nie ongedaan gemaak word nie. Demping word nie gestoor nie. Toestelbeheer is nodig.",
+            "fields": {
+                "scene": {
+                    "name": "Toneel",
+                    "description": "Die toneel om te oorskryf."
+                }
+            }
         }
     },
     "entity": {
@@ -901,6 +911,7 @@
         "loud_change": {"message": "Hierdie verandering kan ’n harder klankvlak oproep: demp eers die toestel, of verander in die integrasie se opsies wanneer sulke veranderinge toegelaat word"},
         "maybe_added": {"message": "Die PEQ-profiel is dalk bygevoeg, gaan dus die profiele na voordat jy weer probeer: {error}"},
         "maybe_renamed": {"message": "Die PEQ-profiel het dalk reeds die nuwe naam, gaan dit dus na voordat jy weer probeer: {error}"},
+        "maybe_saved": {"message": "Die toneel is dalk oorskryf, of dalk nie. Stoor dit weer as jy seker wil wees: {error}"},
         "maybe_still_muted": {"message": "Die toestel is dalk nog gedemp: {error}"},
         "missing_address": {"message": "Adres van opgestelde toestel ontbreek"},
         "missing_service": {"message": "Beheerdiens ontbreek ({code})"},

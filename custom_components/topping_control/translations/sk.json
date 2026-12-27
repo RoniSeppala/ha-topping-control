@@ -212,6 +212,16 @@
         "export_peq_profile": {
             "name": "Exportovať profil PEQ",
             "description": "Vráti aktívny profil PEQ ako text vo formáte AutoEq a Equalizer APO. Do zariadenia sa nič neodosiela."
+        },
+        "save_scene": {
+            "name": "Uložiť scénu",
+            "description": "Uloží aktuálne nastavenia DX5 II vrátane hlasitosti ako scénu C1 alebo C2. Tým sa prepíše scéna uložená v zariadení a nedá sa to vrátiť späť. Stlmenie sa neukladá. Vyžaduje ovládanie zariadenia.",
+            "fields": {
+                "scene": {
+                    "name": "Scéna",
+                    "description": "Scéna, ktorá sa má prepísať."
+                }
+            }
         }
     },
     "entity": {
@@ -901,6 +911,7 @@
         "loud_change": {"message": "Táto zmena môže obnoviť hlasnejšiu úroveň: najprv zariadenie stlmte alebo v možnostiach integrácie zmeňte, kedy sú hlasné zmeny povolené"},
         "maybe_added": {"message": "Profil PEQ mohol byť pridaný, preto pred ďalším pokusom skontrolujte profily: {error}"},
         "maybe_renamed": {"message": "Profil PEQ už môže mať nový názov, preto ho pred ďalším pokusom skontrolujte: {error}"},
+        "maybe_saved": {"message": "Scéna mohla, ale nemusela byť prepísaná. Ak si chcete byť istí, uložte ju znova: {error}"},
         "maybe_still_muted": {"message": "Zariadenie môže byť stále stlmené: {error}"},
         "missing_address": {"message": "Chýba nakonfigurovaná adresa zariadenia"},
         "missing_service": {"message": "Chýba služba ovládania ({code})"},

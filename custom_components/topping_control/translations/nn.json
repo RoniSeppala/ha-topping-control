@@ -212,6 +212,16 @@
         "export_peq_profile": {
             "name": "Eksporter PEQ-profil",
             "description": "Returnerer den aktive PEQ-profilen som tekst, i formatet til AutoEq og Equalizer APO. Ingenting blir sendt til eininga."
+        },
+        "save_scene": {
+            "name": "Lagre scene",
+            "description": "Lagrar dei noverande innstillingane på DX5 II, inkludert volumet, som scene C1 eller C2. Dette overskriv scena som er lagra i eininga, og kan ikkje angrast. Lydlaus blir ikkje lagra. Krev at «Styring av eininga» er slått på.",
+            "fields": {
+                "scene": {
+                    "name": "Scene",
+                    "description": "Scena som skal overskrivast."
+                }
+            }
         }
     },
     "entity": {
@@ -901,6 +911,7 @@
         "loud_change": {"message": "Denne endringa kan gjenopprette eit høgare lydnivå: Set eininga på lydlaus først, eller endre når slike endringar er tillatne, i innstillingane for integrasjonen"},
         "maybe_added": {"message": "PEQ-profilen kan ha blitt lagd til, så kontroller profilane før du prøver igjen: {error}"},
         "maybe_renamed": {"message": "PEQ-profilen kan allereie ha det nye namnet, så kontroller han før du prøver igjen: {error}"},
+        "maybe_saved": {"message": "Scena kan ha blitt overskriven, men det er ikkje sikkert. Lagre ho på nytt om du vil vere sikker: {error}"},
         "maybe_still_muted": {"message": "Eininga kan framleis vere på lydlaus: {error}"},
         "missing_address": {"message": "Den konfigurerte einingsadressa manglar"},
         "missing_service": {"message": "Tenesta for styring manglar ({code})"},

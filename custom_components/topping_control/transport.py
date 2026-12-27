@@ -47,6 +47,7 @@ from .protocol import (
     PROFILE_COMMANDS,
     ROUTING_COMMANDS,
     ROUTING_FIELDS,
+    SAVE_COMMANDS,
     SCENE_COMMANDS,
     CommandAcknowledgement,
     DeviceStatus,
@@ -1250,6 +1251,33 @@ class PersistentSession(_Transaction):
                 after = await set_mute(0, after, unmute_policy)
             return after
 
+    async def save_scene(
+        self,
+        command: int,
+        authorised: Callable[[], bool],
+        policy: Callable[[DeviceStatus], None],
+        submitted: Callable[[DeviceStatus], None],
+    ) -> DeviceStatus:
+        """Store the present settings as a scene, which changes none of them.
+
+        The reply is the only confirmation, because a stored scene cannot be read.
+        Returns the status from before the command.
+        """
+        build_request(command, 1, {})
+        async with self._controlling(command):
+            before = await self.read_status()
+            read_at = self._loop.time()
+            self._check_control_events(before)
+            await self._exchange(
+                command,
+                {},
+                lambda: self._check_before_write(
+                    command, before, read_at, authorised, policy, before
+                ),
+                lambda: submitted(before),
+            )
+            return before
+
     async def edit_peq(
         self,
         plan: EditPlan,
@@ -1756,6 +1784,8 @@ async def async_set_control(
     async with async_persistent_session(hass, address, session, strict_cleanup=True):
         if edit is not None:
             return await session.edit_peq(edit, authorised, submitted)
+        if command in SAVE_COMMANDS:
+            return await session.save_scene(command, authorised, policy, submitted)
         if recall is not None:
             return await session.recall(
                 command,

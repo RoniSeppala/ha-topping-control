@@ -212,6 +212,16 @@
         "export_peq_profile": {
             "name": "匯出 PEQ 設定檔",
             "description": "以文字形式傳回目前的 PEQ 設定檔，採用 AutoEq 和 Equalizer APO 的格式。不會傳送任何內容到裝置。"
+        },
+        "save_scene": {
+            "name": "儲存場景",
+            "description": "將 DX5 II 目前的設定（包括音量）儲存為場景 C1 或 C2。此操作會覆寫裝置中已儲存的場景，且無法復原。靜音狀態不會儲存。需要開啟裝置控制。",
+            "fields": {
+                "scene": {
+                    "name": "場景",
+                    "description": "要覆寫的場景。"
+                }
+            }
         }
     },
     "entity": {
@@ -901,6 +911,7 @@
         "loud_change": {"message": "此變更可能恢復更大的音量：請先將裝置靜音，或在整合選項中修改何時允許此類變更"},
         "maybe_added": {"message": "PEQ 設定檔可能已新增，因此請在重試前檢查各設定檔：{error}"},
         "maybe_renamed": {"message": "PEQ 設定檔可能已使用新名稱，因此請在重試前檢查：{error}"},
+        "maybe_saved": {"message": "場景可能已被覆寫，也可能未被覆寫。如需確認儲存成功，請再儲存一次：{error}"},
         "maybe_still_muted": {"message": "裝置可能仍處於靜音狀態：{error}"},
         "missing_address": {"message": "缺少已設定的裝置位址"},
         "missing_service": {"message": "缺少控制服務（{code}）"},

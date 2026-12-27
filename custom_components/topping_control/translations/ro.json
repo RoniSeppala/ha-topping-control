@@ -212,6 +212,16 @@
         "export_peq_profile": {
             "name": "Exportă profilul PEQ",
             "description": "Returnează profilul PEQ activ ca text, în formatul AutoEq și Equalizer APO. Nu se trimite nimic către dispozitiv."
+        },
+        "save_scene": {
+            "name": "Salvează scena",
+            "description": "Salvează setările actuale ale DX5 II, inclusiv volumul, ca scena C1 sau C2. Aceasta suprascrie scena stocată în dispozitiv și nu poate fi anulată. Dezactivarea sunetului nu se salvează. Necesită controlul dispozitivului.",
+            "fields": {
+                "scene": {
+                    "name": "Scenă",
+                    "description": "Scena care va fi suprascrisă."
+                }
+            }
         }
     },
     "entity": {
@@ -901,6 +911,7 @@
         "loud_change": {"message": "Această modificare poate readuce un nivel sonor mai mare: dezactivați mai întâi sunetul dispozitivului sau schimbați în opțiunile integrării când sunt permise modificările care pot readuce un nivel sonor mai mare"},
         "maybe_added": {"message": "Este posibil ca profilul PEQ să fi fost adăugat, așa că verificați profilurile înainte de a încerca din nou: {error}"},
         "maybe_renamed": {"message": "Este posibil ca profilul PEQ să aibă deja noul nume, așa că verificați-l înainte de a încerca din nou: {error}"},
+        "maybe_saved": {"message": "Este posibil ca scena să fi fost suprascrisă sau nu. Salvați-o din nou dacă vreți să fiți sigur: {error}"},
         "maybe_still_muted": {"message": "Este posibil ca sunetul dispozitivului să fie încă dezactivat: {error}"},
         "missing_address": {"message": "Lipsește adresa dispozitivului configurat"},
         "missing_service": {"message": "Lipsește serviciul de control ({code})"},

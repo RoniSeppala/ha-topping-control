@@ -4,6 +4,7 @@ from collections.abc import Callable
 from typing import Any
 
 import probatio
+from homeassistant.components.button import DOMAIN as BUTTON_DOMAIN
 from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.core import (
@@ -18,8 +19,10 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.service import async_register_batched_platform_entity_service
 
 from .const import DOMAIN
+from .entity import ToppingEntity
 from .errors import ErrorText, translated
 from .peq_edit import CHANNELS, TYPES, PeqChange
+from .protocol import CMD_SAVE_SCENE_1, CMD_SAVE_SCENE_2
 from .sensor import PEQ_SLOTS, ToppingEnabledChoicesSensor, ToppingPeqBoostSensor
 
 _PEQ_FIELDS: dict[str | probatio.Marker, Any] = {
@@ -45,6 +48,8 @@ _RENAME_FIELDS: dict[str | probatio.Marker, Any] = {
     probatio.Required("slot"): probatio.In(PEQ_SLOTS),
     probatio.Required("name"): cv.string,
 }
+
+_SCENES = {"c1": CMD_SAVE_SCENE_1, "c2": CMD_SAVE_SCENE_2}
 
 
 @callback
@@ -98,6 +103,14 @@ def async_setup_services(hass: HomeAssistant) -> None:
         schema=None,
         func=_async_export_peq_profile,
         supports_response=SupportsResponse.ONLY,
+    )
+    async_register_batched_platform_entity_service(
+        hass,
+        DOMAIN,
+        "save_scene",
+        entity_domain=BUTTON_DOMAIN,
+        schema={probatio.Required("scene"): probatio.In(list(_SCENES))},
+        func=_async_save_scene,
     )
 
 
@@ -181,3 +194,17 @@ async def _async_change_peq(
     for sensor, change in changes:
         sensor.async_set_context(call.context)
         await sensor.async_change(change)
+
+
+async def _async_save_scene(entities: list[ToppingEntity], call: ServiceCall) -> None:
+    """Save once for each device, however many of its buttons are targets.
+
+    Home Assistant passes only buttons of this integration. Every device is checked
+    before the first one is changed.
+    """
+    command = _SCENES[call.data["scene"]]
+    coordinators = dict.fromkeys(entity.coordinator for entity in entities)
+    for coordinator in coordinators:
+        coordinator.check_save(command)
+    for coordinator in coordinators:
+        await coordinator.async_save_scene(command)

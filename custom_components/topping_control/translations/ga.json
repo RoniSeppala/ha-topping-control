@@ -212,6 +212,16 @@
         "export_peq_profile": {
             "name": "Easpórtáil próifíl PEQ",
             "description": "Tugann sé seo an phróifíl PEQ ghníomhach ar ais mar théacs, i bhformáid AutoEq agus Equalizer APO. Ní sheoltar aon rud chuig an ngléas."
+        },
+        "save_scene": {
+            "name": "Sábháil radharc",
+            "description": "Sábhálann sé seo socruithe reatha an DX5 II, an toirt san áireamh, mar radharc C1 nó C2. Forscríobhann sé seo an radharc atá stóráilte sa ghléas agus ní féidir é a chealú. Ní shábháiltear an balbhú. Ní mór “Rialú gléis” a bheith ar siúl.",
+            "fields": {
+                "scene": {
+                    "name": "Radharc",
+                    "description": "An radharc le forscríobh."
+                }
+            }
         }
     },
     "entity": {
@@ -901,6 +911,7 @@
         "loud_change": {"message": "Is féidir leis an athrú seo leibhéal níos airde a athlódáil: balbhaigh an gléas ar dtús, nó athraigh cathain a cheadaítear athruithe den sórt seo i roghanna an chomhtháthaithe"},
         "maybe_added": {"message": "B’fhéidir gur cuireadh an phróifíl PEQ leis, mar sin seiceáil na próifílí sula mbaineann tú triail eile as: {error}"},
         "maybe_renamed": {"message": "B’fhéidir go bhfuil an t-ainm nua ar an bpróifíl PEQ cheana, mar sin seiceáil í sula mbaineann tú triail eile as: {error}"},
+        "maybe_saved": {"message": "B’fhéidir gur forscríobhadh an radharc, nó b’fhéidir nár forscríobhadh. Sábháil arís é más mian leat a bheith cinnte: {error}"},
         "maybe_still_muted": {"message": "B’fhéidir go bhfuil an gléas fós balbhaithe: {error}"},
         "missing_address": {"message": "Tá seoladh an ghléis chumraithe ar iarraidh"},
         "missing_service": {"message": "Seirbhís rialaithe ar iarraidh ({code})"},

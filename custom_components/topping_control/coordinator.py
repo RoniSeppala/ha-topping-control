@@ -73,6 +73,8 @@ from .protocol import (
     CMD_PEQ_RENAME,
     CMD_PEQ_SLOT,
     CMD_POWER,
+    CMD_SAVE_SCENE_1,
+    CMD_SAVE_SCENE_2,
     CMD_STEP,
     CMD_VOLUME,
     CONTROL_ARGUMENTS,
@@ -85,6 +87,7 @@ from .protocol import (
     RANGE_OPTIONS,
     RECALL_OPTIONS,
     ROUTING_COMMANDS,
+    SAVE_COMMANDS,
     DeviceStatus,
     ProtocolError,
     button_function,
@@ -125,7 +128,16 @@ DROPPED = ErrorText("dropped")
 MUTE_REQUESTED = ErrorText("mute_requested")
 STANDBY_REQUESTED = ErrorText("standby_requested")
 # Which text says that a command was sent, but that its result is not known.
-UNCERTAIN = {CMD_PEQ_PROFILE: "maybe_added", CMD_PEQ_RENAME: "maybe_renamed"}
+UNCERTAIN = {
+    CMD_PEQ_PROFILE: "maybe_added",
+    CMD_PEQ_RENAME: "maybe_renamed",
+    CMD_SAVE_SCENE_1: "maybe_saved",
+    CMD_SAVE_SCENE_2: "maybe_saved",
+}
+# These do not wait for another change, and only mute waits for them. The result of an
+# action is not known beforehand, and a scene must not store what another change is
+# still doing, for example a temporary mute.
+_ALONE = (*ACTION_COMMANDS, *SAVE_COMMANDS)
 # An unconfirmed power or aptX command fences control until a full status read either
 # confirms the target with unchanged settings or is taken after this window.
 # The window is a design bound (twice the transition wait), not a measured
@@ -485,6 +497,25 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         """Recall a scene or press a custom button."""
         if command not in ACTION_COMMANDS:
             raise HomeAssistantError("Unsupported action command")
+        await self._set_non_volume(command, 0)
+
+    def check_save(self, command: int) -> None:
+        """Refuse a save that could not start now, before anything is sent."""
+        if self._busy:
+            raise translated(HomeAssistantError, ErrorText("control_in_progress"))
+        if self.control_available:
+            try:
+                validate_setting_context(self.data, command)
+            except ProtocolError as error:
+                raise translated(HomeAssistantError, error.message) from None
+        if not self.available_for(command) or not self._control_authorised():
+            raise translated(HomeAssistantError, ErrorText("control_unavailable"))
+
+    async def async_save_scene(self, command: int) -> None:
+        """Overwrite a scene of the device with its present settings."""
+        if command not in SAVE_COMMANDS:
+            raise HomeAssistantError("Unsupported save command")
+        self.check_save(command)
         await self._set_non_volume(command, 0)
 
     async def async_set_range(self, command: int, bit: int, enabled: bool) -> None:
@@ -939,9 +970,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         command, value, choice = waiting.command, waiting.value, waiting.choice
         mute = waiting.mutes
         if not mute and (
-            command in ACTION_COMMANDS
-            # Its result is not known, so nothing can rely on it.
-            or (self._intent is not None and self._intent.command in ACTION_COMMANDS)
+            command in _ALONE
+            or (self._intent is not None and self._intent.command in _ALONE)
         ):
             raise translated(HomeAssistantError, ErrorText("control_in_progress"))
         if waiting.edit is not None:
@@ -1021,7 +1051,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         """Return the shown status with the change that has just been made."""
         if (
             finished.error is not None
-            or finished.command in (*PEQ_COMMANDS, *PEQ_EDIT_COMMANDS)
+            or finished.command in (*PEQ_COMMANDS, *PEQ_EDIT_COMMANDS, *SAVE_COMMANDS)
             or (finished.superseded and not finished.submitted)
         ):
             return shown
@@ -1247,11 +1277,11 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
 
     @staticmethod
     def _uncertain(request: ControlIntent) -> str | None:
-        """Return what an error has to add if a profile may have been written."""
+        """Return what an error has to add if something may have been written."""
         return UNCERTAIN.get(request.command) if request.submitted else None
 
     def _doubtful(self, request: ControlIntent, message: ErrorText) -> ErrorText:
-        """Add to a message that a profile may have been written, if that is so."""
+        """Add to a message that something may have been written, if that is so."""
         if (prefix := self._uncertain(request)) is None:
             return message
         return ErrorText(prefix, {"error": self._localised(message)})

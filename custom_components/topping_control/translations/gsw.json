@@ -212,6 +212,16 @@
         "export_peq_profile": {
             "name": "PEQ-Profil exportiere",
             "description": "Git ds aktive PEQ-Profil aus Text zrügg, im Format vo AutoEq und Equalizer APO. Es wird nüt a ds Grät gschickt."
+        },
+        "save_scene": {
+            "name": "Szene speichere",
+            "description": "Speicheret di aktuelle Iistellige vom DX5 II, inklusiv Lutsterchi, als Szene C1 oder C2. Das überschrybt di Szene, wo im Grät gspeicheret isch, und cha nid rückgängig gmacht wärde. D Stummschaltig wird nid gspeicheret. Bruucht d Grätstüürig.",
+            "fields": {
+                "scene": {
+                    "name": "Szene",
+                    "description": "D Szene, wo überschribe wird."
+                }
+            }
         }
     },
     "entity": {
@@ -901,6 +911,7 @@
         "loud_change": {"message": "Die Änderig cha ne lütere Pegu abrüefe: Schalt zersch ds Grät stumm, oder änder i de Optione vor Integration, wenn luti Änderige erloubt sy"},
         "maybe_added": {"message": "Ds PEQ-Profil isch villech hinzuegfüegt worde, drum prüef d Profil, bevor du’s nomau probiersch: {error}"},
         "maybe_renamed": {"message": "Ds PEQ-Profil het villech scho der nöi Name, drum prüef’s, bevor du’s nomau probiersch: {error}"},
+        "maybe_saved": {"message": "D Szene isch villech überschribe worde, villech ou nid. Speicher se nomau, we du sicher wosch sy: {error}"},
         "maybe_still_muted": {"message": "Ds Grät isch villech no stumm gschaltet: {error}"},
         "missing_address": {"message": "D Adrässe vom konfigurierte Grät fählt"},
         "missing_service": {"message": "Der Dienst für d Stüürig fählt ({code})"},

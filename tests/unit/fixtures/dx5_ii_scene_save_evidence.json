@@ -1,0 +1,43 @@
+{
+    "description": "Saving a scene, recorded on 2026-12-27 from the official Android app and sent directly. One DX5 II, firmware V2.63, awake, in PRE mode and, except for the tests in mute, muted. Written from the decoded messages: session identifiers and frames are left out. seconds is the time from the request to the reply. compared holds what was equal before and after the command. stored holds what a recall was seen to bring back; other settings were not compared. mute holds is_mute when C1 was saved, when it was recalled, and after the recall, at -90 dB.",
+    "app": {
+        "gesture": "Hold C1 or C2 and confirm",
+        "dialog": "Overwrite C1? The current device settings will overwrite this scene.",
+        "seconds": [0.12, 0.19],
+        "events": [],
+        "setters": [
+            {
+                "cmd": 401,
+                "scene": "C1",
+                "data": {},
+                "reply": {"cmd": 401, "type": 1, "errcode": 0, "errmsg": "", "data": {}}
+            },
+            {
+                "cmd": 402,
+                "scene": "C2",
+                "data": {},
+                "reply": {"cmd": 402, "type": 1, "errcode": 0, "errmsg": "", "data": {}}
+            }
+        ]
+    },
+    "direct": {
+        "commands": [401, 402],
+        "seconds": 0.6,
+        "events": [],
+        "compared": ["status", "peq"]
+    },
+    "stored": [
+        "volume",
+        "input_type",
+        "output_type",
+        "input_options",
+        "output_options",
+        "volume_memory_mode",
+        "brightness_type",
+        "peq_index"
+    ],
+    "mute": [
+        {"saved": 0, "recalled": 1, "after": 1},
+        {"saved": 1, "recalled": 0, "after": 0}
+    ]
+}

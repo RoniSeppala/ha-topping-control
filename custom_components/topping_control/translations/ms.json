@@ -212,6 +212,16 @@
         "export_peq_profile": {
             "name": "Eksport profil PEQ",
             "description": "Mengembalikan profil PEQ yang aktif sebagai teks, dalam format AutoEq dan Equalizer APO. Tiada apa-apa dihantar kepada peranti."
+        },
+        "save_scene": {
+            "name": "Simpan babak",
+            "description": "Menyimpan tetapan semasa DX5 II, termasuk kelantangan, sebagai babak C1 atau C2. Ini menulis ganti babak yang disimpan dalam peranti dan tidak boleh dibuat asal. Senyap tidak disimpan. Memerlukan kawalan peranti.",
+            "fields": {
+                "scene": {
+                    "name": "Babak",
+                    "description": "Babak yang akan ditulis ganti."
+                }
+            }
         }
     },
     "entity": {
@@ -901,6 +911,7 @@
         "loud_change": {"message": "Perubahan ini boleh memulihkan aras yang lebih kuat: senyapkan peranti dahulu, atau ubah masa perubahan seperti ini dibenarkan dalam opsyen integrasi"},
         "maybe_added": {"message": "Profil PEQ mungkin sudah ditambah, jadi semak profil sebelum anda mencuba lagi: {error}"},
         "maybe_renamed": {"message": "Profil PEQ mungkin sudah mempunyai nama baharu, jadi semaknya sebelum anda mencuba lagi: {error}"},
+        "maybe_saved": {"message": "Babak mungkin sudah ditulis ganti, mungkin juga belum. Simpan sekali lagi jika anda mahu memastikannya: {error}"},
         "maybe_still_muted": {"message": "Peranti mungkin masih disenyapkan: {error}"},
         "missing_address": {"message": "Alamat peranti yang dikonfigurasikan tiada"},
         "missing_service": {"message": "Perkhidmatan kawalan tiada ({code})"},

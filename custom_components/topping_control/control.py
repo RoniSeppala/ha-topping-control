@@ -8,6 +8,7 @@ from .errors import ErrorText
 from .peq import DEFAULT_SLOTS
 from .protocol import (
     ACTION_COMMANDS,
+    BUTTON_FUNCTIONS,
     CMD_BALANCE,
     CMD_CROSSFEED,
     CMD_CROSSFEED_CONVOLUTION,
@@ -44,6 +45,7 @@ from .protocol import (
     PLAIN_COMMANDS,
     RANGE_OPTIONS,
     ROUTING_COMMANDS,
+    SAVE_COMMANDS,
     SCENE_COMMANDS,
     DeviceStatus,
     ProtocolError,
@@ -155,10 +157,10 @@ def validate_setting_context(status: DeviceStatus, command: int) -> None:
         raise ProtocolError("policy_rejected", ErrorText("dac_configuration"))
     if command in (CMD_POWER, CMD_VOLUME, CMD_MUTE, CMD_LINE_OUT, *ROUTING_COMMANDS):
         return
-    if command in ACTION_COMMANDS:
+    if command in (*ACTION_COMMANDS, *SAVE_COMMANDS):
         if status.raw["mode"] != 0:
             raise ProtocolError("policy_rejected", ErrorText("dac_action"))
-        if command not in SCENE_COMMANDS and button_function(status, command) is None:
+        if command in BUTTON_FUNCTIONS and button_function(status, command) is None:
             raise ProtocolError("policy_rejected", ErrorText("unknown_button_function"))
         return
     if (
@@ -393,7 +395,11 @@ def validate_recall(
 
 def validate_request(command: int, value: int) -> None:
     """Reject every setter or value without independent outgoing evidence."""
-    if command in ACTION_COMMANDS and type(value) is int and value == 0:
+    if (
+        command in (*ACTION_COMMANDS, *SAVE_COMMANDS)
+        and type(value) is int
+        and value == 0
+    ):
         return
     if (
         type(command) is not int
@@ -434,6 +440,9 @@ def validate_policy(
         raise ProtocolError("policy_rejected", ErrorText("unknown_level"))
     validate_control_status(status, power=command == CMD_POWER)
     validate_setting_context(status, command)
+    if command in SAVE_COMMANDS:
+        # It stores the present settings, and changes none of them.
+        return
     if command == CMD_STEP:
         # Rejects a level that the new step cannot represent exactly.
         project_control(status, command, value)

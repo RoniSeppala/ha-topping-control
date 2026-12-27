@@ -212,6 +212,16 @@
         "export_peq_profile": {
             "name": "Export PEQ profile",
             "description": "Returns the active PEQ profile as text, in the format of AutoEq and Equalizer APO. Nothing is sent to the device."
+        },
+        "save_scene": {
+            "name": "Save scene",
+            "description": "Saves the present settings of the DX5 II, including the volume, as scene C1 or C2. This overwrites the scene that is stored in the device and cannot be undone. Mute is not saved. Needs device control.",
+            "fields": {
+                "scene": {
+                    "name": "Scene",
+                    "description": "The scene to overwrite."
+                }
+            }
         }
     },
     "entity": {
@@ -901,6 +911,7 @@
         "loud_change": {"message": "This change can recall a louder level: mute the device first, or change when loud changes are allowed in the integration options"},
         "maybe_added": {"message": "The PEQ profile may have been added, so check the profiles before you try again: {error}"},
         "maybe_renamed": {"message": "The PEQ profile may already have the new name, so check it before you try again: {error}"},
+        "maybe_saved": {"message": "The scene may or may not have been overwritten. Save it again if you want to be sure: {error}"},
         "maybe_still_muted": {"message": "The device may still be muted: {error}"},
         "missing_address": {"message": "Missing configured device address"},
         "missing_service": {"message": "Missing control service ({code})"},

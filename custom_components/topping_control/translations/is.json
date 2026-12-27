@@ -212,6 +212,16 @@
         "export_peq_profile": {
             "name": "Flytja út PEQ-snið",
             "description": "Skilar virka PEQ-sniðinu sem texta, á sniði AutoEq og Equalizer APO. Ekkert er sent í tækið."
+        },
+        "save_scene": {
+            "name": "Vista senu",
+            "description": "Vistar núverandi stillingar DX5 II, þar á meðal hljóðstyrkinn, sem senu C1 eða C2. Þetta skrifar yfir senuna sem er geymd í tækinu og ekki er hægt að afturkalla það. Þöggun er ekki vistuð. Krefst stýringar tækis.",
+            "fields": {
+                "scene": {
+                    "name": "Sena",
+                    "description": "Senan sem á að skrifa yfir."
+                }
+            }
         }
     },
     "entity": {
@@ -901,6 +911,7 @@
         "loud_change": {"message": "Þessi breyting getur kallað fram hærri hljóðstyrk: þaggaðu tækið fyrst, eða stilltu í valkostum samþættingarinnar hvenær slíkar breytingar eru leyfðar"},
         "maybe_added": {"message": "Verið getur að PEQ-sniðinu hafi verið bætt við, svo athugaðu sniðin áður en þú reynir aftur: {error}"},
         "maybe_renamed": {"message": "Verið getur að PEQ-sniðið hafi þegar fengið nýja heitið, svo athugaðu það áður en þú reynir aftur: {error}"},
+        "maybe_saved": {"message": "Verið getur að skrifað hafi verið yfir senuna, en það er ekki víst. Vistaðu hana aftur ef þú vilt vera viss: {error}"},
         "maybe_still_muted": {"message": "Tækið gæti enn verið þaggað: {error}"},
         "missing_address": {"message": "Vistfang uppsetta tækisins vantar"},
         "missing_service": {"message": "Stýriþjónustu vantar ({code})"},

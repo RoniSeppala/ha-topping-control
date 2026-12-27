@@ -212,6 +212,16 @@
         "export_peq_profile": {
             "name": "Esporta profilo PEQ",
             "description": "Restituisce il profilo PEQ attivo come testo, nel formato di AutoEq ed Equalizer APO. Non viene inviato nulla al dispositivo."
+        },
+        "save_scene": {
+            "name": "Salva scena",
+            "description": "Salva le impostazioni attuali del DX5 II, compreso il volume, come scena C1 o C2. Questa operazione sovrascrive la scena memorizzata nel dispositivo e non può essere annullata. Il silenziamento non viene salvato. Richiede il controllo del dispositivo.",
+            "fields": {
+                "scene": {
+                    "name": "Scena",
+                    "description": "La scena da sovrascrivere."
+                }
+            }
         }
     },
     "entity": {
@@ -901,6 +911,7 @@
         "loud_change": {"message": "Questa modifica può richiamare un volume più alto: silenzia prima il dispositivo, oppure cambia nelle opzioni dell’integrazione quando queste modifiche sono consentite"},
         "maybe_added": {"message": "Il profilo PEQ potrebbe essere stato aggiunto, quindi controlla i profili prima di riprovare: {error}"},
         "maybe_renamed": {"message": "Il profilo PEQ potrebbe avere già il nuovo nome, quindi controllalo prima di riprovare: {error}"},
+        "maybe_saved": {"message": "La scena potrebbe essere stata sovrascritta oppure no. Salvala di nuovo se vuoi esserne sicuro: {error}"},
         "maybe_still_muted": {"message": "Il dispositivo potrebbe essere ancora silenziato: {error}"},
         "missing_address": {"message": "Manca l’indirizzo del dispositivo configurato"},
         "missing_service": {"message": "Servizio di controllo mancante ({code})"},

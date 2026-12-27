@@ -212,6 +212,16 @@
         "export_peq_profile": {
             "name": "Elporti PEQ-profilon",
             "description": "Redonas la aktivan PEQ-profilon kiel tekston, en la formato de AutoEq kaj Equalizer APO. Nenio estas sendata al la aparato."
+        },
+        "save_scene": {
+            "name": "Konservi scenon",
+            "description": "Konservas la nunajn agordojn de la DX5 II, inkluzive de la laŭteco, kiel scenon C1 aŭ C2. Tio anstataŭigas la scenon konservitan en la aparato kaj ne povas esti malfarita. Silentigo ne estas konservata. Bezonas la regadon de la aparato.",
+            "fields": {
+                "scene": {
+                    "name": "Sceno",
+                    "description": "La anstataŭigota sceno."
+                }
+            }
         }
     },
     "entity": {
@@ -901,6 +911,7 @@
         "loud_change": {"message": "Ĉi tiu ŝanĝo povas revoki pli laŭtan nivelon: unue silentigu la aparaton, aŭ ŝanĝu en la opcioj de la integriĝo, kiam tiaj ŝanĝoj estas permesataj"},
         "maybe_added": {"message": "La PEQ-profilo eble estas aldonita, do kontrolu la profilojn antaŭ ol reprovi: {error}"},
         "maybe_renamed": {"message": "La PEQ-profilo eble jam havas la novan nomon, do kontrolu ĝin antaŭ ol reprovi: {error}"},
+        "maybe_saved": {"message": "La sceno eble estas anstataŭigita, eble ne. Konservu ĝin denove, se vi volas esti certa: {error}"},
         "maybe_still_muted": {"message": "La aparato eble ankoraŭ estas silentigita: {error}"},
         "missing_address": {"message": "Mankas la adreso de la agordita aparato"},
         "missing_service": {"message": "Mankas la rega servo ({code})"},

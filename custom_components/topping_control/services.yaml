@@ -214,3 +214,20 @@ export_peq_profile:
         entity:
             integration: topping_control
             domain: sensor
+
+save_scene:
+    target:
+        entity:
+            integration: topping_control
+            domain: button
+    fields:
+        scene:
+            required: true
+            example: "c1"
+            selector:
+                select:
+                    options:
+                        - label: "C1"
+                          value: "c1"
+                        - label: "C2"
+                          value: "c2"

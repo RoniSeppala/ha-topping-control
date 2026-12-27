@@ -212,6 +212,16 @@
         "export_peq_profile": {
             "name": "Esportatu PEQ profila",
             "description": "PEQ profil aktiboa testu gisa itzultzen du, AutoEq eta Equalizer APO formatuan. Ez da ezer bidaltzen gailura."
+        },
+        "save_scene": {
+            "name": "Gorde eszena",
+            "description": "DX5 II gailuaren uneko ezarpenak, bolumena barne, C1 edo C2 eszena gisa gordetzen ditu. Honek gailuan gordetako eszena gainidazten du, eta ezin da desegin. Mututzea ez da gordetzen. Gailuaren kontrola behar du.",
+            "fields": {
+                "scene": {
+                    "name": "Eszena",
+                    "description": "Gainidatziko den eszena."
+                }
+            }
         }
     },
     "entity": {
@@ -901,6 +911,7 @@
         "loud_change": {"message": "Aldaketa honek maila ozenagoa berreskura dezake: mututu lehenik gailua, edo aldatu integrazioaren aukeretan noiz dauden baimenduta horrelako aldaketak"},
         "maybe_added": {"message": "Baliteke PEQ profila gehitu izana, beraz egiaztatu profilak berriro saiatu aurretik: {error}"},
         "maybe_renamed": {"message": "Baliteke PEQ profilak dagoeneko izen berria izatea, beraz egiaztatu berriro saiatu aurretik: {error}"},
+        "maybe_saved": {"message": "Baliteke eszena gainidatzi izana, edo ez. Gorde berriro ziur egon nahi baduzu: {error}"},
         "maybe_still_muted": {"message": "Baliteke gailua oraindik mutututa egotea: {error}"},
         "missing_address": {"message": "Konfiguratutako gailuaren helbidea falta da"},
         "missing_service": {"message": "Kontrol-zerbitzua falta da ({code})"},
