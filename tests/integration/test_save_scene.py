@@ -563,10 +563,12 @@ async def test_every_device_is_checked_before_the_first_save(
     await running
     assert devices[ADDRESS].sent == [(402, 0)]
     assert devices[SECOND].sent == [(402, 0), (274, 2)]
-    # The devices behind one with an unknown result are left alone.
-    devices[ADDRESS].reply = {"errcode": 1}
+    # An unknown result ends the action. Home Assistant passes the targets in any
+    # order, so either device can be the first one.
+    for device in devices.values():
+        device.sent.clear()
+        device.reply = {"errcode": 1}
     with pytest.raises(HomeAssistantError, match=UNKNOWN):
         await save(hass, target, "c1")
-    assert devices[ADDRESS].sent == [(402, 0), (401, 0)]
-    assert devices[SECOND].sent == [(402, 0), (274, 2)]
+    assert [step for device in devices.values() for step in device.sent] == [(401, 0)]
     assert await hass.config_entries.async_unload(second.entry_id)
