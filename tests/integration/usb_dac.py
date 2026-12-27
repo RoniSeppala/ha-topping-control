@@ -32,7 +32,8 @@ FOLLOWING = {
     "pcm_options": 0x7140,
     "crossfeed_options": 0x7141,
 }
-# The registers which the hardware session has written, by the name of the setting.
+# The registers which the hardware session has written, by the name of the setting. What
+# the device does after a change of the others is assumed, and marked.
 REGISTERS = {
     "is_on": 0x7101,
     "volume": 0x7102,

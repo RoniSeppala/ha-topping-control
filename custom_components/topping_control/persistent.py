@@ -34,6 +34,7 @@ from .protocol import (
 )
 from .transport import (
     BACKOFF,
+    BLUETOOTH,
     BLUETOOTH_RESTART_DELAY,
     CONTROL_WAIT_TIMEOUT,
     RECALL_SETTLE,
@@ -893,6 +894,12 @@ class PersistentMonitor:
         self.coordinator.drop_requests()
         # The device may still be applying a change, and does not report every effect.
         self._wake_settled_at = max(self._wake_settled_at, self._change_settles_at)
+
+    def _hold_bluetooth(self, until: float) -> None:
+        """Do not try Bluetooth while the device restarts one of its connections."""
+        for target in self.targets:
+            if target.kind == BLUETOOTH:
+                self._not_before[target] = max(self._not_before[target], until)
 
     def _note_attempt_failed(self, ended_by: str | None) -> None:
         """Decide when the connection that has just ended may be tried again."""

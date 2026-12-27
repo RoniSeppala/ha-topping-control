@@ -103,7 +103,7 @@ These old changes came from 34 registers. The names are those of toppingctl's [l
 
 A change has the form of a report, with opcode `20`, count 1, number 1, the register and the new value. The checksum is 0. For example, a volume of 182 (-91 dB) is `22 33 20 01 01 71 02 00 00 00 b6 00 00 66 77 00`. **Only `7101` (power) is different:** it needs number 0 and a real checksum.
 
-The numbers are those of the [Bluetooth commands](control-protocol.md). The integration writes only these registers, those of the [PEQ](#peq), and the request for the [input level](#input-level):
+The numbers are those of the [Bluetooth commands](control-protocol.md). The integration writes only these registers, those that [wait for a test](#waiting-for-a-supervised-test) and are in `WRITABLE`, those of the [PEQ](#peq), and the request for the [input level](#input-level):
 
 - **Choices:** only values that were tested.
 - **Numbers** (volume, balance and the masks of enabled choices): the same range as over Bluetooth. The samples in the table prove that the number has the same meaning. The other values were not tested over USB.
@@ -121,7 +121,7 @@ The numbers are those of the [Bluetooth commands](control-protocol.md). The inte
 | `7111`, `7112` | Recall scene C1 or C2 | 1 |
 | `7113` | `display_mode` | 0 to 2 |
 | `7114` | `theme` | 0 to 8 |
-| `7115` | `power_trigger` | 0, 2. Not 1 (12 V) |
+| `7115` | `power_trigger` | 0, 2 |
 | `7116` | `balance` | Samples: -95, -5, 0, 5, 95 |
 | `7117` | `headphone_gain` | 0, 1 |
 | `7118`, `7123`, `7124`, `713d` | `multifunction_key`, `remote_a_key_function`, `remote_b_key_function`, `multifunction_double_key` | 0 to 9, 11, 13, 14, 15. The device replaces 10 and 12 with another function |
@@ -151,7 +151,19 @@ The numbers are those of the [Bluetooth commands](control-protocol.md). The inte
 | `7140` | `pcm_options` | Samples: 127, 255 |
 | `7141` | `crossfeed_options` | Samples: 63, 127 |
 
-**Not proven:** `7109` (USB mode) was never written, and `7106` (Bluetooth audio) only with the value that it had. aptX (`7107`), the line mode (`710e`) and 12 V for the trigger (`7115` = 1) were not written either. These four settings cannot be changed over USB yet, and nor can that value.
+### Waiting for a supervised test
+
+**No supervised test has changed these over USB.** The table is about the evidence. The integration can change one only if the table `WRITABLE` has it.
+
+The names are those of toppingctl's [list of commands](https://github.com/gjcourt/toppingctl/blob/main/vendor_commands.py), and the numbers those of the [Bluetooth commands](control-protocol.md):
+
+| Register | Setting | Evidence |
+| --- | --- | --- |
+| `7106` | `audio_bt_enable` | Recorded: 1, written only while it was 1 already |
+| `7107` | `aptx_enable` | Inferred: never written or reported |
+| `7109` | `usb_mode` | Inferred: reported once with 1, never written. It is assumed that the USB interface restarts |
+| `710e` | `mode` (line mode) | Inferred: reported with 0 and 1 after Bluetooth changes, never written |
+| `7115` = 1 | `power_trigger`, 12 V | Inferred: only 0 and 2 were written. It could put the device into standby |
 
 ### What the device reports after a change
 

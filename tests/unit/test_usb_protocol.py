@@ -712,6 +712,22 @@ REFUSED = {
 RANGES = {0x7102, 0x7116, 0x711B, 0x711C, 0x713F, 0x7140, 0x7141}
 # Tested in the same session, but not in the recording.
 UNRECORDED = {(0x7121, 0), (0x7121, 1)}
+# Assumed: never written, because the supervised test is still to come. The meaning is
+# that of the Bluetooth command.
+ASSUMED: dict[int, tuple[int, list[int]]] = {
+    # Bluetooth audio.
+    # aptX.
+    # USB mode.
+    # Line mode.
+    # Power trigger, 12 V.
+}
+# Everything that can be written, as register and value.
+ALLOWED = {
+    (register, value)
+    for table in (WRITES, ASSUMED)
+    for register, (_, values) in table.items()
+    for value in values
+}
 
 
 def written(item: dict[str, Any]) -> tuple[int, int]:
@@ -720,22 +736,23 @@ def written(item: dict[str, Any]) -> tuple[int, int]:
     return data[5] * 256 + data[6], int.from_bytes(data[7:11], "big", signed=True)
 
 
-def test_exactly_the_recorded_changes_can_be_written() -> None:
-    allowed = {
-        (register, value)
-        for register, (_, values) in WRITES.items()
-        for value in values
-    }
+def test_only_recorded_or_assumed_changes_can_be_written() -> None:
+    assumed = {(key, value) for key, (_, values) in ASSUMED.items() for value in values}
     recorded = {written(item) for item in RECORDED}
-    assert recorded - allowed == REFUSED
+    assert recorded - ALLOWED == REFUSED
     # Every choice was tested, and at least two values of every number.
-    assert {item for item in allowed - recorded if item[0] not in RANGES} == UNRECORDED
+    assert not assumed & (recorded | UNRECORDED)
+    assert {
+        item for item in ALLOWED - recorded if item[0] not in RANGES
+    } == UNRECORDED | assumed
     for register in RANGES:
         assert len({value for number, value in recorded if number == register}) >= 2
-    assert not allowed & REFUSED
-    assert {(key, value) for key in WRITABLE for value in WRITABLE[key]} == allowed
+    assert not ALLOWED & REFUSED
+    assert {(key, value) for key in WRITABLE for value in WRITABLE[key]} == ALLOWED
     assert dict(COMMAND_REGISTERS) == {
-        command: register for register, (command, _) in WRITES.items()
+        command: register
+        for table in (WRITES, ASSUMED)
+        for register, (command, _) in table.items()
     }
 
 
@@ -749,14 +766,9 @@ def test_a_change_is_written_as_recorded(item: dict[str, Any]) -> None:
 
 
 def test_nothing_else_can_be_written() -> None:
-    allowed = {
-        (register, value)
-        for register, (_, values) in WRITES.items()
-        for value in values
-    }
     for register in (*range(0x7000, 0x7300), 0x110A, 0x1120, 0x1206, 0x9101, -1):
         for value in (*range(-100, 260), 1023, 2047, 4095, 2**31, -(2**31) - 1):
-            if (register, value) not in allowed:
+            if (register, value) not in ALLOWED:
                 with pytest.raises(ProtocolError):
                     build_write(register, value)
     invalid: list[Any] = [True, 180.0, "180", None]
@@ -769,8 +781,13 @@ def test_nothing_else_can_be_written() -> None:
 
 def test_the_name_of_a_setting_that_can_be_written_is_verified() -> None:
     for command, register in COMMAND_REGISTERS.items():
-        if command in CONTROL_ARGUMENTS:
+        if command in CONTROL_ARGUMENTS and register not in ASSUMED:
             assert CHANGES[register][1] is Evidence.VERIFIED
+    # A change that somebody else makes is not trusted before the test.
+    for register in ASSUMED.keys() - {0x7115}:
+        assert CHANGES[register][1] is Evidence.INFERRED
+    # Its other values were tested.
+    assert CHANGES[0x7115][1] is Evidence.VERIFIED
 
 
 @pytest.mark.parametrize("item", RECORDED, ids=lambda item: item["sent"][10:22])

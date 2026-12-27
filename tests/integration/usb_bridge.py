@@ -138,18 +138,15 @@ SKIPPED: dict[str, tuple[str, ...]] = {
     "request are the present ones, which test_usb_peq.py checks": (
         "test_a_late_reply_does_not_answer_the_next_query",
     ),
-    "Changes a setting whose register is not proven, such as aptX or the line mode. "
-    "test_usb_link.py tries every other one": (
+    "Changes aptX, whose register is not proven": (
         "test_aptx_recovery_read_outlasts_a_failing_poll",
-        "test_headphone_output_in_dac_mode_only_offers_the_way_back",
-        "test_line_out_mode_is_refused_without_a_zero_limit",
         "test_aptx_confirmation_survives_a_reload",
         "test_aptx_is_confirmed_on_a_new_connection_and_never_resent",
         "test_aptx_restart_is_neither_a_failure_nor_unsubscribed",
-        "test_line_out_mode_needs_a_zero_limit_and_returns",
+    ),
+    "Changes the USB mode too, whose register is not proven": (
         "test_settings_are_confirmed_and_repeats_write_nothing",
         "test_settings_work_under_mute_but_not_in_standby",
-        "test_the_route_change_after_dac_mode_recalls_a_level",
     ),
     "Starts from a status without a volume step, which a USB status always has": (
         "test_internal_error_recovers_without_reload",
@@ -157,6 +154,12 @@ SKIPPED: dict[str, tuple[str, ...]] = {
         "test_standby_lifecycle",
         "test_standby_connection_failure_recovery",
         "test_unsafe_control_unavailable[options4]",
+    ),
+    "Changes the line mode, whose register is not proven": (
+        "test_headphone_output_in_dac_mode_only_offers_the_way_back",
+        "test_line_out_mode_is_refused_without_a_zero_limit",
+        "test_line_out_mode_needs_a_zero_limit_and_returns",
+        "test_the_route_change_after_dac_mode_recalls_a_level",
     ),
     "Simulates how a Bluetooth connection is made or written to. test_usb_link.py has "
     "the same for the device file": (

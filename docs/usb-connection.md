@@ -25,7 +25,7 @@ The DX5 II can be read and controlled over USB, next to Bluetooth. One DAC stays
 - **Noticing a new connection:** a DAC that is pulled out and plugged in again quickly can get the same `hidraw` number. `busnum` and `devnum` of the USB device tell the two connections apart, because Linux counts `devnum` up (read, not tested). If they cannot be read, the DAC is still found, but a quick reconnection can stay unnoticed there.
 - **Reading:** a thread reads the device and drops the empty reports, about 500 a second, so that the event loop never sees them. It ends quickly and with certainty when the session closes or the cable is pulled.
 - **After opening:** reports can be old changes. They are dropped until the first complete reply to our own request.
-- **Changes:** one is done only after the reply of the DAC **and** a full status that matches. Mute and unmute are the exception, as over Bluetooth: they are done after the reply, and the full status follows. Only registers that a supervised test has changed can be written.
+- **Changes:** one is done only after the reply of the DAC **and** a full status that matches. Mute and unmute are the exception, as over Bluetooth: they are done after the reply, and the full status follows. Only registers that a supervised test has changed may be written in a release.
 - **PEQ and input level:** available, with the same limits as over Bluetooth. [Details](#peq).
 
 ## Connection
@@ -87,7 +87,7 @@ The connection writes the heartbeat every 5 s, only while an entity shows the le
 
 - **`UnrecognisedEvent`** makes the persistent connection read the full status before the next change, as for an unknown message over Bluetooth. So a missing name costs time, but a wrong one cannot show a wrong value. Unknown registers and unknown values are treated in the same way.
 - **Ignored:** the [input levels](usb-protocol.md#input-level) `7130` and `7131`, which do not reach the decoder, the request for them, and unchanged values of the registers at the end of a reply. Otherwise two programs that read the same DAC would keep causing requests of each other.
-- **Writing:** the table `WRITABLE` has the registers and values [with evidence](usb-protocol.md#changing-a-setting). Everything else is refused. For a setting, `Capabilities.commands` says so before anything is sent. A value is checked directly before the write. Volume, balance and masks have the range of Bluetooth, and all limits of the shared session apply before it.
+- **Writing:** the table `WRITABLE` has the registers and values [with evidence](usb-protocol.md#changing-a-setting), and can have some that [wait for a test](usb-protocol.md#waiting-for-a-supervised-test). Everything else is refused. For a setting, `Capabilities.commands` says so before anything is sent. A value is checked directly before the write. Volume, balance and masks have the range of Bluetooth, and all limits of the shared session apply before it.
 
 ## Identity
 
@@ -131,9 +131,9 @@ Two properties of the [kernel driver](https://github.com/torvalds/linux/blob/mas
 
 These need a supervised test with a DX5 II:
 
-1. Does the device accept more samples of volume, balance and enabled choices? And how does it react to `7106`, `7107`, `7109`, `710e` and 12 V for the trigger?
+1. Does the device accept more samples of volume, balance and enabled choices? And how does it react to [the changes that wait for a test](usb-protocol.md#waiting-for-a-supervised-test)?
 2. When is the content of a reply fixed: at the request, or for each record as it is sent?
-3. Do `7109`, `710e`, `710f` and `712a` belong to the USB mode, line out mode, sampling rate and DC detection?
+3. Do `7109`, `710e`, `710f` and `712a` belong to the USB mode, line out mode, sampling rate and DC detection? How long is USB away after a new USB mode, and does the device keep its product ID and name?
 4. Does the DAC report a volume that an input or output recalls?
 5. Can the end of an old reply arrive after opening?
 6. PEQ: does the device accept other letters than `ä` in a name, and `ä` in the name of a new profile? When does it report the active profile after a new name? How long is a value held? What does the device do with a request for the profiles while it sends them, and what does a new profile contain in the place of a lost value?

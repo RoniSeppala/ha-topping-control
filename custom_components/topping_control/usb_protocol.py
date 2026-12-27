@@ -229,9 +229,10 @@ def _numbers(command: int) -> Collection[int]:
 
 
 # The registers that may be written, with their values. Each choice is verified
-# (hardware): written to our device and read back over USB and Bluetooth. For numbers,
+# (hardware): written to our device and read back over USB and Bluetooth. Only those
+# that docs/usb-protocol.md lists as waiting for a test are not. For numbers,
 # that was done with samples, and they have the range that Bluetooth has. Nothing else
-# may be added without a test, even if the same value works over Bluetooth.
+# may be released without a test, even if the same value works over Bluetooth.
 WRITABLE: Mapping[int, Collection[int]] = MappingProxyType(
     {
         0x7101: (0, 1),

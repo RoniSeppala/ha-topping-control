@@ -84,6 +84,13 @@ for _item in WRITES["writes"]:
     )
     if _place not in REFUSED:
         RECORDED.setdefault(_place[0], []).append(_place[1])
+# Assumed: the device answers these like every other setting. Never recorded.
+ASSUMED: dict[str, tuple[int, ...]] = {
+    # Bluetooth audio.
+    # aptX.
+    # Line mode.
+    # Power trigger, 12 V.
+}
 
 
 def resources() -> tuple[int, int]:
@@ -657,12 +664,14 @@ async def test_lost_reports_during_a_reply(hass: HomeAssistant, dac: UsbDac) -> 
 # Changing
 
 
-# Every command of a setting that has a proven register, with one of its values.
+# Every command of a setting that has a register, with one of its values.
 SETTINGS = {
     command: (field, value)
     for command, (field, _) in CONTROL_ARGUMENTS.items()
-    if field in REGISTERS
-    for value in RECORDED[REGISTERS[field]]
+    # The line mode has its own test, because it changes the volume too, and so has the
+    # USB mode, because it ends the connection.
+    if field in REGISTERS and field not in ("mode", "usb_mode")
+    for value in (*RECORDED.get(REGISTERS[field], ()), *ASSUMED.get(field, ()))
     if value != EVIDENCE["bluetooth_status"][field]
 }
 
@@ -691,7 +700,7 @@ async def test_change(hass: HomeAssistant, dac: UsbDac, command: int) -> None:
 
 async def test_every_setting_was_tried() -> None:
     names = {field for field, _ in SETTINGS.values()}
-    assert names == REGISTERS.keys()
+    assert names == REGISTERS.keys() - {"mode", "usb_mode"}
 
 
 async def test_waking_ends_the_mute_without_a_report(
@@ -1082,7 +1091,11 @@ async def test_the_recorded_reports_are_understood(
     ]
     field = NAMES[register]
     if command not in (*ACTION_COMMANDS, *SAVE_COMMANDS):
-        others = [other for other in RECORDED[register] if other != value]
+        others = [
+            other
+            for other in (*RECORDED[register], *ASSUMED.get(field, ()))
+            if other != value
+        ]
         dac.settings[field] = others[0]
         # As in the hardware session, where only a volume change ended the mute.
         if field not in ("is_mute", "volume"):
@@ -1183,18 +1196,17 @@ def test_every_test_that_is_left_out_exists() -> None:
 
 
 async def test_value_or_command_without_evidence_sends_nothing(
-    hass: HomeAssistant, dac: UsbDac
+    hass: HomeAssistant, dac: UsbDac, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     async with connected(hass) as session:
-        # USB mode, Bluetooth audio, aptX and line mode.
-        for command in (272, 266, 268, 288):
-            assert not session.capabilities.supports(command)
-            field, _ = CONTROL_ARGUMENTS[command]
-            with pytest.raises(transport.ControlRejected):
-                await session.send(command, {field: 1}, lambda: None)
-        # 12 V.
+        # The channels of the PEQ.
+        assert not session.capabilities.supports(342)
+        with pytest.raises(transport.ControlRejected):
+            await session.send(342, {"channel": 1}, lambda: None)
+        # The device replaces this function of a button with another one.
+        monkeypatch.setitem(CONTROL_ARGUMENTS, 356, ("multifunction_key", range(16)))
         with pytest.raises(transport.ControlRejected) as error:
-            await control(session, 348, 1, forbidden)
+            await control(session, 356, 10, forbidden)
         assert error.value.reason == "not_ready"
         # The session can still be used.
         assert (await control(session)).raw["volume"] == 182
@@ -1491,6 +1503,34 @@ async def test_an_incomplete_write(hass: HomeAssistant, dac: UsbDac) -> None:
     ):
         await usb_link.async_identify(hass)
     assert error.value.reason == "backend_failure"
+
+
+async def test_nothing_is_written_after_the_stop(
+    usb_ports: UsbPorts, dac: UsbDac
+) -> None:
+    """Also if the write was already waiting for its thread."""
+    device = usb_link._find("hidraw0")
+    assert device is not None
+    link = usb_link._Link(device, *[lambda *_: None] * 3)
+    await link.open()
+    link.stop()
+    with patch.object(os, "write") as write, pytest.raises(OSError, match="Not open"):
+        await asyncio.wrap_future(link.write((bytes(16), 0)))
+    write.assert_not_called()
+    assert await link.close(1)
+
+
+async def test_nothing_is_opened_after_the_stop(
+    usb_ports: UsbPorts, dac: UsbDac
+) -> None:
+    device = usb_link._find("hidraw0")
+    assert device is not None
+    link = usb_link._Link(device, *[lambda *_: None] * 3)
+    link.stop()
+    await link.open()
+    assert not link.is_open
+    assert dac.opened == 0
+    assert await link.close(1)
 
 
 # The end
