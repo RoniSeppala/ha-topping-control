@@ -10,6 +10,7 @@ Read only what your task needs. Always start with [AGENTS.md](../AGENTS.md), the
 | [protocol.md](protocol.md) | Parsing, framing or fixtures: the status protocol and its evidence |
 | [control-protocol.md](control-protocol.md) | Anything that changes the device: verified commands and values, safety constraints, evidence |
 | [usb-protocol.md](usb-protocol.md) | Reading the settings over USB: what one test on a DX5 II showed, and what is unknown. The integration does not use USB |
+| [usb-connection.md](usb-connection.md) | The planned connection over USB: its design, access to the device on each system, and open questions. Not in the integration yet |
 | [persistent-ble.md](persistent-ble.md) | Polling, reconnection, standby and wake: evidence for persistent connections |
 | [usage.md](usage.md) | Entities, options, volume limits, control rules and user troubleshooting. Written for users, and the reference for this behaviour |
 | [cards.md](cards.md) | Pictures of the dashboard cards in two themes. Written for users |

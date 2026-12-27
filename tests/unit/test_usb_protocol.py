@@ -1,0 +1,727 @@
+"""Decode USB reports of a DX5 II without a device.
+
+The recorded reports are the independent truth. Changed ones get their checksum from
+a separate calculation in this file, which is tested with its published check value.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import random
+from collections.abc import Iterable
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from custom_components.topping_control import usb_protocol
+from custom_components.topping_control.control import validate_setting_context
+from custom_components.topping_control.protocol import (
+    CMD_CROSSFEED_CONVOLUTION,
+    CMD_CROSSFEED_SIMPLE,
+    DeviceStatus,
+    ProtocolError,
+    StatusEvent,
+    UnrecognisedEvent,
+    validate_control_status,
+)
+from custom_components.topping_control.usb_protocol import (
+    CHANGES,
+    EMPTY_REPORT,
+    STATUS_REQUEST,
+    WRITABLE,
+    Evidence,
+    Record,
+    SupersededReply,
+    UsbDecoder,
+    build_write,
+    parse_report,
+    serial_fingerprint,
+)
+
+EVIDENCE: dict[str, Any] = json.loads(
+    (Path(__file__).parent / "fixtures/dx5_ii_usb_evidence.json").read_bytes()
+)
+REPLY = [bytes.fromhex(report) for _, report in EVIDENCE["reply_without_bluetooth"]]
+RECORDED_CHANGES = [
+    bytes.fromhex(report) for _, report in EVIDENCE["changes_over_bluetooth"]
+]
+# The status of the same device over Bluetooth, without the two missing fields.
+STATUS = {
+    name: value
+    for name, value in EVIDENCE["bluetooth_status"].items()
+    if name not in ("convolution", "simple")
+}
+KEY = b"an invented key"
+# Invented, with the length of the 12 records.
+SERIAL = b"INVENTED-0123456789".ljust(48, b"\0")
+
+
+def crc16_modbus(data: bytes) -> int:
+    """Calculate the checksum by its definition, one bit after the other."""
+    crc = 0xFFFF
+    for byte in data:
+        for bit in range(8):
+            carry = (crc ^ (byte >> bit)) & 1
+            crc >>= 1
+            if carry:
+                crc ^= 0xA001
+    return crc
+
+
+def report(
+    register: int, value: int | bytes, count: int = 1, index: int = 0, opcode: int = 32
+) -> bytes:
+    """Build a report of the device."""
+    if isinstance(value, int):
+        value = (value & 0xFFFFFFFF).to_bytes(4, "big")
+    middle = bytes((opcode, count, index)) + register.to_bytes(2, "big") + value
+    return (
+        b"\x22\x33" + middle + crc16_modbus(middle).to_bytes(2, "big") + b"\x66\x77\x00"
+    )
+
+
+def setting(index: int, value: int | bytes) -> bytes:
+    """Build one of the 52 records."""
+    return report(0x710C, value, 52, index)
+
+
+def replaced(*changed: bytes) -> list[bytes]:
+    """Return the recorded reply with other values in some of its records."""
+    places = {item[3:7]: item for item in changed}
+    assert places.keys() <= {item[3:7] for item in REPLY}
+    return [places.get(item[3:7], item) for item in REPLY]
+
+
+def named(name: bytes) -> list[bytes]:
+    """Return the recorded reply with another device name."""
+    padded = name.ljust(32, b"\0")
+    return replaced(
+        *(setting(1 + part, padded[4 * part : 4 * part + 4][::-1]) for part in range(8))
+    )
+
+
+def with_serial(serial: bytes) -> list[bytes]:
+    return replaced(
+        *(report(0x7133, serial[4 * i : 4 * i + 4], 12, i) for i in range(12))
+    )
+
+
+def feed(decoder: UsbDecoder, reports: Iterable[bytes]) -> list[object]:
+    """Return everything that the reports resulted in."""
+    return [message for message in map(decoder.feed, reports) if message is not None]
+
+
+def read(decoder: UsbDecoder, reports: Iterable[bytes] = REPLY) -> object:
+    """Request a status and return the only message."""
+    assert decoder.request_status() == STATUS_REQUEST
+    [message] = feed(decoder, reports)
+    return message
+
+
+def ready() -> UsbDecoder:
+    """Return a decoder that has read the recorded status."""
+    decoder = UsbDecoder()
+    assert isinstance(read(decoder), DeviceStatus)
+    return decoder
+
+
+def raw(message: object) -> dict[str, object]:
+    assert isinstance(message, DeviceStatus)
+    return dict(message.raw)
+
+
+def statuses(reports: Iterable[bytes]) -> tuple[list[object], bool]:
+    """Return the statuses after one request, and whether the decoder gave up."""
+    decoder = UsbDecoder()
+    decoder.request_status()
+    found: list[object] = []
+    for item in reports:
+        try:
+            message = decoder.feed(item)
+        except ProtocolError:
+            return found, True
+        if isinstance(message, DeviceStatus):
+            found.append(message)
+    return found, False
+
+
+# Frames
+
+
+def test_the_checksum_of_these_tests_is_crc16_modbus() -> None:
+    # The published check value, and reports as the device sent them.
+    assert crc16_modbus(b"123456789") == 0x4B37
+    assert report(0x7103, 1) == RECORDED_CHANGES[0]
+    assert setting(9, 180) == REPLY[9]
+
+
+def test_the_request_is_the_recorded_one_after_the_report_number() -> None:
+    assert bytes(1) + bytes.fromhex(EVIDENCE["request"]) == STATUS_REQUEST
+    assert len(STATUS_REQUEST) == 17
+
+
+@pytest.mark.parametrize("data", REPLY + RECORDED_CHANGES, ids=bytes.hex)
+def test_a_recorded_report_is_parsed(data: bytes) -> None:
+    record = parse_report(data)
+    assert record == Record(0x20, data[3], data[4], data[5] * 256 + data[6], data[7:11])
+    assert record.number == int(data[7:11].hex(), 16)
+
+
+@pytest.mark.parametrize("position", range(16))
+def test_damage_at_every_position_is_found(position: int) -> None:
+    for original in (REPLY[9], RECORDED_CHANGES[0]):
+        for bits in range(1, 256):
+            data = bytearray(original)
+            data[position] ^= bits
+            with pytest.raises(ProtocolError):
+                parse_report(bytes(data))
+
+
+@pytest.mark.parametrize("length", [0, 1, 15, 17, 32])
+def test_another_length_is_refused(length: int) -> None:
+    for data in (REPLY[0] * 2, bytes(32)):
+        with pytest.raises(ProtocolError):
+            parse_report(data[:length])
+
+
+def test_an_empty_report_is_nothing() -> None:
+    assert bytes(16) == EMPTY_REPORT
+    assert parse_report(EMPTY_REPORT) is None
+    decoder = UsbDecoder()
+    decoder.request_status()
+    mixed = [
+        item for pair in zip(REPLY, [EMPTY_REPORT] * 70, strict=True) for item in pair
+    ]
+    assert [raw(message) for message in feed(decoder, mixed)] == [STATUS]
+
+
+# The status
+
+
+def test_the_recorded_reply_equals_the_bluetooth_status() -> None:
+    status = read(UsbDecoder())
+    assert raw(status) == STATUS
+    assert {type(value) for value in raw(status).values()} == {int, str}
+    # Enough for the safety checks before a change.
+    assert isinstance(status, DeviceStatus)
+    validate_control_status(status)
+
+
+@pytest.mark.parametrize(
+    ("kind", "command"), [(0, CMD_CROSSFEED_CONVOLUTION), (1, CMD_CROSSFEED_SIMPLE)]
+)
+def test_the_selected_presets_are_unknown(kind: int, command: int) -> None:
+    status = read(UsbDecoder(), replaced(setting(42, kind)))
+    assert not {"convolution", "simple"} & raw(status).keys()
+    assert isinstance(status, DeviceStatus)
+    # The existing check then refuses to change them.
+    with pytest.raises(ProtocolError) as error:
+        validate_setting_context(status, command)
+    assert error.value.message.key == "unknown_setting"
+
+
+def test_every_record_has_its_own_field() -> None:
+    # Many recorded values are equal, so give each record a different one.
+    changed = [setting(0, 1000)]
+    changed += [setting(index, 1000 + index) for index in range(9, 52)]
+    changed += [report(0x713E + index, 2000 + index) for index in range(4)]
+    status = raw(read(UsbDecoder(), replaced(*changed)))
+    # The recorded status has the fields in the order of the records.
+    names = [name for name in EVIDENCE["bluetooth_status"] if name != "device_name"]
+    expected = dict(
+        zip(names, [1000, *range(1009, 1052), *range(2000, 2004)], strict=True)
+    )
+    del expected["convolution"], expected["simple"]
+    assert status == {**expected, "device_name": "DX5 II"}
+
+
+@pytest.mark.parametrize(
+    ("index", "value", "name", "expected"),
+    [
+        (17, -95, "balance", -95),
+        (17, 95, "balance", 95),
+        (9, 0, "volume", 0),
+        (9, 0xFFFFFFFF, "volume", 0xFFFFFFFF),
+        (0, 7, "is_on", 7),
+        (11, 200, "input_type", 200),
+    ],
+)
+def test_a_value_out_of_range_stays_visible_but_blocks_control(
+    index: int, value: int, name: str, expected: int
+) -> None:
+    status = read(UsbDecoder(), replaced(setting(index, value)))
+    assert raw(status)[name] == expected
+    assert isinstance(status, DeviceStatus)
+    if name == "balance" or value == 0:
+        validate_control_status(status)
+    else:
+        with pytest.raises(ProtocolError):
+            validate_control_status(status)
+
+
+@pytest.mark.parametrize("length", range(1, 33))
+def test_a_name_can_have_up_to_32_characters(length: int) -> None:
+    name = "ABCDEFGHIJKLMNOPQRSTUVWXYZ 01234"[:length]
+    assert raw(read(UsbDecoder(), named(name.encode())))["device_name"] == name
+
+
+def test_another_device_name_is_not_hidden() -> None:
+    # The session compares it, as over Bluetooth.
+    status = read(UsbDecoder(), named(b"DX1 II"))
+    assert raw(status)["device_name"] == "DX1 II"
+    assert isinstance(status, DeviceStatus)
+    with pytest.raises(ProtocolError):
+        validate_control_status(status)
+
+
+@pytest.mark.parametrize(
+    "name", [b"", b"DX5\0II", b"DX5\nII", b"DX5 \xff", b"\0DX5 II"]
+)
+def test_an_invalid_name_gives_no_status(name: bytes) -> None:
+    assert statuses(named(name)) == ([], True)
+
+
+@pytest.mark.parametrize("missing", range(len(REPLY)))
+def test_a_missing_record_gives_no_status(missing: int) -> None:
+    found, _ = statuses(REPLY[:missing] + REPLY[missing + 1 :])
+    assert found == []
+
+
+@pytest.mark.parametrize("twice", range(len(REPLY)))
+@pytest.mark.parametrize("other", [False, True])
+def test_a_repeated_record_never_gives_a_wrong_status(twice: int, other: bool) -> None:
+    data = REPLY[twice]
+    again = report(data[5] * 256 + data[6], 99, data[3], data[4]) if other else data
+    found, _ = statuses([*REPLY[: twice + 1], again, *REPLY[twice + 1 :]])
+    # After the last record the status is complete, and it is the right one.
+    assert [raw(status) for status in found] in ([], [STATUS])
+    if twice < len(REPLY) - 1:
+        assert found == []
+
+
+@pytest.mark.parametrize("first", range(len(REPLY) - 1))
+def test_records_in_another_order_give_no_status(first: int) -> None:
+    order = [*REPLY]
+    order[first], order[first + 1] = order[first + 1], order[first]
+    found, _ = statuses(order)
+    assert found == []
+
+
+@pytest.mark.parametrize("count", [0, 1, 48, 51, 53, 255])
+def test_another_number_of_records_is_an_error(count: int) -> None:
+    decoder = UsbDecoder()
+    decoder.request_status()
+    with pytest.raises(ProtocolError):
+        decoder.feed(report(0x710C, 1, count, 0))
+
+
+@pytest.mark.parametrize("cut", range(1, len(REPLY)))
+def test_two_replies_are_never_mixed(cut: int) -> None:
+    second = replaced(setting(9, 40), setting(12, 6), report(0x713F, 1))
+    # The first one stops, and the second one starts.
+    assert statuses(REPLY[:cut] + second)[0] == []
+    # The rest of an earlier reply is skipped.
+    assert [raw(item) for item in statuses(REPLY[cut:] + second)[0]] in (
+        [],
+        [raw(read(UsbDecoder(), second))],
+    )
+
+
+def test_a_reply_without_a_request_is_ignored() -> None:
+    decoder = ready()
+    other = replaced(setting(9, 40))
+    # Another program asked. Its records 713e to 7138 repeat what is known.
+    assert feed(decoder, other) == []
+    assert raw(read(decoder)) == STATUS
+
+
+def test_only_one_request_at_a_time() -> None:
+    decoder = UsbDecoder()
+    decoder.request_status()
+    with pytest.raises(ProtocolError):
+        decoder.request_status()
+    # The first one is still answered.
+    assert [raw(status) for status in feed(decoder, REPLY)] == [STATUS]
+
+
+def test_nothing_is_decoded_after_an_error() -> None:
+    decoder = UsbDecoder()
+    decoder.request_status()
+    with pytest.raises(ProtocolError):
+        decoder.feed(REPLY[0][:-1] + b"\x01")
+    for item in REPLY:
+        with pytest.raises(ProtocolError):
+            decoder.feed(item)
+    with pytest.raises(ProtocolError):
+        decoder.request_status()
+
+
+# Changes
+
+
+def test_the_recorded_changes_are_events() -> None:
+    assert feed(ready(), RECORDED_CHANGES) == [
+        StatusEvent("is_mute", 1),
+        StatusEvent("brightness_type", 2),
+        StatusEvent("brightness_type", 1),
+        StatusEvent("is_mute", 0),
+        StatusEvent("volume", 180),
+    ]
+
+
+def test_old_changes_are_dropped_until_the_first_status() -> None:
+    decoder = UsbDecoder()
+    # Before and after the request, with the present value as the last one.
+    assert feed(decoder, [report(0x7102, 20), report(0x7103, 1)]) == []
+    old = [
+        report(0x7102, 60),
+        report(0x7103, 1),
+        report(0x7103, 0),
+        report(0x7102, 180),
+    ]
+    assert raw(read(decoder, old + REPLY)) == STATUS
+    assert feed(decoder, [report(0x7102, 60)]) == [StatusEvent("volume", 60)]
+
+
+@pytest.mark.parametrize("place", range(len(REPLY)))
+@pytest.mark.parametrize("synchronised", [False, True])
+@pytest.mark.parametrize(
+    "change",
+    [
+        report(0x7102, 60),
+        report(0x7105, 6),
+        report(0x713F, 1),
+        # A name alone is enough to doubt the reply.
+        report(0x710E, 1),
+        # An unknown register can stand for a change of everything.
+        report(0x7111, 1),
+        report(0x1114, 1, 2, 1),
+    ],
+    ids=bytes.hex,
+)
+def test_a_change_during_a_reply_supersedes_it(
+    place: int, synchronised: bool, change: bytes
+) -> None:
+    decoder = ready() if synchronised else UsbDecoder()
+    decoder.request_status()
+    messages = feed(decoder, [*REPLY[:place], change, *REPLY[place:]])
+    results = [
+        item
+        for item in messages
+        if not isinstance(item, (StatusEvent, UnrecognisedEvent))
+    ]
+    unmapped = change[5:7] in (b"\x71\x11", b"\x11\x14")
+    if place == 0 and unmapped:
+        # Before the first record. The event itself asks for another status.
+        assert [raw(item) for item in results] == [STATUS]
+    else:
+        assert results == [SupersededReply()]
+    # In the place of its own record it is taken for that, and the next status shows it.
+    events = synchronised and (place != 53 or change[5:7] != b"\x71\x3f")
+    assert len(messages) == len(results) + events
+    # The next one is right.
+    changed = replaced(setting(9, 60))
+    assert raw(read(decoder, changed)) == {**STATUS, "volume": 60}
+
+
+def test_a_change_with_its_new_value_in_the_reply() -> None:
+    # Reported before the first record, and the reply already contains it.
+    decoder = ready()
+    decoder.request_status()
+    messages = feed(decoder, [report(0x7102, 60), *replaced(setting(9, 60))])
+    assert messages[0] == StatusEvent("volume", 60)
+    assert [raw(item) for item in messages[1:]] == [{**STATUS, "volume": 60}]
+
+
+def test_a_repeated_report_during_a_reply_changes_nothing() -> None:
+    decoder = ready()
+    decoder.request_status()
+    repeated = [report(0x7102, 180)] * 3
+    messages = feed(decoder, REPLY[:30] + repeated + REPLY[30:])
+    assert messages[:-1] == [StatusEvent("volume", 180)] * 3
+    assert raw(messages[-1]) == STATUS
+
+
+def test_a_reply_from_before_a_change_is_superseded() -> None:
+    # The change came before the request, and another program asked even earlier.
+    decoder = ready()
+    assert decoder.feed(report(0x7102, 60)) == StatusEvent("volume", 60)
+    assert read(decoder) == SupersededReply()
+    # Without another change, the next one counts whatever it says.
+    assert raw(read(decoder)) == STATUS
+
+
+def test_the_end_of_an_older_reply_asks_for_a_status() -> None:
+    decoder = ready()
+    old = [*REPLY[:20], report(0x713F, 1), *REPLY[20:]]
+    assert feed(decoder, old) == [
+        StatusEvent("peq_options", 1, True),
+        StatusEvent("peq_options", 2047, True),
+    ]
+
+
+@pytest.mark.parametrize("twice", range(len(REPLY) - 1))
+def test_a_repeated_record_after_the_first_status(twice: int) -> None:
+    decoder = ready()
+    decoder.request_status()
+    reports = [*REPLY[: twice + 1], *REPLY[twice:]]
+    if 52 <= twice < 57:
+        # It looks like a report of a change, with the value that is known.
+        assert [raw(item) for item in feed(decoder, reports)] == [STATUS]
+    else:
+        with pytest.raises(ProtocolError):
+            feed(decoder, reports)
+
+
+# Written by hand from docs/usb-protocol.md, not taken from the module.
+EVENTS = {
+    0x7101: ("is_on", 0),
+    0x7102: ("volume", 198),
+    0x7103: ("is_mute", 1),
+    0x7104: ("input_type", 3),
+    0x7105: ("output_type", 6),
+    0x710A: ("brightness_type", 0),
+    0x7117: ("headphone_gain", 1),
+    0x713F: ("peq_options", 3),
+    0x7140: ("pcm_options", 1),
+    0x7141: ("crossfeed_options", 7),
+}
+
+
+def test_only_supported_registers_become_events() -> None:
+    assert {
+        register
+        for register, (_, evidence) in CHANGES.items()
+        if evidence is not Evidence.INFERRED
+    } == EVENTS.keys()
+    decoder = ready()
+    for register in range(0x7100, 0x7200):
+        name, value = EVENTS.get(register, ("", 1))
+        expected: object = UnrecognisedEvent(register)
+        if register in (0x710C, 0x7130, 0x7131, 0x7132, 0x7133, 0x7138):
+            # Parts of a reply with the known value, levels, and the serial number.
+            expected = None
+        elif name:
+            expected = StatusEvent(
+                name, value, register in (0x7105, 0x713F, 0x7140, 0x7141)
+            )
+        assert decoder.feed(report(register, value)) == expected, hex(register)
+
+
+def test_a_new_value_of_an_unknown_register_of_the_reply_is_reported() -> None:
+    decoder = ready()
+    for register, known in ((0x7132, 1), (0x7138, 1), (0x713E, 0)):
+        assert decoder.feed(report(register, known)) is None
+        assert decoder.feed(report(register, 5)) == UnrecognisedEvent(register)
+        assert decoder.feed(report(register, 5)) is None
+
+
+@pytest.mark.parametrize(
+    ("register", "value"),
+    [
+        *((0x7101, 2), (0x7102, 199), (0x7102, -1), (0x7103, 2), (0x7104, 4)),
+        *((0x7105, 7), (0x710A, 3), (0x7117, 2), (0x713F, 0), (0x713F, 4096)),
+        *((0x7140, 256), (0x7141, 128)),
+    ],
+)
+def test_an_unknown_value_is_not_published(register: int, value: int) -> None:
+    assert ready().feed(report(register, value)) == UnrecognisedEvent(register)
+
+
+def test_a_change_with_several_records_is_not_understood() -> None:
+    decoder = ready()
+    assert decoder.feed(report(0x7102, 60, 2, 0)) == UnrecognisedEvent(0x7102)
+    assert decoder.feed(report(0x7102, 60, 1, 1)) == UnrecognisedEvent(0x7102)
+
+
+def test_reports_with_another_opcode_are_ignored() -> None:
+    # The device repeats a read request of another program with a checksum. This is
+    # the example in the notes of the author of toppingctl.
+    echo = bytes.fromhex("22 33 10 01 01 91 02 00 00 00 00 7d 73 66 77 00")
+    assert parse_report(echo) == Record(0x10, 1, 1, 0x9102, bytes(4))
+    decoder = ready()
+    assert decoder.feed(echo) is None
+    assert decoder.feed(report(0x7102, 60, opcode=0x10)) is None
+
+
+# The serial number
+
+
+def serial_records(serial: bytes = SERIAL) -> list[Record]:
+    records = [parse_report(item) for item in with_serial(serial)]
+    return [item for item in records if item is not None and item.register == 0x7133]
+
+
+def test_the_fingerprint_is_a_keyed_hash() -> None:
+    expected = hmac.new(KEY, SERIAL, hashlib.sha256).hexdigest()
+    assert serial_fingerprint(serial_records(), KEY) == expected
+    assert serial_fingerprint(serial_records(), b"another key") != expected
+    decoder = UsbDecoder(KEY)
+    assert decoder.fingerprint is None
+    assert raw(read(decoder, with_serial(SERIAL))) == STATUS
+    assert decoder.fingerprint == expected
+
+
+def test_every_part_of_the_serial_number_counts() -> None:
+    found = {serial_fingerprint(serial_records(), KEY)}
+    for position in range(48):
+        changed = bytearray(SERIAL)
+        changed[position] ^= 1
+        found.add(serial_fingerprint(serial_records(bytes(changed)), KEY))
+    assert len(found) == 49
+
+
+def test_a_device_without_a_serial_number_has_no_fingerprint() -> None:
+    # The records in the fixture are zero.
+    assert serial_fingerprint(serial_records(bytes(48)), KEY) is None
+    decoder = UsbDecoder(KEY)
+    assert raw(read(decoder)) == STATUS
+    assert decoder.fingerprint is None
+
+
+def test_the_serial_number_never_appears() -> None:
+    records = serial_records()
+    decoder = UsbDecoder(KEY)
+    plain = UsbDecoder()
+    texts = [repr(records), str(records), repr(raw(read(decoder, with_serial(SERIAL))))]
+    texts += [repr(raw(read(plain, with_serial(SERIAL)))), repr(vars(decoder))]
+    for wrong in (records[1:], records[::-1], [*records, records[0]], []):
+        with pytest.raises(ProtocolError) as error:
+            serial_fingerprint(wrong, KEY)
+        texts += [repr(error.value), str(error.value), repr(error.value.__context__)]
+    with pytest.raises(ProtocolError):
+        serial_fingerprint(records, b"")
+    with pytest.raises(ProtocolError):
+        UsbDecoder(b"")
+    decoder.request_status()
+    for item in with_serial(SERIAL)[:60]:
+        assert decoder.feed(item) is None
+    texts.append(repr(vars(decoder)))
+    plain.request_status()
+    for item in with_serial(SERIAL)[:60]:
+        plain.feed(item)
+    # Without a key it is not even kept.
+    assert 0x7133 not in {item.register for item in plain._records}
+    for start in range(0, 16, 4):
+        part = SERIAL[start : start + 4]
+        for form in (part.decode(), part.hex(), str(int.from_bytes(part, "big"))):
+            assert not [text for text in texts if form in text]
+
+
+# Writing
+
+
+def test_nothing_can_be_written() -> None:
+    assert dict(WRITABLE) == {}
+    for register in (*range(0x7100, 0x7200), 0x1206, 0x9101, -1, 0x10000):
+        for value in (0, 1, 180):
+            with pytest.raises(ProtocolError):
+                build_write(register, value)
+
+
+def test_the_form_of_a_write(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(usb_protocol, "WRITABLE", {0x7102: range(199)})
+    # The example for -28.5 dB in the notes of the author of toppingctl.
+    assert build_write(0x7102, 57) == bytes(1) + bytes.fromhex(
+        "22332001017102000000390000667700"
+    )
+    invalid: list[Any] = [-1, 199, True, 57.0, "57", None]
+    for value in invalid:
+        with pytest.raises(ProtocolError):
+            build_write(0x7102, value)
+    with pytest.raises(ProtocolError):
+        build_write(0x7103, 1)
+
+
+# Anything
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_random_input_raises_nothing_else(seed: int) -> None:
+    source = random.Random(seed)
+    for _ in range(100):
+        decoder = UsbDecoder(KEY if source.random() < 0.5 else None)
+        for _ in range(source.randrange(1, 200)):
+            kind = source.randrange(6)
+            if kind == 0:
+                data = source.randbytes(source.randrange(33))
+            elif kind == 1:
+                data = report(
+                    source.choice([*CHANGES, 0x710C, 0x7133, 0x7138, 0x1114]),
+                    source.randbytes(4),
+                    source.choice([0, 1, 12, 52, 255]),
+                    source.choice([0, 1, 51]),
+                )
+            else:
+                data = source.choice(REPLY + RECORDED_CHANGES)
+            try:
+                if source.random() < 0.05:
+                    decoder.request_status()
+                decoder.feed(data)
+            except ProtocolError:
+                if source.random() < 0.5:
+                    break
+
+
+@pytest.mark.parametrize("seed", range(10))
+def test_random_values_in_whole_replies(seed: int) -> None:
+    source = random.Random(seed)
+    results: list[object] = []
+    failed = 0
+    for _ in range(40):
+        decoder = UsbDecoder(KEY)
+        try:
+            for _ in range(3):
+                decoder.request_status()
+                for item in REPLY:
+                    data = item
+                    # A random name is nearly always invalid, so change it less often.
+                    if source.random() < (0.01 if 1 <= item[4] <= 8 else 0.3):
+                        data = report(
+                            item[5] * 256 + item[6],
+                            source.randbytes(4),
+                            item[3],
+                            item[4],
+                        )
+                    if source.random() < 0.005:
+                        change = report(source.choice([*CHANGES]), source.randbytes(4))
+                        results.append(decoder.feed(change))
+                    results.append(decoder.feed(data))
+        except ProtocolError:
+            failed += 1
+    # Every kind of result was reached.
+    assert failed
+    for kind in (DeviceStatus, SupersededReply, UnrecognisedEvent):
+        assert any(isinstance(item, kind) for item in results)
+
+
+@pytest.mark.parametrize("seed", range(10))
+def test_random_changes_never_give_an_old_status(seed: int) -> None:
+    """Simulate a device that sends each record with the value of that moment."""
+    source = random.Random(seed)
+    decoder = ready()
+    accepted = 0
+    for _ in range(300):
+        level, brightness = source.randrange(199), source.randrange(3)
+        decoder.request_status()
+        result: object = None
+        for item in replaced(setting(9, level), setting(25, brightness)):
+            if source.random() < 0.01:
+                level = source.randrange(199)
+                decoder.feed(report(0x7102, level))
+            if item[3:7] == b"\x34\x09\x71\x0c":
+                item = setting(9, level)
+            result = decoder.feed(item)
+        if isinstance(result, DeviceStatus):
+            accepted += 1
+            assert raw(result) == {
+                **STATUS,
+                "volume": level,
+                "brightness_type": brightness,
+            }
+        else:
+            assert result == SupersededReply()
+    assert 0 < accepted < 300
