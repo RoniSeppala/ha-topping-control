@@ -59,6 +59,10 @@ Find out first:
 - **Whether Home Assistant can reach** the control interface of the DAC in each type of installation.
 - **Whether the commands do the same.** From the source of toppingctl, the message format differs, and the setting values that were compared match. Compare USB with Bluetooth on the DX5 II before anything is shared, and check that control does not disturb music over the same cable. Each new model needs its own evidence and an owner who can test.
 
+## Phase 4: v1.4.0
+
+[Open and finished tasks](https://github.com/RoniSeppala/ha-topping-control/milestone/10). **Find out whether the DX5 II can do more over USB than over Bluetooth**, and add what is useful ([#269](https://github.com/RoniSeppala/ha-topping-control/issues/269)). The investigation comes first, and may find nothing worth adding. What is [excluded by decision](control-protocol.md#excluded-by-decision) stays excluded over USB too.
+
 ## Open questions about the DX5 II
 
 [Open and finished tasks](https://github.com/RoniSeppala/ha-topping-control/milestone/6), for a version that keeps names and options. The maintainer decides which version, and when:
