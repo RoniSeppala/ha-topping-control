@@ -6,11 +6,10 @@ connections at once, and never a change before a complete status.
 
 import asyncio
 import json
-import sys
 import zlib
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from dataclasses import replace
-from types import MappingProxyType, ModuleType
+from types import MappingProxyType
 from typing import Any, ClassVar
 from unittest.mock import patch
 
@@ -27,6 +26,7 @@ from custom_components.topping_control import (
     coordinator,
     persistent,
     transport,
+    usb_link,
 )
 from custom_components.topping_control.const import (
     CONF_CONNECTION,
@@ -270,11 +270,7 @@ async def dac(
         )
         for kind, capability in capabilities.items()
     }
-    stand_in = ModuleType("usb_link")
-    stand_in.async_devices = device.devices  # type: ignore[attr-defined]
-    monkeypatch.setitem(
-        sys.modules, "custom_components.topping_control.usb_link", stand_in
-    )
+    monkeypatch.setattr(usb_link, "async_devices", device.devices)
     with (
         patch.dict(transport._SESSIONS, sessions),
         patch.multiple(transport, SCENE_SETTLE=0.02, RECALL_SETTLE=0.01),
@@ -1121,11 +1117,7 @@ async def test_usb_is_found_after_a_look_that_took_too_long(
         patch.object(persistent, "PRESENCE_TIMEOUT", 0.02, create=True),
         patch.object(persistent, "RETURN_AFTER", 0.05),
     ):
-        with patch.object(
-            sys.modules["custom_components.topping_control.usb_link"],
-            "async_devices",
-            slow,
-        ):
+        with patch.object(usb_link, "async_devices", slow):
             entry = add_entry(hass)
             async with asyncio.timeout(1):
                 assert await hass.config_entries.async_setup(entry.entry_id)
