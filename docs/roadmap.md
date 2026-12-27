@@ -18,7 +18,7 @@ Until then, do not describe the integration as one for the DX5 II only, and keep
 Only two kinds of PRs edit this file: [release PRs](releases.md#prepare-the-release), and tasks about the roadmap itself. Other PRs [leave it alone](agents/parallel-work.md#6-handoff), because otherwise they all conflict here.
 
 - **The roadmap has the plan, the milestones have the state.** Goals, order, reasons and decisions belong here. Tasks, their steps and their progress belong in the issues of the [milestone](agents/parallel-work.md#milestones). Do not repeat them here.
-- **The phases follow the releases.** Phase 1 is the next planned release, and phase 2 the one after it. Each has a milestone. The maintainer decides the content.
+- **The phases follow the releases.** Phase 1 is the next planned release, and the others follow in order. Each has a milestone. The maintainer decides the content.
 - **In the release PR,** move the closed issues of the milestone to [Done](#done), and make the next release phase 1. Compare the phase with its milestone, so that both name the same tasks.
 - **A task in phase 1** has one line with its goal and a link to its issue. Later phases may have plans without an issue. They get one when the work comes closer.
 - **Hardware** means a supervised session with the DX5 II ([hardware testing](agents/parallel-work.md#5-hardware-testing)).
@@ -44,11 +44,15 @@ The maintainer decided this order on 27 December 2026. v1.1.0 comes before the t
 
 [Open and finished tasks](https://github.com/RoniSeppala/ha-topping-control/milestone/8). **Reading the DX5 II over USB**, next to Bluetooth. This is the first part of [USB support](#control-over-usb) ([#234](https://github.com/RoniSeppala/ha-topping-control/issues/234)).
 
+## Phase 3: v1.3.0
+
+[Open and finished tasks](https://github.com/RoniSeppala/ha-topping-control/milestone/9). **Control over USB with the same features as over Bluetooth**, also when USB is the only connection ([#268](https://github.com/RoniSeppala/ha-topping-control/issues/268)). The maintainer set this goal on 27 December 2026. It needs the reading of v1.2.0, and evidence of its own for each command. It breaks nothing that exists, so it needs no new major version.
+
+**The open question is the PEQ.** toppingctl documents how to write it, but not how to read it back, and this integration confirms every PEQ change by reading. If it cannot be read over USB, the maintainer decides what happens.
+
 ### Control over USB
 
-Planned as a part of this integration ([#234](https://github.com/RoniSeppala/ha-topping-control/issues/234)), as the maintainer decided on 26 December 2026. A DAC can be connected both ways, and only one integration can apply the same limits to both. The entities, cards and safety rules can be shared. It would reach models without Bluetooth control: TOPPING's [browser tool](https://www.toppingaudio.com/download/topping-home-web-web-control-center) lists the DX1 II, DX5 II, E50 II, DX9 Discrete and D900. Other projects have worked out the USB (HID) protocol, for example [toppingctl](https://github.com/gjcourt/toppingctl), which reports it confirmed on a DX5 II. We have [read the settings of one DX5 II this way](usb-protocol.md), and have not tested any change over USB.
-
-**Reading comes first.** Control over USB comes in a later version, with evidence of its own. It breaks nothing that exists, so it needs no new major version.
+Planned as a part of this integration, as the maintainer decided on 26 December 2026. Reading comes first ([#234](https://github.com/RoniSeppala/ha-topping-control/issues/234)), then control ([#268](https://github.com/RoniSeppala/ha-topping-control/issues/268)). A DAC can be connected both ways, and only one integration can apply the same limits to both. The entities, cards and safety rules can be shared. It would reach models without Bluetooth control: TOPPING's [browser tool](https://www.toppingaudio.com/download/topping-home-web-web-control-center) lists the DX1 II, DX5 II, E50 II, DX9 Discrete and D900. Other projects have worked out the USB (HID) protocol, for example [toppingctl](https://github.com/gjcourt/toppingctl), which reports it confirmed on a DX5 II. We have [read the settings of one DX5 II this way](usb-protocol.md), and have not tested any change over USB.
 
 Find out first:
 
@@ -68,7 +72,7 @@ Find out first:
 
 ### Helper program for USB
 
-In many homes the USB port of the DAC is connected to a PC or streamer for music, not to the computer that runs Home Assistant. That needs a small helper program on the other computer. It is a sister project with a repository of its own, and this integration supports it once direct control works ([#241](https://github.com/RoniSeppala/ha-topping-control/issues/241)).
+In many homes the USB port of the DAC is connected to a PC or streamer for music, not to the computer that runs Home Assistant. That needs a small helper program on the other computer. It is a sister project with a repository of its own, and this integration supports it once direct control works, so after [v1.3.0](#phase-3-v130) ([#241](https://github.com/RoniSeppala/ha-topping-control/issues/241)).
 
 ### More TOPPING models
 
