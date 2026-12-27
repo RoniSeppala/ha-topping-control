@@ -14,12 +14,11 @@ class ToppingEntity(CoordinatorEntity[ToppingCoordinator]):
 
     def __init__(self, coordinator: ToppingCoordinator, key: str) -> None:
         super().__init__(coordinator)
-        address = coordinator.address
-        self._attr_unique_id = f"{address}_{key}"
+        self._attr_unique_id = f"{coordinator.identity}_{key}"
         self._attr_translation_key = key
         self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, address)},
-            connections={(CONNECTION_BLUETOOTH, address)},
+            identifiers={(DOMAIN, coordinator.identity)},
+            connections={(CONNECTION_BLUETOOTH, coordinator.address)},
             manufacturer="TOPPING",
             model="DX5 II",
             name="TOPPING DX5 II",

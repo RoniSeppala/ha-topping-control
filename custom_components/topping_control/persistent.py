@@ -35,12 +35,16 @@ from .transport import (
     BLUETOOTH_RESTART_DELAY,
     CONTROL_WAIT_TIMEOUT,
     RESPONSE_TIMEOUT,
+    Capabilities,
     CommunicationError,
     ControlRejected,
+    DeviceSession,
     EditPlan,
-    PersistentSession,
     Recall,
     async_persistent_session,
+    bluetooth_target,
+    capabilities_of,
+    create_session,
     queries_peq,
 )
 
@@ -64,13 +68,15 @@ class PersistentMonitor:
     def __init__(self, coordinator: ToppingCoordinator, interval: int) -> None:
         self.coordinator = coordinator
         self.interval = interval
+        # The connection that is used, or tried next.
+        self.target = bluetooth_target(coordinator.address)
         self._loop = asyncio.get_running_loop()
         self._wake = asyncio.Event()
         self._first: asyncio.Future[DeviceStatus | CommunicationError] = (
             self._loop.create_future()
         )
         self._task: asyncio.Task[None] | None = None
-        self._session: PersistentSession | None = None
+        self._session: DeviceSession | None = None
         self._ready = False
         self._stopping = False
         self._manual_used = False
@@ -95,6 +101,13 @@ class PersistentMonitor:
         self._last_retrieve_at = 0.0
         self._last_peq_at = 0.0
         self._event_during_control = False
+
+    @property
+    def capabilities(self) -> Capabilities:
+        """What the open connection can do, or the next one while there is none."""
+        if self._session is not None:
+            return self._session.capabilities
+        return capabilities_of(self.target)
 
     @property
     def _baseline_max_age(self) -> float:
@@ -522,7 +535,7 @@ class PersistentMonitor:
                 self._schedule_event_refresh()
             self._operation.release()
 
-    async def hold(self, work: Callable[[PersistentSession], Awaitable[None]]) -> None:
+    async def hold(self, work: Callable[[DeviceSession], Awaitable[None]]) -> None:
         """Keep the connection for several commands that change no safety setting.
 
         Events are handled as usual meanwhile, but no status is read in between.
@@ -543,7 +556,7 @@ class PersistentMonitor:
         finally:
             self._operation.release()
 
-    async def read_again(self, session: PersistentSession) -> None:
+    async def read_again(self, session: DeviceSession) -> None:
         """Read the status while the connection is held."""
         self._control_reconciling = True
         try:
@@ -562,7 +575,7 @@ class PersistentMonitor:
             # Another slot was reported after the filters were read.
             self._schedule_event_refresh()
 
-    async def _retrieve(self, session: PersistentSession) -> None:
+    async def _retrieve(self, session: DeviceSession) -> None:
         async with self._operation:
             initial = not self._ready
             await self._retrieve_locked(session)
@@ -574,12 +587,12 @@ class PersistentMonitor:
                 # After the status, so that monitoring does not depend on it.
                 await self._read_peq(session)
 
-    async def _read_peq(self, session: PersistentSession) -> None:
+    async def _read_peq(self, session: DeviceSession) -> None:
         if await session.read_peq():
             self._last_peq_at = self._loop.time()
 
     async def _retrieve_locked(
-        self, session: PersistentSession, *, read_peq: bool = True
+        self, session: DeviceSession, *, read_peq: bool = True
     ) -> None:
         """Preserve newer event values and reconcile the coupled routing and volume."""
         while (  # noqa: ASYNC110 - another wake can extend the time meanwhile.
@@ -715,7 +728,7 @@ class PersistentMonitor:
             await asyncio.wait_for(self._wake.wait(), timeout=delay)
         self._wake.clear()
 
-    async def _monitor(self, session: PersistentSession) -> None:
+    async def _monitor(self, session: DeviceSession) -> None:
         await self._retrieve(session)
         while True:
             session.check_live()
@@ -753,7 +766,8 @@ class PersistentMonitor:
             self._pending_control_baseline = None
             self._full_status_at = None
             self._healthy_since = None
-            self._session = session = PersistentSession(
+            self._session = session = create_session(
+                self.target,
                 self._on_event,
                 self._on_lost,
                 on_unrecognised=self._on_unrecognised,
@@ -763,7 +777,7 @@ class PersistentMonitor:
             session.on_status = self.coordinator.media.note
             try:
                 async with async_persistent_session(
-                    self.coordinator.hass, self.coordinator.address, session
+                    self.coordinator.hass, self.target, session
                 ):
                     try:
                         await self._monitor(session)

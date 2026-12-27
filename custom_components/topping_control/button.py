@@ -55,7 +55,7 @@ async def async_setup_entry(
         return
     registry = entity_registry.async_get(hass)
     for key in _MEDIA_KEYS:
-        unique_id = f"{entry.runtime_data.address}_{key}"
+        unique_id = f"{entry.runtime_data.identity}_{key}"
         if entity_id := registry.async_get_entity_id(BUTTON_DOMAIN, DOMAIN, unique_id):
             registry.async_remove(entity_id)
 

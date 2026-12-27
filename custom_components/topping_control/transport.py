@@ -3,12 +3,13 @@
 import asyncio
 import contextlib
 import logging
-from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
-from contextlib import asynccontextmanager
+from abc import ABC, abstractmethod
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator, Mapping
+from contextlib import asynccontextmanager, contextmanager
 from dataclasses import dataclass
 from itertools import count
 from types import MappingProxyType
-from typing import Any, Literal
+from typing import Any, ClassVar, Literal
 
 import bleak
 from bleak import BleakClient
@@ -130,7 +131,7 @@ PEQ_HANDOVER = 2
 
 def queries_peq(peq: PeqTracker, status: DeviceStatus) -> bool:
     """Whether the PEQ can be queried in the reported state."""
-    return peq.failures < PEQ_ATTEMPTS and answers_peq(status)
+    return peq.readable and peq.failures < PEQ_ATTEMPTS and answers_peq(status)
 
 
 class CommunicationError(Exception):
@@ -182,6 +183,55 @@ class IncompatibleDevice(CommunicationError):
     """The selected device lacks the verified GATT layout or model."""
 
 
+BLUETOOTH = "bluetooth"
+
+
+@dataclass(frozen=True)
+class Target:
+    """One way to reach a device: the kind of connection, and its key there."""
+
+    kind: str
+    # For Bluetooth the address in upper case.
+    key: str
+
+    @property
+    def owner(self) -> str:
+        """Return the name under which the only transaction of a target is known."""
+        return self.key if self.kind == BLUETOOTH else f"{self.kind}:{self.key}"
+
+
+def bluetooth_target(address: str) -> Target:
+    """Return the target for a Bluetooth address."""
+    return Target(BLUETOOTH, address.upper())
+
+
+def _target(target: Target | str) -> Target:
+    """Accept a plain Bluetooth address too."""
+    return target if isinstance(target, Target) else bluetooth_target(target)
+
+
+@dataclass(frozen=True)
+class Capabilities:
+    """What a kind of connection can do, which never changes while it is used."""
+
+    # None if every command can be sent. The status and the PEQ query do not count.
+    commands: frozenset[int] | None = None
+    # Whether the slot, gain and filters of the PEQ can be queried.
+    peq: bool = True
+    # Whether the device sends its input levels.
+    levels: bool = True
+    # The device acknowledges these, and does not answer on this connection again.
+    ended_by: frozenset[int] = frozenset()
+
+    def supports(self, command: int) -> bool:
+        """Whether a command can be sent."""
+        if command == CMD_STATUS:
+            return True
+        if command == CMD_PEQ_STATE:
+            return self.peq
+        return self.commands is None or command in self.commands
+
+
 @dataclass(frozen=True)
 class Recall:
     """Use the path for a level that is unknown until the change was made."""
@@ -207,19 +257,17 @@ def _consume_result(task: asyncio.Future[Any]) -> None:
         task.exception()
 
 
-class _Transaction:
-    """Own one connection, including a client whose connect attempt failed."""
+class _Transaction(ABC):
+    """Own one connection, including one whose attempt to connect failed."""
 
     def __init__(self, purpose: Purpose) -> None:
         self.number = next(_TRANSACTION_IDS)
         self.purpose = purpose
         self.cleanup_warned = False
-        self.client: BleakClient | None = None
-        self.notify: BleakGATTCharacteristic | None = None
         self.pending: asyncio.Future[Any] | None = None
+        # Whether the device can still be told that the connection ends.
         self.unsubscribe = True
         self.active = True
-        self.connected = False
         self.cleanup_timer: asyncio.TimerHandle | None = None
         self.cleanup_stop: Callable[[], None] | None = None
         self.cleanup_attempts = 0
@@ -227,8 +275,11 @@ class _Transaction:
 
     @property
     def resolved(self) -> bool:
-        """A late connection or operation must settle before another transaction."""
-        return self.client is None and (self.pending is None or self.pending.done())
+        """A late connection or operation must settle before another transaction.
+
+        A connection adds whether it still holds anything that it has opened.
+        """
+        return self.pending is None or self.pending.done()
 
     async def _step[T](
         self,
@@ -299,171 +350,6 @@ class _Transaction:
         self.pending = None
         return True
 
-    def _resolve(self, hass: HomeAssistant, address: str) -> BLEDevice:
-        device = bluetooth.async_ble_device_from_address(
-            hass, address, connectable=True
-        )
-        if device is None:
-            # Keep the entry ID canonical even if a scanner reports a different
-            # case for the same address in Home Assistant's discovery cache.
-            for info in bluetooth.async_discovered_service_info(hass, connectable=True):
-                if info.address.upper() == address and info.address != address:
-                    device = bluetooth.async_ble_device_from_address(
-                        hass, info.address, connectable=True
-                    )
-                    if device is not None:
-                        break
-        if device is None:
-            raise DeviceUnavailable(
-                "device_unavailable", "resolution", "no_connectable_device"
-            )
-        if device.address.upper() != address:
-            raise DeviceUnavailable(
-                "device_unavailable", "resolution", "identity_mismatch"
-            )
-        return device
-
-    async def open(
-        self,
-        hass: HomeAssistant,
-        address: str,
-        on_disconnect: Callable[[BleakClient], None],
-        on_notification: Callable[[BleakGATTCharacteristic, bytearray], None],
-        disconnected: asyncio.Future[None],
-    ) -> tuple[BleakClient, BleakGATTCharacteristic]:
-        """Establish, validate and subscribe through the shared Bluetooth path."""
-        transaction = self
-        stage = "resolution"
-
-        # Resolve the current Bleak class at runtime: Home Assistant wraps it to
-        # route connections through the selected local adapter or remote proxy.
-        base: Any = local_adapter.client_class(hass, bleak.BleakClient, SERVICE_UUID)
-
-        class TrackedClient(base):  # type: ignore[misc]
-            def __init__(self, *args: Any, **kwargs: Any) -> None:
-                super().__init__(*args, **kwargs)
-                transaction.client = self
-
-        async def connect() -> BleakClient:
-            self.client = await establish_connection(
-                TrackedClient,
-                device,
-                "TOPPING Control",
-                disconnected_callback=on_disconnect,
-                use_services_cache=False,
-                pair=False,
-            )
-            return self.client
-
-        try:
-            device = self._resolve(hass, address)
-            _LOGGER.debug("Transaction %d: connectable device resolved", self.number)
-            stage = "connect"
-            client = await self._step(stage, connect(), CONNECT_TIMEOUT)
-            self.connected = True
-            if not client.is_connected:
-                raise CommunicationError("device_disconnected", stage, "disconnected")
-            if client.address.upper() != address:
-                raise DeviceUnavailable(
-                    "wrong_device",
-                    stage,
-                    "identity_mismatch",
-                )
-            stage = "gatt"
-            service = client.services.get_service(SERVICE_UUID)
-            if service is None:
-                raise IncompatibleDevice("missing_service", stage, "missing_service")
-            _LOGGER.debug("Transaction %d: expected service present", self.number)
-            writes = [
-                char for char in service.characteristics if char.uuid == WRITE_UUID
-            ]
-            notifications = [
-                char for char in service.characteristics if char.uuid == NOTIFY_UUID
-            ]
-            _LOGGER.debug(
-                "Transaction %d: GATT write_matches=%d notify_matches=%d",
-                self.number,
-                len(writes),
-                len(notifications),
-            )
-            if len(writes) != 1 or len(notifications) != 1:
-                raise IncompatibleDevice(
-                    "ambiguous_characteristics",
-                    stage,
-                    "characteristic_count",
-                )
-            write, notify = writes[0], notifications[0]
-            write_supported = "write-without-response" in write.properties
-            notify_supported = "notify" in notify.properties
-            _LOGGER.debug(
-                "Transaction %d: GATT write_supported=%s notify_supported=%s",
-                self.number,
-                write_supported,
-                notify_supported,
-            )
-            if not write_supported or not notify_supported:
-                raise IncompatibleDevice(
-                    "characteristic_properties",
-                    stage,
-                    "characteristic_properties",
-                )
-            request = build_request(CMD_STATUS, 1, {})
-
-            stage = "capacity"
-            initial_capacity: int | None = None
-            capacity: int | None = None
-
-            async def wait_for_capacity() -> None:
-                nonlocal initial_capacity, capacity
-                while True:
-                    capacity = write.max_write_without_response_size
-                    if initial_capacity is None:
-                        initial_capacity = capacity
-                    if capacity >= len(request):
-                        return
-                    await asyncio.sleep(0.1)
-
-            try:
-                await self._step(
-                    stage, wait_for_capacity(), CAPACITY_TIMEOUT, disconnected
-                )
-            except CommunicationError as error:
-                if error.reason in ("deadline", "backend_timeout"):
-                    raise IncompatibleDevice(
-                        "write_capacity", stage, "insufficient_capacity"
-                    ) from None
-                raise
-            finally:
-                _LOGGER.debug(
-                    "Transaction %d: write capacity initial=%s final=%s required=%d",
-                    self.number,
-                    initial_capacity
-                    if type(initial_capacity) is int and 0 <= initial_capacity <= 65535
-                    else None,
-                    capacity
-                    if type(capacity) is int and 0 <= capacity <= 65535
-                    else None,
-                    len(request),
-                )
-
-            # Track even a partially successful subscription for cleanup.
-            self.notify = notify
-            stage = "subscribe"
-            await self._step(
-                stage,
-                client.start_notify(notify, on_notification),
-                SUBSCRIBE_TIMEOUT,
-                disconnected,
-            )
-
-            return client, write
-        except CommunicationError:
-            raise
-        except Exception:
-            raise CommunicationError(
-                "transaction_failed", stage, "backend_failure"
-            ) from None
-
     async def cleanup(self) -> bool:
         """Report cleanup independently of retrieval and caller cancellation."""
         started = asyncio.get_running_loop().time()
@@ -493,70 +379,12 @@ class _Transaction:
             )
         return cleaned
 
+    @abstractmethod
     async def _cleanup(self) -> bool:
-        """Release resources and retain the client if disconnection is unresolved."""
-        loop = asyncio.get_running_loop()
-        deadline = loop.time() + UNSUBSCRIBE_TIMEOUT + DISCONNECT_TIMEOUT
+        """Release the connection in a bounded time, and return whether it went well.
 
-        def remaining() -> float:
-            return max(0, deadline - loop.time())
-
-        if not await self._settle_pending(min(DISCONNECT_TIMEOUT, remaining())):
-            return False
-        client = self.client
-        if client is None:
-            return True
-        subscribed = self.notify
-        notified = True
-        if subscribed is not None:
-            try:
-                if client.is_connected and self.unsubscribe:
-                    await self._step(
-                        "unsubscribe",
-                        client.stop_notify(subscribed),
-                        min(UNSUBSCRIBE_TIMEOUT, remaining()),
-                    )
-            except Exception:
-                notified = False
-                _LOGGER.debug(
-                    "Transaction %d: notification cleanup failed", self.number
-                )
-            else:
-                self.notify = None
-                _LOGGER.debug(
-                    "Transaction %d: notification cleanup resolved", self.number
-                )
-        if not await self._settle_pending(remaining()):
-            return False
-        # Read before the attempt, after which a proxy's client always reports this.
-        ended = not client.is_connected
-        try:
-            await self._step(
-                "disconnect", client.disconnect(), min(DISCONNECT_TIMEOUT, remaining())
-            )
-            if client.is_connected:
-                _LOGGER.debug(
-                    "Transaction %d: client still connected after disconnect",
-                    self.number,
-                )
-                return False
-        except Exception as error:
-            _LOGGER.debug("Transaction %d: disconnect failed", self.number)
-            if (
-                not ended
-                or client.is_connected
-                or not isinstance(error, CommunicationError)
-                or error.reason != "backend_failure"
-            ):
-                return False
-            # Home Assistant has lost the proxy, so no attempt can reach it. A timeout
-            # is different: the proxy is still known, and may hold the connection.
-            _LOGGER.debug(
-                "Transaction %d: the connection had already ended", self.number
-            )
-        self.client = None
-        self.notify = None
-        return notified
+        What could not be released stays owned, so that a later call tries again.
+        """
 
 
 _TRANSACTIONS: HassKey[dict[str, _Transaction]] = HassKey(
@@ -573,12 +401,12 @@ def _cancel_cleanup_retry(transaction: _Transaction) -> None:
         transaction.cleanup_stop = None
 
 
-def _forget(transactions: dict[str, _Transaction], address: str) -> None:
-    _cancel_cleanup_retry(transactions.pop(address))
+def _forget(transactions: dict[str, _Transaction], target: Target) -> None:
+    _cancel_cleanup_retry(transactions.pop(target.owner))
 
 
 def _schedule_cleanup_retry(
-    hass: HomeAssistant, address: str, transaction: _Transaction
+    hass: HomeAssistant, target: Target, transaction: _Transaction
 ) -> None:
     """Retain a cleanup-only owner after the associated entry has stopped."""
     if transaction.cleanup_timer is not None or hass.is_stopping:
@@ -591,21 +419,21 @@ def _schedule_cleanup_retry(
     async def on_stop(_: Event) -> None:
         transaction.cleanup_stop = None
         _cancel_cleanup_retry(transaction)
-        if hass.data.get(_TRANSACTIONS, {}).get(address) is transaction:
+        if hass.data.get(_TRANSACTIONS, {}).get(target.owner) is transaction:
             if transaction.cleanup_waiter is not None:
                 await asyncio.shield(transaction.cleanup_waiter)
-            if hass.data.get(_TRANSACTIONS, {}).get(address) is transaction:
-                await async_retry_cleanup(hass, address)
+            if hass.data.get(_TRANSACTIONS, {}).get(target.owner) is transaction:
+                await async_retry_cleanup(hass, target)
 
     async def retry_owner() -> None:
-        if hass.data.get(_TRANSACTIONS, {}).get(address) is transaction:
-            await async_retry_cleanup(hass, address)
+        if hass.data.get(_TRANSACTIONS, {}).get(target.owner) is transaction:
+            await async_retry_cleanup(hass, target)
 
     @callback
     def retry() -> None:
         transaction.cleanup_timer = None
         if (
-            hass.data.get(_TRANSACTIONS, {}).get(address) is transaction
+            hass.data.get(_TRANSACTIONS, {}).get(target.owner) is transaction
             and not hass.is_stopping
         ):
             hass.async_create_background_task(
@@ -633,17 +461,18 @@ async def _finish(transaction: _Transaction) -> bool:
     return cleanup.result()
 
 
-async def _claim(hass: HomeAssistant, address: str, transaction: _Transaction) -> None:
+async def _claim(
+    hass: HomeAssistant, target: Target, transaction: _Transaction
+) -> None:
     """Exclude competing owners, including clients awaiting late cleanup."""
-    address = address.upper()
     transactions = hass.data.setdefault(_TRANSACTIONS, {})
     while (
-        previous := transactions.get(address)
+        previous := transactions.get(target.owner)
     ) is not None and previous.cleanup_waiter is not None:
         # A cleanup-only retry may have started just before a resumed entry.
         # Await its bounded attempt, then recheck ownership before connecting.
         await asyncio.shield(previous.cleanup_waiter)
-    if (previous := transactions.get(address)) is not None:
+    if (previous := transactions.get(target.owner)) is not None:
         if previous.active:
             _LOGGER.debug(
                 "Transaction %d: new retrieval blocked by active transaction",
@@ -665,15 +494,16 @@ async def _claim(hass: HomeAssistant, address: str, transaction: _Transaction) -
         finally:
             previous.active = False
             if previous.resolved:
-                _forget(transactions, address)
+                _forget(transactions, target)
 
-    transactions[address] = transaction
+    transactions[target.owner] = transaction
 
 
-async def async_retry_cleanup(hass: HomeAssistant, address: str) -> bool:
+async def async_retry_cleanup(hass: HomeAssistant, target: Target | str) -> bool:
     """Retry unresolved cleanup during unload without creating a connection."""
+    target = _target(target)
     transactions = hass.data.get(_TRANSACTIONS, {})
-    if (transaction := transactions.get(address.upper())) is None:
+    if (transaction := transactions.get(target.owner)) is None:
         return True
     if transaction.active:
         _LOGGER.debug(
@@ -681,7 +511,7 @@ async def async_retry_cleanup(hass: HomeAssistant, address: str) -> bool:
             transaction.number,
         )
         if transaction.cleanup_stop is not None:
-            _schedule_cleanup_retry(hass, address.upper(), transaction)
+            _schedule_cleanup_retry(hass, target, transaction)
         return False
     _LOGGER.debug(
         "Transaction %d: retrying cleanup during teardown", transaction.number
@@ -695,17 +525,50 @@ async def async_retry_cleanup(hass: HomeAssistant, address: str) -> bool:
         transaction.cleanup_waiter = None
         waiter.set_result(None)
         if transaction.resolved:
-            _forget(transactions, address.upper())
+            _forget(transactions, target)
         else:
-            _schedule_cleanup_retry(hass, address.upper(), transaction)
+            _schedule_cleanup_retry(hass, target, transaction)
 
 
 # None is the result of a PEQ query which was given up for a control.
 type _Result = DeviceStatus | CommandAcknowledgement | PeqReply | None
+# What a connection receives, apart from the input levels.
+type _Message = (
+    DeviceStatus | CommandAcknowledgement | PeqReply | StatusEvent | UnrecognisedEvent
+)
 
 
-class PersistentSession(_Transaction):
-    """One validated subscription, accepting at most one outstanding response."""
+@dataclass(frozen=True)
+class _Request:
+    """One command, with what has to happen directly before it is written."""
+
+    command: int
+    arguments: Mapping[str, object]
+    before_write: Callable[[], None] | None
+    on_submit: Callable[[], None] | None
+    response: asyncio.Future[_Result]
+
+
+class DeviceSession(_Transaction):
+    """One validated connection of any kind, with at most one outstanding response.
+
+    Everything that protects the volume and mute is here, and exists only once. A kind
+    of connection provides:
+
+    - `capabilities`: what it can do.
+    - `connect()`: open it, and check that it is the right device. No request yet.
+    - `is_open`: false once the connection is known to have ended.
+    - `_transmit()`: write one command. **Safety: it calls `_submit()` directly before
+      the write, with nothing in between that waits.** `_submit()` runs the last checks,
+      which would otherwise hold for an earlier state than that of the write.
+    - `_cleanup()` and `resolved`: release what it has opened.
+
+    It passes what it receives to `_dispatch()`, inside `_validating()`, and calls
+    `invalidate()` when the connection ends by itself, always in the event loop. To
+    stop its own timers and tasks at once, it extends `_fail()`.
+    """
+
+    capabilities: ClassVar[Capabilities]
 
     def __init__(
         self,
@@ -721,20 +584,13 @@ class PersistentSession(_Transaction):
         self._on_event = on_event
         self._on_lost = on_lost
         self._on_unrecognised = on_unrecognised
-        self._decoder = PersistentDecoder()
-        self._partial_timer: asyncio.TimerHandle | None = None
-        self._partial_done: asyncio.Future[None] | None = None
         self._response: asyncio.Future[_Result] | None = None
-        self._next_session_id = 1
-        self._session_id = 1
         self._command = CMD_STATUS
         self._arguments: Mapping[str, object] | None = None
         self._control_events: list[StatusEvent | UnrecognisedEvent] | None = None
         self._request_active = False
-        self._request_generation = 0
         # Ignore everything except the reply to an outstanding request.
         self.single_read = False
-        self._write: BleakGATTCharacteristic | None = None
         self._accepting = True
         # Receives every PEQ message. Without it, the PEQ is not queried either.
         self.peq: PeqTracker | None = None
@@ -744,15 +600,11 @@ class PersistentSession(_Transaction):
         self.levels: InputLevelHub | None = None
         # Learns every full status before anything else uses it.
         self.on_status: Callable[[DeviceStatus], None] | None = None
-        # Answers to the device are written between the requests, never during one.
-        self._write_lock = asyncio.Lock()
-        self._answer: asyncio.Task[None] | None = None
-        self._shorten_timer: asyncio.TimerHandle | None = None
 
     def track_peq(self, peq: PeqTracker) -> None:
-        """Report to a tracker, and recognise late replies to its earlier queries."""
+        """Report to a tracker, and tell it whether it can be queried here."""
         self.peq = peq
-        self._decoder.abandoned = peq.abandoned
+        peq.readable = self.capabilities.peq
 
     def invalidate(self, reason: str) -> None:
         """End the session for a reason outside the current operation."""
@@ -763,26 +615,39 @@ class PersistentSession(_Transaction):
         if not self._accepting:
             return
         self._accepting = False
-        self.connected = False
-        if self._partial_timer is not None:
-            self._partial_timer.cancel()
-            self._partial_timer = None
-        if self._partial_done is not None:
-            self._partial_done.cancel()
-            self._partial_done = None
-        if self._answer is not None:
-            self._answer.cancel()
-        if self._shorten_timer is not None:
-            self._shorten_timer.cancel()
-            self._shorten_timer = None
         self.failure = failure
         self.lost.set_result(None)
         self._on_lost()
 
     @property
+    @abstractmethod
+    def is_open(self) -> bool:
+        """Whether the connection is not known to have ended."""
+
+    @abstractmethod
+    async def connect(self, hass: HomeAssistant, key: str) -> None:
+        """Open the connection to the key of a target, before any request."""
+
+    @abstractmethod
+    async def _transmit(self, request: _Request) -> None:
+        """Write one request, with `_submit()` directly before it."""
+
+    # A connection may replace the next four.
+
+    @property
     def reception(self) -> str:
-        """Summarise the received framing without payload contents."""
-        return self._decoder.reception
+        """Summarise what was received, without contents, for the log."""
+        return ""
+
+    def _missing_reply(self) -> str:
+        """Say why the outstanding request has no reply."""
+        return "deadline"
+
+    def _abandon_query(self) -> None:
+        """Remember that a late reply to the last PEQ query answers nothing."""
+
+    async def _until_complete(self) -> None:
+        """Wait while a message is arriving, or until the session has ended."""
 
     @property
     def awaiting_response(self) -> bool:
@@ -798,165 +663,80 @@ class PersistentSession(_Transaction):
         """Reject a request or result from an invalidated session."""
         if self.failure is not None:
             raise self.failure
-        if self.client is not None and not self.client.is_connected:
+        if not self.is_open:
             self.invalidate("disconnected")
             assert self.failure is not None
             raise self.failure
-
-    def _on_disconnect(self, _: BleakClient) -> None:
-        if self.connected:
-            self.invalidate("disconnected")
 
     def _response_timeout(self) -> CommunicationError:
         return CommunicationError(
             "response_timeout",
             "response",
-            self._decoder.incomplete(self._request_generation),
+            self._missing_reply(),
         )
 
-    def _on_notification(self, _: BleakGATTCharacteristic, data: bytearray) -> None:
-        if not self._accepting or (self.single_read and not self.awaiting_response):
-            return
+    @property
+    def _listening(self) -> bool:
+        """Whether received data counts at all."""
+        return self._accepting and not (self.single_read and not self.awaiting_response)
+
+    @contextmanager
+    def _validating(self) -> Iterator[None]:
+        """End the session if received data breaks the protocol."""
         try:
-            generation = self._decoder.assembly_generation
-            self._decoder.live = self.levels is not None and self.levels.wanted
-            received = self._decoder.feed_messages(
-                data,
-                session_id=self._session_id,
-                command=self._command,
-                arguments=self._arguments,
-                strict=self._control_events is not None,
-            )
-            # They are no event and no reply, so nothing below may see them.
-            live = [msg for msg in received if isinstance(msg, (InputLevel, KeepAlive))]
-            messages = [
-                msg for msg in received if not isinstance(msg, (InputLevel, KeepAlive))
-            ]
-            statuses = [
-                msg
-                for msg in messages
-                if not isinstance(msg, (StatusEvent, UnrecognisedEvent))
-            ]
-            response = self._response
-            if statuses and (len(statuses) != 1 or response is None or response.done()):
-                raise ProtocolError("unexpected_status", "Uncorrelated status response")
-            if (
-                statuses
-                and isinstance(statuses[0], DeviceStatus)
-                and statuses[0].raw["device_name"] != "DX5 II"
-            ):
-                raise IncompatibleDevice(
-                    "unexpected_model", "response", "model_mismatch"
-                )
-            if self._partial_timer is not None and (
-                not self._decoder.has_partial
-                or generation != self._decoder.assembly_generation
-            ):
-                self._partial_timer.cancel()
-                self._partial_timer = None
-                assert self._partial_done is not None
-                self._partial_done.set_result(None)
-                self._partial_done = None
-            if self._decoder.has_partial and self._partial_timer is None:
-                self._partial_done = self._loop.create_future()
-                self._partial_timer = self._loop.call_later(
-                    RESPONSE_TIMEOUT, lambda: self._fail(self._response_timeout())
-                )
-            if self._control_events is not None:
-                self._control_events.extend(
-                    message
-                    for message in messages
-                    if isinstance(message, (StatusEvent, UnrecognisedEvent))
-                )
-                if len(self._control_events) > 128:
-                    raise ProtocolError(
-                        "event_limit", "Excessive state events during control"
-                    )
-            # A routing switch anywhere in this batch fences coupled volume updates
-            # before dispatching independent events in their received order.
-            for message in messages:
-                if isinstance(message, StatusEvent) and message.field in ROUTING_FIELDS:
-                    self._on_event(message)
-            for message in messages:
-                if isinstance(message, StatusEvent):
-                    if message.field == "peq_index" and self.peq is not None:
-                        self.peq.notice_slot(message.value)
-                    if message.field not in ROUTING_FIELDS:
-                        self._on_event(message)
-                elif isinstance(message, UnrecognisedEvent):
-                    if message.command == CMD_PEQ_STATE and self.peq is not None:
-                        self.peq.notice(message.peq)
-                    if self._on_unrecognised is not None:
-                        self._on_unrecognised(message)
-                else:
-                    assert response is not None
-                    response.set_result(message)
+            yield
         except ProtocolError as error:
             self._fail(CommunicationError("invalid_response", "response", error.reason))
         except IncompatibleDevice as error:
             self._fail(error)
-        else:
-            self._handle_live(live)
 
-    def _handle_live(self, messages: list[LiveMessage]) -> None:
-        """Hand on the input levels, and answer the device to keep them coming."""
-        if self.levels is None:
+    def _dispatch(self, messages: list[_Message]) -> None:
+        """Hand on the messages that arrived together, of which one may be a reply."""
+        if not self._listening:
             return
-        for message in messages:
-            if isinstance(message, InputLevel):
-                self.levels.receive(message)
-            elif (
-                self.levels.answers
-                and self._accepting
-                and (self._answer is None or self._answer.done())
-            ):
-                self._answer = self._loop.create_task(self._send_answer(message))
-
-    async def _send_answer(self, message: KeepAlive) -> None:
-        """Ask for more input levels. This changes no setting, and may be skipped."""
-        client, write, levels = self.client, self._write, self.levels
-        assert client is not None and write is not None and levels is not None
-        try:
-            answer = build_keepalive_answer(message)
-            async with asyncio.timeout(WRITE_TIMEOUT), self._write_lock:
-                if (
-                    self._accepting
-                    and levels.answers
-                    and write.max_write_without_response_size >= len(answer)
-                ):
-                    await client.write_gatt_char(write, answer, response=False)
-        except Exception:
-            # A lost connection is noticed elsewhere, and losing an answer is harmless.
-            _LOGGER.debug("Transaction %d: answer skipped", self.number)
-
-    @property
-    def resolved(self) -> bool:
-        return super().resolved and (self._answer is None or self._answer.done())
-
-    async def _settle_pending(self, timeout: float) -> bool:
-        """Also wait for an answer that is still being written."""
-        started = self._loop.time()
-        if self._answer is not None and not self._answer.done():
-            self._answer.cancel()
-            await asyncio.wait((self._answer,), timeout=timeout)
-            if not self._answer.done():
-                return False
-        return await super()._settle_pending(
-            max(0, timeout - (self._loop.time() - started))
-        )
-
-    async def connect(self, hass: HomeAssistant, address: str) -> None:
-        """Validate the GATT route before any application request."""
-        _, self._write = await self.open(
-            hass, address, self._on_disconnect, self._on_notification, self.lost
-        )
-        self.check_live()
-        if self.purpose == "persistent":
-            # Once per connection, so that it cannot compete with the device.
-            assert self.client is not None
-            self._shorten_timer = self._loop.call_later(
-                SHORTEN_DELAY, local_adapter.shorten_interval, self.client
+        statuses = [
+            msg
+            for msg in messages
+            if not isinstance(msg, (StatusEvent, UnrecognisedEvent))
+        ]
+        response = self._response
+        if statuses and (len(statuses) != 1 or response is None or response.done()):
+            raise ProtocolError("unexpected_status", "Uncorrelated status response")
+        if (
+            statuses
+            and isinstance(statuses[0], DeviceStatus)
+            and statuses[0].raw["device_name"] != "DX5 II"
+        ):
+            raise IncompatibleDevice("unexpected_model", "response", "model_mismatch")
+        if self._control_events is not None:
+            self._control_events.extend(
+                message
+                for message in messages
+                if isinstance(message, (StatusEvent, UnrecognisedEvent))
             )
+            if len(self._control_events) > 128:
+                raise ProtocolError(
+                    "event_limit", "Excessive state events during control"
+                )
+        # A routing switch anywhere in this batch fences coupled volume updates
+        # before dispatching independent events in their received order.
+        for message in messages:
+            if isinstance(message, StatusEvent) and message.field in ROUTING_FIELDS:
+                self._on_event(message)
+        for message in messages:
+            if isinstance(message, StatusEvent):
+                if message.field == "peq_index" and self.peq is not None:
+                    self.peq.notice_slot(message.value)
+                if message.field not in ROUTING_FIELDS:
+                    self._on_event(message)
+            elif isinstance(message, UnrecognisedEvent):
+                if message.command == CMD_PEQ_STATE and self.peq is not None:
+                    self.peq.notice(message.peq)
+                if self._on_unrecognised is not None:
+                    self._on_unrecognised(message)
+            else:
+                assert response is not None
+                response.set_result(message)
 
     async def read_status(self) -> DeviceStatus:
         """Retrieve a complete status correlated to this request."""
@@ -987,6 +767,8 @@ class PersistentSession(_Transaction):
         A required query is sent even then, but is not waited for much longer.
         """
         assert self.peq is not None
+        # Before the tracker counts a query that is not sent.
+        self._require_support(CMD_PEQ_STATE)
         if self.peq.control_waiting.is_set() and not required:
             return False
         self.peq.query()
@@ -994,10 +776,10 @@ class PersistentSession(_Transaction):
         try:
             reply = await self._exchange(CMD_PEQ_STATE, {})
         except asyncio.CancelledError:
-            self.peq.abandoned.add(self._session_id)
+            self._abandon_query()
             raise
         except CommunicationError as error:
-            self.peq.abandoned.add(self._session_id)
+            self._abandon_query()
             if error.reason != "manual_reconnect":
                 self.peq.failed()
                 if self.peq.failures >= PEQ_ATTEMPTS:
@@ -1033,14 +815,11 @@ class PersistentSession(_Transaction):
         """Stop waiting for an unanswered PEQ query when a control needs the link."""
         await control_waiting.wait()
         await asyncio.sleep(PEQ_HANDOVER)
-        while self._partial_done is not None:
-            # The reply may be arriving. An incomplete one ends the session.
-            await asyncio.wait(
-                (self._partial_done, self.lost), return_when=asyncio.FIRST_COMPLETED
-            )
+        # The reply may be arriving. An incomplete one ends the session.
+        await self._until_complete()
         if self._command == CMD_PEQ_STATE and self.awaiting_response:
             assert self._response is not None
-            self._decoder.abandoned.add(self._session_id)
+            self._abandon_query()
             self._response.set_result(None)
 
     async def _read_recalled_peq(self, status: DeviceStatus, *, recalls: bool) -> None:
@@ -1126,7 +905,7 @@ class PersistentSession(_Transaction):
                     "state_mismatch", "Routing acknowledgement changed volume or step"
                 )
             self._check_control_events(expected, command=command)
-            if command == CMD_APTX:
+            if command in self.capabilities.ended_by:
                 # The device restarts its Bluetooth without closing this link, so
                 # only a new connection can confirm the change. It would not answer
                 # an unsubscription either, which the disconnection makes redundant.
@@ -1483,6 +1262,7 @@ class PersistentSession(_Transaction):
     @asynccontextmanager
     async def _controlling(self, command: int) -> AsyncIterator[None]:
         """Collect state events for one control, which ends the session if it fails."""
+        self._require_support(command)
         if self._control_events is not None:
             raise CommunicationError("active_control", "control", "busy")
         self._control_events = []
@@ -1601,6 +1381,27 @@ class PersistentSession(_Transaction):
                     f"event {event.value!r}, status {status.raw.get(event.field)!r}",
                 )
 
+    def _require_support(self, command: int) -> None:
+        """Refuse a command that this kind of connection cannot send."""
+        if not self.capabilities.supports(command):
+            raise ControlRejected(
+                ErrorText("control_unavailable"), "control", "not_ready"
+            )
+
+    def _submit(self, request: _Request) -> None:
+        """Make the last checks before a write, and expect the reply from now on.
+
+        Called by every connection directly before it writes. The order is a safety
+        property: the checks, then the record that it was sent, then the write.
+        """
+        if request.before_write is not None:
+            request.before_write()
+        self._command = request.command
+        self._arguments = request.arguments
+        self._response = request.response
+        if request.on_submit is not None:
+            request.on_submit()
+
     async def _exchange(
         self,
         command: int,
@@ -1610,87 +1411,18 @@ class PersistentSession(_Transaction):
     ) -> _Result:
         """Send a single correlated request using the bounded transport steps."""
         self.check_live()
-        assert self.client is not None and self._write is not None
+        self._require_support(command)
         if self._request_active:
             raise CommunicationError("active_request", "session", "active_request")
         self._request_active = True
-        client, write = self.client, self._write
         response: asyncio.Future[_Result] = self._loop.create_future()
-
-        async def transmit() -> bool:
-            """Write the request, or return False if it has to wait once more."""
-            while self._partial_done is not None:
-                await asyncio.wait(
-                    (self._partial_done, self.lost), return_when=asyncio.FIRST_COMPLETED
-                )
-                self.check_live()
-            self.check_live()
-            session_id = self._next_session_id
-            while command == CMD_PEQ_STATE and session_id in self._decoder.abandoned:
-                # A late reply to an earlier query must not answer this one.
-                session_id += 1
-            if session_id > 65535:
-                self.invalidate("session_ids_exhausted")
-                self.check_live()
-            request = build_request(command, session_id, arguments)
-            frames = split_frames(request)
-            # The MTU less 3 bytes, whichever kind of write. BlueZ and ESPHome would
-            # split a longer write with a response, which the device has never seen.
-            capacity = write.max_write_without_response_size
-            if len(frames) == 1 and capacity < len(request):
-                self.invalidate("insufficient_capacity")
-                self.check_live()
-            async with self._write_lock:
-                self.check_live()
-                if self._partial_done is not None:
-                    # A message began to arrive while the lock was taken. It may
-                    # change what the checks before the write rely on.
-                    return False
-                if len(frames) > 1 and (
-                    "write" not in write.properties
-                    or capacity < max(len(frame) for frame in frames)
-                ):
-                    raise ControlRejected(
-                        ErrorText("peq_profile_capacity"),
-                        "control",
-                        "insufficient_capacity",
-                    )
-                if before_write is not None:
-                    before_write()
-                self._session_id = session_id
-                self._next_session_id = session_id + 1
-                self._command = command
-                self._arguments = arguments
-                self._response = response
-                self._request_generation = self._decoder.assembly_generation
-                if on_submit is not None:
-                    on_submit()
-                if len(frames) == 1:
-                    await client.write_gatt_char(write, request, response=False)
-                    return True
-                try:
-                    for frame in frames:
-                        self.check_live()
-                        await client.write_gatt_char(write, frame, response=True)
-                except BaseException:
-                    # The device may wait for the rest. End the session before the
-                    # lock opens, so that nothing else can take its place, not even
-                    # the end of the subscription.
-                    self.unsubscribe = False
-                    self.invalidate("incomplete_write")
-                    raise
-            return True
-
-        async def transmit_when_quiet() -> None:
-            while not await transmit():
-                pass
-
+        request = _Request(command, arguments, before_write, on_submit, response)
         try:
             await self._step(
                 "write_status"
                 if command in (CMD_STATUS, CMD_PEQ_STATE)
                 else "write_control",
-                transmit_when_quiet(),
+                self._transmit(request),
                 WRITE_TIMEOUT,
                 self.lost,
             )
@@ -1716,22 +1448,516 @@ class PersistentSession(_Transaction):
             response.cancel()
 
 
+class PersistentSession(DeviceSession):
+    """A Bluetooth connection with one validated subscription."""
+
+    capabilities = Capabilities(ended_by=frozenset({CMD_APTX}))
+
+    def __init__(
+        self,
+        on_event: Callable[[StatusEvent], None],
+        on_lost: Callable[[], None],
+        *,
+        on_unrecognised: Callable[[UnrecognisedEvent], None] | None = None,
+    ) -> None:
+        super().__init__(on_event, on_lost, on_unrecognised=on_unrecognised)
+        self.client: BleakClient | None = None
+        self.notify: BleakGATTCharacteristic | None = None
+        self.connected = False
+        self._write: BleakGATTCharacteristic | None = None
+        self._decoder = PersistentDecoder()
+        self._partial_timer: asyncio.TimerHandle | None = None
+        self._partial_done: asyncio.Future[None] | None = None
+        self._next_session_id = 1
+        self._session_id = 1
+        self._request_generation = 0
+        # Answers to the device are written between the requests, never during one.
+        self._write_lock = asyncio.Lock()
+        self._answer: asyncio.Task[None] | None = None
+        self._shorten_timer: asyncio.TimerHandle | None = None
+
+    def track_peq(self, peq: PeqTracker) -> None:
+        """Also recognise late replies to the earlier queries of a tracker."""
+        super().track_peq(peq)
+        self._decoder.abandoned = peq.abandoned
+
+    def _fail(self, failure: CommunicationError) -> None:
+        if self._accepting:
+            self.connected = False
+            if self._partial_timer is not None:
+                self._partial_timer.cancel()
+                self._partial_timer = None
+            if self._partial_done is not None:
+                self._partial_done.cancel()
+                self._partial_done = None
+            if self._answer is not None:
+                self._answer.cancel()
+            if self._shorten_timer is not None:
+                self._shorten_timer.cancel()
+                self._shorten_timer = None
+        super()._fail(failure)
+
+    @property
+    def is_open(self) -> bool:
+        return self.client is None or bool(self.client.is_connected)
+
+    @property
+    def resolved(self) -> bool:
+        return (
+            super().resolved
+            and self.client is None
+            and (self._answer is None or self._answer.done())
+        )
+
+    @property
+    def reception(self) -> str:
+        """Summarise the received framing without payload contents."""
+        return self._decoder.reception
+
+    def _missing_reply(self) -> str:
+        return self._decoder.incomplete(self._request_generation)
+
+    def _abandon_query(self) -> None:
+        self._decoder.abandoned.add(self._session_id)
+
+    async def _until_complete(self) -> None:
+        while self._partial_done is not None:
+            await asyncio.wait(
+                (self._partial_done, self.lost), return_when=asyncio.FIRST_COMPLETED
+            )
+
+    def _on_disconnect(self, _: BleakClient) -> None:
+        if self.connected:
+            self.invalidate("disconnected")
+
+    def _on_notification(self, _: BleakGATTCharacteristic, data: bytearray) -> None:
+        if not self._listening:
+            return
+        with self._validating():
+            generation = self._decoder.assembly_generation
+            self._decoder.live = self.levels is not None and self.levels.wanted
+            received = self._decoder.feed_messages(
+                data,
+                session_id=self._session_id,
+                command=self._command,
+                arguments=self._arguments,
+                strict=self._control_events is not None,
+            )
+            self._track_partial(generation)
+            # They are no event and no reply, so the shared session may not see them.
+            live = [msg for msg in received if isinstance(msg, (InputLevel, KeepAlive))]
+            self._dispatch(
+                [
+                    msg
+                    for msg in received
+                    if not isinstance(msg, (InputLevel, KeepAlive))
+                ]
+            )
+            self._handle_live(live)
+
+    def _track_partial(self, generation: int) -> None:
+        """Give every message that arrives in parts a deadline of its own."""
+        if self._partial_timer is not None and (
+            not self._decoder.has_partial
+            or generation != self._decoder.assembly_generation
+        ):
+            self._partial_timer.cancel()
+            self._partial_timer = None
+            assert self._partial_done is not None
+            self._partial_done.set_result(None)
+            self._partial_done = None
+        if self._decoder.has_partial and self._partial_timer is None:
+            self._partial_done = self._loop.create_future()
+            self._partial_timer = self._loop.call_later(
+                RESPONSE_TIMEOUT, lambda: self._fail(self._response_timeout())
+            )
+
+    def _handle_live(self, messages: list[LiveMessage]) -> None:
+        """Hand on the input levels, and answer the device to keep them coming."""
+        if self.levels is None:
+            return
+        for message in messages:
+            if isinstance(message, InputLevel):
+                self.levels.receive(message)
+            elif (
+                self.levels.answers
+                and self._accepting
+                and (self._answer is None or self._answer.done())
+            ):
+                self._answer = self._loop.create_task(self._send_answer(message))
+
+    async def _send_answer(self, message: KeepAlive) -> None:
+        """Ask for more input levels. This changes no setting, and may be skipped."""
+        client, write, levels = self.client, self._write, self.levels
+        assert client is not None and write is not None and levels is not None
+        try:
+            answer = build_keepalive_answer(message)
+            async with asyncio.timeout(WRITE_TIMEOUT), self._write_lock:
+                if (
+                    self._accepting
+                    and levels.answers
+                    and write.max_write_without_response_size >= len(answer)
+                ):
+                    await client.write_gatt_char(write, answer, response=False)
+        except Exception:
+            # A lost connection is noticed elsewhere, and losing an answer is harmless.
+            _LOGGER.debug("Transaction %d: answer skipped", self.number)
+
+    async def _settle_pending(self, timeout: float) -> bool:
+        """Also wait for an answer that is still being written."""
+        started = self._loop.time()
+        if self._answer is not None and not self._answer.done():
+            self._answer.cancel()
+            await asyncio.wait((self._answer,), timeout=timeout)
+            if not self._answer.done():
+                return False
+        return await super()._settle_pending(
+            max(0, timeout - (self._loop.time() - started))
+        )
+
+    async def connect(self, hass: HomeAssistant, key: str) -> None:
+        """Validate the GATT route before any application request."""
+        _, self._write = await self.open(
+            hass, key, self._on_disconnect, self._on_notification, self.lost
+        )
+        self.check_live()
+        if self.purpose == "persistent":
+            # Once per connection, so that it cannot compete with the device.
+            assert self.client is not None
+            self._shorten_timer = self._loop.call_later(
+                SHORTEN_DELAY, local_adapter.shorten_interval, self.client
+            )
+
+    def _resolve(self, hass: HomeAssistant, address: str) -> BLEDevice:
+        device = bluetooth.async_ble_device_from_address(
+            hass, address, connectable=True
+        )
+        if device is None:
+            # Keep the entry ID canonical even if a scanner reports a different
+            # case for the same address in Home Assistant's discovery cache.
+            for info in bluetooth.async_discovered_service_info(hass, connectable=True):
+                if info.address.upper() == address and info.address != address:
+                    device = bluetooth.async_ble_device_from_address(
+                        hass, info.address, connectable=True
+                    )
+                    if device is not None:
+                        break
+        if device is None:
+            raise DeviceUnavailable(
+                "device_unavailable", "resolution", "no_connectable_device"
+            )
+        if device.address.upper() != address:
+            raise DeviceUnavailable(
+                "device_unavailable", "resolution", "identity_mismatch"
+            )
+        return device
+
+    async def open(
+        self,
+        hass: HomeAssistant,
+        address: str,
+        on_disconnect: Callable[[BleakClient], None],
+        on_notification: Callable[[BleakGATTCharacteristic, bytearray], None],
+        disconnected: asyncio.Future[None],
+    ) -> tuple[BleakClient, BleakGATTCharacteristic]:
+        """Establish, validate and subscribe through the shared Bluetooth path."""
+        transaction = self
+        stage = "resolution"
+
+        # Resolve the current Bleak class at runtime: Home Assistant wraps it to
+        # route connections through the selected local adapter or remote proxy.
+        base: Any = local_adapter.client_class(hass, bleak.BleakClient, SERVICE_UUID)
+
+        class TrackedClient(base):  # type: ignore[misc]
+            def __init__(self, *args: Any, **kwargs: Any) -> None:
+                super().__init__(*args, **kwargs)
+                transaction.client = self
+
+        async def connect() -> BleakClient:
+            self.client = await establish_connection(
+                TrackedClient,
+                device,
+                "TOPPING Control",
+                disconnected_callback=on_disconnect,
+                use_services_cache=False,
+                pair=False,
+            )
+            return self.client
+
+        try:
+            device = self._resolve(hass, address)
+            _LOGGER.debug("Transaction %d: connectable device resolved", self.number)
+            stage = "connect"
+            client = await self._step(stage, connect(), CONNECT_TIMEOUT)
+            self.connected = True
+            if not client.is_connected:
+                raise CommunicationError("device_disconnected", stage, "disconnected")
+            if client.address.upper() != address:
+                raise DeviceUnavailable(
+                    "wrong_device",
+                    stage,
+                    "identity_mismatch",
+                )
+            stage = "gatt"
+            service = client.services.get_service(SERVICE_UUID)
+            if service is None:
+                raise IncompatibleDevice("missing_service", stage, "missing_service")
+            _LOGGER.debug("Transaction %d: expected service present", self.number)
+            writes = [
+                char for char in service.characteristics if char.uuid == WRITE_UUID
+            ]
+            notifications = [
+                char for char in service.characteristics if char.uuid == NOTIFY_UUID
+            ]
+            _LOGGER.debug(
+                "Transaction %d: GATT write_matches=%d notify_matches=%d",
+                self.number,
+                len(writes),
+                len(notifications),
+            )
+            if len(writes) != 1 or len(notifications) != 1:
+                raise IncompatibleDevice(
+                    "ambiguous_characteristics",
+                    stage,
+                    "characteristic_count",
+                )
+            write, notify = writes[0], notifications[0]
+            write_supported = "write-without-response" in write.properties
+            notify_supported = "notify" in notify.properties
+            _LOGGER.debug(
+                "Transaction %d: GATT write_supported=%s notify_supported=%s",
+                self.number,
+                write_supported,
+                notify_supported,
+            )
+            if not write_supported or not notify_supported:
+                raise IncompatibleDevice(
+                    "characteristic_properties",
+                    stage,
+                    "characteristic_properties",
+                )
+            request = build_request(CMD_STATUS, 1, {})
+
+            stage = "capacity"
+            initial_capacity: int | None = None
+            capacity: int | None = None
+
+            async def wait_for_capacity() -> None:
+                nonlocal initial_capacity, capacity
+                while True:
+                    capacity = write.max_write_without_response_size
+                    if initial_capacity is None:
+                        initial_capacity = capacity
+                    if capacity >= len(request):
+                        return
+                    await asyncio.sleep(0.1)
+
+            try:
+                await self._step(
+                    stage, wait_for_capacity(), CAPACITY_TIMEOUT, disconnected
+                )
+            except CommunicationError as error:
+                if error.reason in ("deadline", "backend_timeout"):
+                    raise IncompatibleDevice(
+                        "write_capacity", stage, "insufficient_capacity"
+                    ) from None
+                raise
+            finally:
+                _LOGGER.debug(
+                    "Transaction %d: write capacity initial=%s final=%s required=%d",
+                    self.number,
+                    initial_capacity
+                    if type(initial_capacity) is int and 0 <= initial_capacity <= 65535
+                    else None,
+                    capacity
+                    if type(capacity) is int and 0 <= capacity <= 65535
+                    else None,
+                    len(request),
+                )
+
+            # Track even a partially successful subscription for cleanup.
+            self.notify = notify
+            stage = "subscribe"
+            await self._step(
+                stage,
+                client.start_notify(notify, on_notification),
+                SUBSCRIBE_TIMEOUT,
+                disconnected,
+            )
+
+            return client, write
+        except CommunicationError:
+            raise
+        except Exception:
+            raise CommunicationError(
+                "transaction_failed", stage, "backend_failure"
+            ) from None
+
+    async def _transmit(self, request: _Request) -> None:
+        while not await self._transmit_when_quiet(request):
+            pass
+
+    async def _transmit_when_quiet(self, request: _Request) -> bool:
+        """Write the request, or return False if it has to wait once more."""
+        client, write, command = self.client, self._write, request.command
+        assert client is not None and write is not None
+        while self._partial_done is not None:
+            await asyncio.wait(
+                (self._partial_done, self.lost), return_when=asyncio.FIRST_COMPLETED
+            )
+            self.check_live()
+        self.check_live()
+        session_id = self._next_session_id
+        while command == CMD_PEQ_STATE and session_id in self._decoder.abandoned:
+            # A late reply to an earlier query must not answer this one.
+            session_id += 1
+        if session_id > 65535:
+            self.invalidate("session_ids_exhausted")
+            self.check_live()
+        payload = build_request(command, session_id, request.arguments)
+        frames = split_frames(payload)
+        # The MTU less 3 bytes, whichever kind of write. BlueZ and ESPHome would
+        # split a longer write with a response, which the device has never seen.
+        capacity = write.max_write_without_response_size
+        if len(frames) == 1 and capacity < len(payload):
+            self.invalidate("insufficient_capacity")
+            self.check_live()
+        async with self._write_lock:
+            self.check_live()
+            if self._partial_done is not None:
+                # A message began to arrive while the lock was taken. It may
+                # change what the checks before the write rely on.
+                return False
+            if len(frames) > 1 and (
+                "write" not in write.properties
+                or capacity < max(len(frame) for frame in frames)
+            ):
+                raise ControlRejected(
+                    ErrorText("peq_profile_capacity"),
+                    "control",
+                    "insufficient_capacity",
+                )
+            self._submit(request)
+            self._session_id = session_id
+            self._next_session_id = session_id + 1
+            self._request_generation = self._decoder.assembly_generation
+            if len(frames) == 1:
+                await client.write_gatt_char(write, payload, response=False)
+                return True
+            try:
+                for frame in frames:
+                    self.check_live()
+                    await client.write_gatt_char(write, frame, response=True)
+            except BaseException:
+                # The device may wait for the rest. End the session before the
+                # lock opens, so that nothing else can take its place, not even
+                # the end of the subscription.
+                self.unsubscribe = False
+                self.invalidate("incomplete_write")
+                raise
+        return True
+
+    async def _cleanup(self) -> bool:
+        """Release resources and retain the client if disconnection is unresolved."""
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + UNSUBSCRIBE_TIMEOUT + DISCONNECT_TIMEOUT
+
+        def remaining() -> float:
+            return max(0, deadline - loop.time())
+
+        if not await self._settle_pending(min(DISCONNECT_TIMEOUT, remaining())):
+            return False
+        client = self.client
+        if client is None:
+            return True
+        subscribed = self.notify
+        notified = True
+        if subscribed is not None:
+            try:
+                if client.is_connected and self.unsubscribe:
+                    await self._step(
+                        "unsubscribe",
+                        client.stop_notify(subscribed),
+                        min(UNSUBSCRIBE_TIMEOUT, remaining()),
+                    )
+            except Exception:
+                notified = False
+                _LOGGER.debug(
+                    "Transaction %d: notification cleanup failed", self.number
+                )
+            else:
+                self.notify = None
+                _LOGGER.debug(
+                    "Transaction %d: notification cleanup resolved", self.number
+                )
+        if not await self._settle_pending(remaining()):
+            return False
+        # Read before the attempt, after which a proxy's client always reports this.
+        ended = not client.is_connected
+        try:
+            await self._step(
+                "disconnect", client.disconnect(), min(DISCONNECT_TIMEOUT, remaining())
+            )
+            if client.is_connected:
+                _LOGGER.debug(
+                    "Transaction %d: client still connected after disconnect",
+                    self.number,
+                )
+                return False
+        except Exception as error:
+            _LOGGER.debug("Transaction %d: disconnect failed", self.number)
+            if (
+                not ended
+                or client.is_connected
+                or not isinstance(error, CommunicationError)
+                or error.reason != "backend_failure"
+            ):
+                return False
+            # Home Assistant has lost the proxy, so no attempt can reach it. A timeout
+            # is different: the proxy is still known, and may hold the connection.
+            _LOGGER.debug(
+                "Transaction %d: the connection had already ended", self.number
+            )
+        self.client = None
+        self.notify = None
+        return notified
+
+
+_SESSIONS: dict[str, type[DeviceSession]] = {BLUETOOTH: PersistentSession}
+
+
+def capabilities_of(target: Target) -> Capabilities:
+    """Return what a connection to a target can do, without opening one."""
+    return _SESSIONS[target.kind].capabilities
+
+
+def create_session(
+    target: Target,
+    on_event: Callable[[StatusEvent], None],
+    on_lost: Callable[[], None],
+    *,
+    on_unrecognised: Callable[[UnrecognisedEvent], None] | None = None,
+) -> DeviceSession:
+    """Return an unopened session of the kind that a target needs."""
+    return _SESSIONS[target.kind](on_event, on_lost, on_unrecognised=on_unrecognised)
+
+
 @asynccontextmanager
-async def async_persistent_session(
+async def async_persistent_session[S: DeviceSession](
     hass: HomeAssistant,
-    address: str,
-    session: PersistentSession,
+    target: Target | str,
+    session: S,
     *,
     strict_cleanup: bool = False,
-) -> AsyncIterator[PersistentSession]:
-    """Hold the only connection to an address and release it afterwards."""
-    address = address.upper()
-    await _claim(hass, address, session)
+) -> AsyncIterator[S]:
+    """Hold the only connection to a target and release it afterwards."""
+    target = _target(target)
+    await _claim(hass, target, session)
     _LOGGER.debug("Transaction %d [%s]: started", session.number, session.purpose)
     primary: CommunicationError | None = None
     completed = False
     try:
-        await session.connect(hass, address)
+        await session.connect(hass, target.key)
         yield session
         completed = True
     except CommunicationError as error:
@@ -1761,15 +1987,15 @@ async def async_persistent_session(
         finally:
             session.active = False
             if session.resolved:
-                _forget(hass.data[_TRANSACTIONS], address)
+                _forget(hass.data[_TRANSACTIONS], target)
             elif session.purpose == "validation":
                 # There is no entry yet whose next attempt or unload would retry it.
-                _schedule_cleanup_retry(hass, address, session)
+                _schedule_cleanup_retry(hass, target, session)
 
 
 async def async_get_status(
     hass: HomeAssistant,
-    address: str,
+    target: Target | str,
     *,
     purpose: Purpose = "status",
     peq: PeqTracker | None = None,
@@ -1778,12 +2004,13 @@ async def async_get_status(
 
     With a tracker the PEQ is read too. A failure of that leaves the status valid.
     """
-    session = PersistentSession(lambda _: None, lambda: None)
+    target = _target(target)
+    session = create_session(target, lambda _: None, lambda: None)
     session.purpose = purpose
     session.single_read = True
     if peq is not None:
         session.track_peq(peq)
-    async with async_persistent_session(hass, address, session, strict_cleanup=True):
+    async with async_persistent_session(hass, target, session, strict_cleanup=True):
         status = await session.read_status()
         if peq is not None and queries_peq(peq, status):
             with contextlib.suppress(CommunicationError):
@@ -1793,7 +2020,7 @@ async def async_get_status(
 
 async def async_set_control(
     hass: HomeAssistant,
-    address: str,
+    target: Target | str,
     command: int,
     value: int,
     authorised: Callable[[], bool],
@@ -1808,11 +2035,12 @@ async def async_set_control(
     edit: EditPlan | None = None,
 ) -> DeviceStatus:
     """Complete an entire control operation on a single temporary connection."""
-    session = PersistentSession(lambda _: None, lambda: None)
+    target = _target(target)
+    session = create_session(target, lambda _: None, lambda: None)
     session.purpose = "control"
     if peq is not None:
         session.track_peq(peq)
-    async with async_persistent_session(hass, address, session, strict_cleanup=True):
+    async with async_persistent_session(hass, target, session, strict_cleanup=True):
         if edit is not None:
             return await session.edit_peq(edit, authorised, submitted)
         if command in SAVE_COMMANDS:

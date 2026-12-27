@@ -87,6 +87,7 @@ Tests use the official plugin's temporary Home Assistant configuration directory
 | --- | --- |
 | `tests/integration/test_config_flow.py` | Discovery confirmation, manual selection, validation, options |
 | `tests/integration/test_transport.py` | GATT transactions, fragments, failures, 100 transactions with recovery |
+| `tests/integration/test_connection.py` | The checks, uncertain results and refusals of the shared session with a minimal connection that is not Bluetooth, and what entities do when a connection cannot do something |
 | `tests/integration/test_local_adapter.py` | Connections through a local adapter: requests of the device, connection interval, choice of the path, fallback, cancellation |
 | `tests/integration/test_lifecycle.py` | Entities, registries, polling intervals, pause, reload, backoff, cleanup |
 | `tests/integration/test_persistent.py` | Persistent subscriptions, events, reconciliation, standby and wake, recovery |
