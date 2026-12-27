@@ -79,7 +79,12 @@
         "pressing": "In attesa che il dispositivo esegua la funzione del pulsante.",
         "recalling": "Il dispositivo sta richiamando la scena. Ci vogliono cinque secondi o più. Fino ad allora funziona solo il silenziamento.",
         "dacMode": "Questi pulsanti non possono essere usati finché la modalità dell’uscita di linea è DAC.",
-        "unknownFunction": "Un pulsante non può essere usato finché la sua funzione è sconosciuta."
+        "unknownFunction": "Un pulsante non può essere usato finché la sua funzione è sconosciuta.",
+        "media": "Controllo multimediale",
+        "previousTrack": "Traccia precedente",
+        "playPause": "Riproduci/pausa",
+        "nextTrack": "Traccia successiva",
+        "mediaBlocked": "I pulsanti multimediali funzionano solo con l’ingresso USB e una connessione permanente."
     },
     "choices": "Scelte sul dispositivo",
     "offeredHint": "Solo le scelte contrassegnate sono offerte sulle altre schede, dalla manopola e dal telecomando.",

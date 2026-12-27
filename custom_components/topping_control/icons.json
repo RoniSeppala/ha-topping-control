@@ -177,6 +177,15 @@
             },
             "button_b": {
                 "default": "mdi:alpha-b-box-outline"
+            },
+            "media_play_pause": {
+                "default": "mdi:play-pause"
+            },
+            "media_next_track": {
+                "default": "mdi:skip-next"
+            },
+            "media_previous_track": {
+                "default": "mdi:skip-previous"
             }
         },
         "binary_sensor": {

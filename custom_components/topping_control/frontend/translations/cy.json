@@ -79,7 +79,12 @@
         "pressing": "Yn aros i’r ddyfais gyflawni swyddogaeth y botwm.",
         "recalling": "Mae’r ddyfais yn adalw’r olygfa. Mae hyn yn cymryd pum eiliad neu fwy. Tan hynny, dim ond tewi sy’n gweithio.",
         "dacMode": "Ni ellir defnyddio’r botymau hyn tra mai DAC yw modd yr allbwn llinell.",
-        "unknownFunction": "Ni ellir defnyddio botwm tra bod ei swyddogaeth yn anhysbys."
+        "unknownFunction": "Ni ellir defnyddio botwm tra bod ei swyddogaeth yn anhysbys.",
+        "media": "Rheoli cyfryngau",
+        "previousTrack": "Trac blaenorol",
+        "playPause": "Chwarae/oedi",
+        "nextTrack": "Trac nesaf",
+        "mediaBlocked": "Dim ond gyda’r mewnbwn USB a chysylltiad parhaus y mae’r botymau cyfryngau’n gweithio."
     },
     "choices": "Dewisiadau ar y ddyfais",
     "offeredHint": "Dim ond y dewisiadau sydd wedi’u marcio a gynigir ar y cardiau eraill, a chan y bwlyn a’r teclyn rheoli o bell.",

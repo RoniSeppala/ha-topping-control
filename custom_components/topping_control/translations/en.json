@@ -52,7 +52,8 @@
                     "max_volume_lo_bal": "LO BAL maximum (dB)",
                     "max_volume_hpa_se_high": "HPA SE maximum, high gain (dB)",
                     "max_volume_hpa_bal_high": "HPA BAL maximum, high gain (dB)",
-                    "max_peq_boost": "Maximum PEQ boost (dB)"
+                    "max_peq_boost": "Maximum PEQ boost (dB)",
+                    "media_button": "Media control"
                 },
                 "data_description": {
                     "monitoring_enabled": "If this is off, the Bluetooth connection is free, for example for the TOPPING app, and all entities are unavailable.",
@@ -66,7 +67,8 @@
                     "max_volume_lo_bal": "The highest volume that Home Assistant may set on this output. If this field is empty, it can only turn the volume down.",
                     "max_volume_hpa_se_high": "The highest volume that Home Assistant may set on this output while the headphone gain is high. If this field is empty, it can only turn the volume down.",
                     "max_volume_hpa_bal_high": "The highest volume that Home Assistant may set on this output while the headphone gain is high. If this field is empty, it can only turn the volume down.",
-                    "max_peq_boost": "The highest boost that a change of a PEQ filter or of the PEQ preamp from Home Assistant may cause. A change that would raise the boost above this value is refused. At 0 dB, no change may cause a boost. This does not limit which PEQ slot can be selected, and it does not affect the TOPPING app."
+                    "max_peq_boost": "The highest boost that a change of a PEQ filter or of the PEQ preamp from Home Assistant may cause. A change that would raise the boost above this value is refused. At 0 dB, no change may cause a boost. This does not limit which PEQ slot can be selected, and it does not affect the TOPPING app.",
+                    "media_button": "Adds the buttons “Play/Pause”, “Next track” and “Previous track”. They control the player on the computer or streamer that is connected to the USB port of the device. They work only while the input is USB, and need device control and a persistent connection. For each press, Home Assistant briefly gives the chosen remote button the media function, presses it and then restores its original function. During this time, usually 1 to 2 seconds, that button on the real remote control also controls the player. If the connection is lost in between, the function is restored at the next connection."
                 }
             }
         },
@@ -91,6 +93,13 @@
                 "muted": "Only while muted",
                 "limits": "Any time, within the volume limits",
                 "any": "Any time, without protection"
+            }
+        },
+        "media_button": {
+            "options": {
+                "off": "Off",
+                "button_a": "With remote button A",
+                "button_b": "With remote button B"
             }
         },
         "peq_channel": {
@@ -416,7 +425,8 @@
                     "gain": "Gain",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Play/Pause",
-                    "previous_track": "Previous Track"
+                    "previous_track": "Previous Track",
+                    "next_track": "Next Track"
                 }
             },
             "multifunction_double_key_control": {
@@ -434,7 +444,8 @@
                     "gain": "Gain",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Play/Pause",
-                    "previous_track": "Previous Track"
+                    "previous_track": "Previous Track",
+                    "next_track": "Next Track"
                 }
             },
             "remote_a_key_function_control": {
@@ -452,7 +463,8 @@
                     "gain": "Gain",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Play/Pause",
-                    "previous_track": "Previous Track"
+                    "previous_track": "Previous Track",
+                    "next_track": "Next Track"
                 }
             },
             "remote_b_key_function_control": {
@@ -470,7 +482,8 @@
                     "gain": "Gain",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Play/Pause",
-                    "previous_track": "Previous Track"
+                    "previous_track": "Previous Track",
+                    "next_track": "Next Track"
                 }
             },
             "volume_memory_mode_control": {
@@ -511,7 +524,10 @@
             "scene_c1": {"name": "Recall scene C1"},
             "scene_c2": {"name": "Recall scene C2"},
             "button_a": {"name": "Press remote button A"},
-            "button_b": {"name": "Press remote button B"}
+            "button_b": {"name": "Press remote button B"},
+            "media_play_pause": {"name": "Play/Pause"},
+            "media_next_track": {"name": "Next track"},
+            "media_previous_track": {"name": "Previous track"}
         },
         "binary_sensor": {
             "power": {"name": "Power"},
@@ -713,7 +729,8 @@
                     "gain": "Gain",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Play/Pause",
-                    "previous_track": "Previous Track"
+                    "previous_track": "Previous Track",
+                    "next_track": "Next Track"
                 }
             },
             "multifunction_key_raw": {
@@ -731,7 +748,8 @@
                     "gain": "Gain",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Play/Pause",
-                    "previous_track": "Previous Track"
+                    "previous_track": "Previous Track",
+                    "next_track": "Next Track"
                 }
             },
             "output_options_raw": {"name": "Output options (raw)"},
@@ -775,7 +793,8 @@
                     "gain": "Gain",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Play/Pause",
-                    "previous_track": "Previous Track"
+                    "previous_track": "Previous Track",
+                    "next_track": "Next Track"
                 }
             },
             "remote_b_key_function_raw": {
@@ -793,7 +812,8 @@
                     "gain": "Gain",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Play/Pause",
-                    "previous_track": "Previous Track"
+                    "previous_track": "Previous Track",
+                    "next_track": "Next Track"
                 }
             },
             "remote_enable_raw": {
@@ -910,6 +930,7 @@
         "limit_exceeded": {"message": "Requested volume exceeds the configured maximum"},
         "loud_change": {"message": "This change can recall a louder level: mute the device first, or change when loud changes are allowed in the integration options"},
         "maybe_added": {"message": "The PEQ profile may have been added, so check the profiles before you try again: {error}"},
+        "maybe_pressed": {"message": "The player may or may not have received the media key, and it is not sent again: {error}"},
         "maybe_renamed": {"message": "The PEQ profile may already have the new name, so check it before you try again: {error}"},
         "maybe_saved": {"message": "The scene may or may not have been overwritten. Save it again if you want to be sure: {error}"},
         "maybe_still_muted": {"message": "The device may still be muted: {error}"},

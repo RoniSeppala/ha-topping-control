@@ -79,7 +79,12 @@
         "pressing": "正在等待裝置執行按鈕的功能。",
         "recalling": "裝置正在載入場景。這需要五秒或更久。在此之前，只有靜音可以使用。",
         "dacMode": "線路輸出模式為 DAC 時，無法使用這些按鈕。",
-        "unknownFunction": "按鈕功能未知時，無法使用該按鈕。"
+        "unknownFunction": "按鈕功能未知時，無法使用該按鈕。",
+        "media": "媒體控制",
+        "previousTrack": "上一首",
+        "playPause": "播放/暫停",
+        "nextTrack": "下一首",
+        "mediaBlocked": "媒體按鈕僅在使用 USB 輸入和持續連線時運作。"
     },
     "choices": "裝置上的可選項目",
     "offeredHint": "其他面板、旋鈕和遙控器僅提供已標記的可選項目。",

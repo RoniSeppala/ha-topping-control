@@ -27,6 +27,12 @@ LOUD_LIMITS = "limits"
 LOUD_ANY = "any"
 DEFAULT_LOUD_CHANGES = LOUD_MUTED
 
+# Which button of the remote control sends the media keys, if any.
+CONF_MEDIA_BUTTON = "media_button"
+MEDIA_OFF = "off"
+MEDIA_BUTTON_A = "button_a"
+MEDIA_BUTTON_B = "button_b"
+
 # The most that a PEQ edit from Home Assistant may add, in decibels.
 CONF_MAX_PEQ_BOOST = "max_peq_boost"
 PEQ_BOOST_LIMITS = (0, 24)

@@ -52,7 +52,8 @@
                     "max_volume_lo_bal": "Maksimalus LO BAL garsumas (dB)",
                     "max_volume_hpa_se_high": "Maksimalus HPA SE garsumas, didelis stiprinimas (dB)",
                     "max_volume_hpa_bal_high": "Maksimalus HPA BAL garsumas, didelis stiprinimas (dB)",
-                    "max_peq_boost": "Didžiausias PEQ pakėlimas (dB)"
+                    "max_peq_boost": "Didžiausias PEQ pakėlimas (dB)",
+                    "media_button": "Medijos valdymas"
                 },
                 "data_description": {
                     "monitoring_enabled": "Jei ši parinktis išjungta, Bluetooth ryšys yra laisvas, pavyzdžiui, TOPPING programėlei, o visi subjektai yra nepasiekiami.",
@@ -66,7 +67,8 @@
                     "max_volume_lo_bal": "Didžiausias garsumas, kurį Home Assistant gali nustatyti šiai išvesčiai. Jei šis laukas tuščias, Home Assistant gali tik sumažinti garsumą.",
                     "max_volume_hpa_se_high": "Didžiausias garsumas, kurį Home Assistant gali nustatyti šiai išvesčiai, kai ausinių stiprinimas yra didelis. Jei šis laukas tuščias, Home Assistant gali tik sumažinti garsumą.",
                     "max_volume_hpa_bal_high": "Didžiausias garsumas, kurį Home Assistant gali nustatyti šiai išvesčiai, kai ausinių stiprinimas yra didelis. Jei šis laukas tuščias, Home Assistant gali tik sumažinti garsumą.",
-                    "max_peq_boost": "Didžiausias pakėlimas, kurį gali sukelti PEQ filtro arba PEQ pirminio stiprinimo keitimas iš Home Assistant. Pakeitimas, kuris padidintų pakėlimą virš šios reikšmės, atmetamas. Kai nustatyta 0 dB, joks pakeitimas negali sukelti pakėlimo. Tai neriboja, kurią PEQ vietą galima pasirinkti, ir neturi įtakos TOPPING programėlei."
+                    "max_peq_boost": "Didžiausias pakėlimas, kurį gali sukelti PEQ filtro arba PEQ pirminio stiprinimo keitimas iš Home Assistant. Pakeitimas, kuris padidintų pakėlimą virš šios reikšmės, atmetamas. Kai nustatyta 0 dB, joks pakeitimas negali sukelti pakėlimo. Tai neriboja, kurią PEQ vietą galima pasirinkti, ir neturi įtakos TOPPING programėlei.",
+                    "media_button": "Prideda mygtukus „Paleisti/pristabdyti“, „Kitas takelis“ ir „Ankstesnis takelis“. Jais valdomas grotuvas kompiuteryje ar tinklo grotuve, prijungtame prie prietaiso USB prievado. Jie veikia tik tada, kai įvestis yra USB, ir jiems reikia prietaiso valdymo bei nuolatinio ryšio. Kiekvieno paspaudimo metu Home Assistant trumpam priskiria pasirinktam pulto mygtukui medijos funkciją, jį paspaudžia ir tada atkuria pradinę mygtuko funkciją. Tuo metu, paprastai 1–2 sekundes, tas mygtukas tikrame nuotolinio valdymo pulte taip pat valdo grotuvą. Jei tuo tarpu ryšys nutrūksta, funkcija atkuriama kito prisijungimo metu."
                 }
             }
         },
@@ -91,6 +93,13 @@
                 "muted": "Tik kol prietaisas nutildytas",
                 "limits": "Bet kada, laikantis garsumo ribų",
                 "any": "Bet kada, be apsaugos"
+            }
+        },
+        "media_button": {
+            "options": {
+                "off": "Išjungta",
+                "button_a": "Naudojant pulto mygtuką A",
+                "button_b": "Naudojant pulto mygtuką B"
             }
         },
         "peq_channel": {
@@ -416,7 +425,8 @@
                     "gain": "Stiprinimas",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Paleisti/pristabdyti",
-                    "previous_track": "Ankstesnis takelis"
+                    "previous_track": "Ankstesnis takelis",
+                    "next_track": "Kitas takelis"
                 }
             },
             "multifunction_double_key_control": {
@@ -434,7 +444,8 @@
                     "gain": "Stiprinimas",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Paleisti/pristabdyti",
-                    "previous_track": "Ankstesnis takelis"
+                    "previous_track": "Ankstesnis takelis",
+                    "next_track": "Kitas takelis"
                 }
             },
             "remote_a_key_function_control": {
@@ -452,7 +463,8 @@
                     "gain": "Stiprinimas",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Paleisti/pristabdyti",
-                    "previous_track": "Ankstesnis takelis"
+                    "previous_track": "Ankstesnis takelis",
+                    "next_track": "Kitas takelis"
                 }
             },
             "remote_b_key_function_control": {
@@ -470,7 +482,8 @@
                     "gain": "Stiprinimas",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Paleisti/pristabdyti",
-                    "previous_track": "Ankstesnis takelis"
+                    "previous_track": "Ankstesnis takelis",
+                    "next_track": "Kitas takelis"
                 }
             },
             "volume_memory_mode_control": {
@@ -511,7 +524,10 @@
             "scene_c1": {"name": "Atkurti sceną C1"},
             "scene_c2": {"name": "Atkurti sceną C2"},
             "button_a": {"name": "Paspausti pulto mygtuką A"},
-            "button_b": {"name": "Paspausti pulto mygtuką B"}
+            "button_b": {"name": "Paspausti pulto mygtuką B"},
+            "media_play_pause": {"name": "Paleisti/pristabdyti"},
+            "media_next_track": {"name": "Kitas takelis"},
+            "media_previous_track": {"name": "Ankstesnis takelis"}
         },
         "binary_sensor": {
             "power": {"name": "Maitinimas"},
@@ -713,7 +729,8 @@
                     "gain": "Stiprinimas",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Paleisti/pristabdyti",
-                    "previous_track": "Ankstesnis takelis"
+                    "previous_track": "Ankstesnis takelis",
+                    "next_track": "Kitas takelis"
                 }
             },
             "multifunction_key_raw": {
@@ -731,7 +748,8 @@
                     "gain": "Stiprinimas",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Paleisti/pristabdyti",
-                    "previous_track": "Ankstesnis takelis"
+                    "previous_track": "Ankstesnis takelis",
+                    "next_track": "Kitas takelis"
                 }
             },
             "output_options_raw": {"name": "Išvesties parinktys (neapdorotos)"},
@@ -775,7 +793,8 @@
                     "gain": "Stiprinimas",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Paleisti/pristabdyti",
-                    "previous_track": "Ankstesnis takelis"
+                    "previous_track": "Ankstesnis takelis",
+                    "next_track": "Kitas takelis"
                 }
             },
             "remote_b_key_function_raw": {
@@ -793,7 +812,8 @@
                     "gain": "Stiprinimas",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Paleisti/pristabdyti",
-                    "previous_track": "Ankstesnis takelis"
+                    "previous_track": "Ankstesnis takelis",
+                    "next_track": "Kitas takelis"
                 }
             },
             "remote_enable_raw": {
@@ -910,6 +930,7 @@
         "limit_exceeded": {"message": "Prašomas garsumas viršija nustatytą maksimalų garsumą"},
         "loud_change": {"message": "Šis pakeitimas gali atkurti didesnį garso lygį: pirmiausia nutildykite prietaisą arba integracijos parinktyse pakeiskite, kada tokie pakeitimai leidžiami"},
         "maybe_added": {"message": "PEQ profilis galėjo būti pridėtas, todėl prieš bandydami dar kartą patikrinkite profilius: {error}"},
+        "maybe_pressed": {"message": "Grotuvas medijos klavišo komandą galėjo gauti, o galėjo ir negauti, ir ji iš naujo nesiunčiama: {error}"},
         "maybe_renamed": {"message": "PEQ profilis jau gali turėti naują pavadinimą, todėl prieš bandydami dar kartą jį patikrinkite: {error}"},
         "maybe_saved": {"message": "Scena galėjo būti perrašyta, o galėjo ir likti neperrašyta. Jei norite būti tikri, išsaugokite ją dar kartą: {error}"},
         "maybe_still_muted": {"message": "Prietaisas gali vis dar būti nutildytas: {error}"},

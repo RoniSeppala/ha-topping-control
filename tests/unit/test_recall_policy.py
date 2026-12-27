@@ -343,7 +343,7 @@ def button(function: object, **changes: object) -> DeviceStatus:
 def test_a_custom_button_follows_the_rules_of_its_function() -> None:
     quiet = options("muted", max_volume_hpa_bal=151, max_volume_hpa_bal_high=160)
     # Brightness and the other functions without an effect on the sound.
-    for function in (2, 3, 4, 7, 8, 13, 14):
+    for function in (2, 3, 4, 7, 8, 13, 14, 15):
         validate_recall(button(function), 384, 0, {})
         assert not mutes_first(button(function), 384, options("limits"))
     # Mute: muting always, unmuting only within the limit.
@@ -361,7 +361,7 @@ def test_a_custom_button_follows_the_rules_of_its_function() -> None:
         validate_recall(button(function), 384, 0, quiet)
         with pytest.raises(ProtocolError, match="maximum"):
             validate_recall(button(function, volume=150), 384, 0, quiet)
-    for unknown in (10, 12, 15, None, True, "3"):
+    for unknown in (10, 12, 16, None, True, "3"):
         with pytest.raises(ProtocolError, match="function of this button is unknown"):
             validate_recall(button(unknown), 384, 0, options("any"))
 

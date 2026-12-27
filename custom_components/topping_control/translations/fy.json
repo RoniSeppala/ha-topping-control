@@ -52,7 +52,8 @@
                     "max_volume_lo_bal": "Maksimum LO BAL (dB)",
                     "max_volume_hpa_se_high": "Maksimum HPA SE, hege fersterking (dB)",
                     "max_volume_hpa_bal_high": "Maksimum HPA BAL, hege fersterking (dB)",
-                    "max_peq_boost": "Maksimale PEQ-boost (dB)"
+                    "max_peq_boost": "Maksimale PEQ-boost (dB)",
+                    "media_button": "Mediabetsjinning"
                 },
                 "data_description": {
                     "monitoring_enabled": "As dizze opsje út stiet, is de Bluetooth-ferbining frij, bygelyks foar de TOPPING-app, en binne alle entiteiten net beskikber.",
@@ -66,7 +67,8 @@
                     "max_volume_lo_bal": "It heechste folume dat Home Assistant op dizze útgong ynstelle mei. As dit fjild net ynfolle is, kin Home Assistant it folume allinnich ferleegje.",
                     "max_volume_hpa_se_high": "It heechste folume dat Home Assistant op dizze útgong ynstelle mei wylst de koptelefoanfersterking heech is. As dit fjild net ynfolle is, kin Home Assistant it folume allinnich ferleegje.",
                     "max_volume_hpa_bal_high": "It heechste folume dat Home Assistant op dizze útgong ynstelle mei wylst de koptelefoanfersterking heech is. As dit fjild net ynfolle is, kin Home Assistant it folume allinnich ferleegje.",
-                    "max_peq_boost": "De heechste boost dy’t in feroaring fan in PEQ-filter of fan de PEQ-foarfersterking út Home Assistant wei feroarsaakje mei. In feroaring dy’t de boost boppe dizze wearde ferheegje soe, wurdt wegere. By 0 dB mei gjin inkelde feroaring in boost feroarsaakje. Dit beheint net hokker PEQ-slot keazen wurde kin, en it hat gjin ynfloed op de TOPPING-app."
+                    "max_peq_boost": "De heechste boost dy’t in feroaring fan in PEQ-filter of fan de PEQ-foarfersterking út Home Assistant wei feroarsaakje mei. In feroaring dy’t de boost boppe dizze wearde ferheegje soe, wurdt wegere. By 0 dB mei gjin inkelde feroaring in boost feroarsaakje. Dit beheint net hokker PEQ-slot keazen wurde kin, en it hat gjin ynfloed op de TOPPING-app.",
+                    "media_button": "Foeget de knoppen “Ôfspylje/pauzearje”, “Folgjende nûmer” en “Foarige nûmer” ta. Se betsjinje de spiler op de kompjûter of streamer dy’t oansletten is op de USB-poarte fan it apparaat. Se wurkje allinnich wylst de yngong USB is, en hawwe apparaatbetsjinning en in fêste ferbining nedich. By eltse druk jout Home Assistant de keazen knop fan de ôfstânsbetsjinning efkes de mediafunksje, drukt derop en set dêrnei de oarspronklike funksje werom. Yn dy tiid, meastal 1 oant 2 sekonden, betsjinnet dy knop op de echte ôfstânsbetsjinning ek de spiler. As de ferbining tuskentroch ferbrutsen wurdt, wurdt de funksje by de folgjende ferbining weromset."
                 }
             }
         },
@@ -91,6 +93,13 @@
                 "muted": "Allinnich as it lûd dôve is",
                 "limits": "Altyd, binnen de folumelimiten",
                 "any": "Altyd, sûnder beskerming"
+            }
+        },
+        "media_button": {
+            "options": {
+                "off": "Út",
+                "button_a": "Mei knop A fan ôfstânsbetsjinning",
+                "button_b": "Mei knop B fan ôfstânsbetsjinning"
             }
         },
         "peq_channel": {
@@ -416,7 +425,8 @@
                     "gain": "Fersterking",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Ôfspylje/pauzearje",
-                    "previous_track": "Foarige nûmer"
+                    "previous_track": "Foarige nûmer",
+                    "next_track": "Folgjende nûmer"
                 }
             },
             "multifunction_double_key_control": {
@@ -434,7 +444,8 @@
                     "gain": "Fersterking",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Ôfspylje/pauzearje",
-                    "previous_track": "Foarige nûmer"
+                    "previous_track": "Foarige nûmer",
+                    "next_track": "Folgjende nûmer"
                 }
             },
             "remote_a_key_function_control": {
@@ -452,7 +463,8 @@
                     "gain": "Fersterking",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Ôfspylje/pauzearje",
-                    "previous_track": "Foarige nûmer"
+                    "previous_track": "Foarige nûmer",
+                    "next_track": "Folgjende nûmer"
                 }
             },
             "remote_b_key_function_control": {
@@ -470,7 +482,8 @@
                     "gain": "Fersterking",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Ôfspylje/pauzearje",
-                    "previous_track": "Foarige nûmer"
+                    "previous_track": "Foarige nûmer",
+                    "next_track": "Folgjende nûmer"
                 }
             },
             "volume_memory_mode_control": {
@@ -511,7 +524,10 @@
             "scene_c1": {"name": "Sêne C1 oproppe"},
             "scene_c2": {"name": "Sêne C2 oproppe"},
             "button_a": {"name": "Knop A fan ôfstânsbetsjinning yndrukke"},
-            "button_b": {"name": "Knop B fan ôfstânsbetsjinning yndrukke"}
+            "button_b": {"name": "Knop B fan ôfstânsbetsjinning yndrukke"},
+            "media_play_pause": {"name": "Ôfspylje/pauzearje"},
+            "media_next_track": {"name": "Folgjende nûmer"},
+            "media_previous_track": {"name": "Foarige nûmer"}
         },
         "binary_sensor": {
             "power": {"name": "Oan/út"},
@@ -713,7 +729,8 @@
                     "gain": "Fersterking",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Ôfspylje/pauzearje",
-                    "previous_track": "Foarige nûmer"
+                    "previous_track": "Foarige nûmer",
+                    "next_track": "Folgjende nûmer"
                 }
             },
             "multifunction_key_raw": {
@@ -731,7 +748,8 @@
                     "gain": "Fersterking",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Ôfspylje/pauzearje",
-                    "previous_track": "Foarige nûmer"
+                    "previous_track": "Foarige nûmer",
+                    "next_track": "Folgjende nûmer"
                 }
             },
             "output_options_raw": {"name": "Útgongsopsjes (ûnbewurke)"},
@@ -775,7 +793,8 @@
                     "gain": "Fersterking",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Ôfspylje/pauzearje",
-                    "previous_track": "Foarige nûmer"
+                    "previous_track": "Foarige nûmer",
+                    "next_track": "Folgjende nûmer"
                 }
             },
             "remote_b_key_function_raw": {
@@ -793,7 +812,8 @@
                     "gain": "Fersterking",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Ôfspylje/pauzearje",
-                    "previous_track": "Foarige nûmer"
+                    "previous_track": "Foarige nûmer",
+                    "next_track": "Folgjende nûmer"
                 }
             },
             "remote_enable_raw": {
@@ -910,6 +930,7 @@
         "limit_exceeded": {"message": "It frege folume is heger as it ynstelde maksimum"},
         "loud_change": {"message": "Dizze feroaring kin in lûder nivo oproppe: dôvje earst it apparaat, of feroarje yn de opsjes fan de yntegraasje wannear’t sokke feroarings tastien binne"},
         "maybe_added": {"message": "It PEQ-profyl is mooglik tafoege, kontrolearje dus de profilen foardat jo it opnij besykje: {error}"},
+        "maybe_pressed": {"message": "De spiler hat de mediatoets mooglik ûntfongen, mar mooglik ek net, en dy wurdt net opnij ferstjoerd: {error}"},
         "maybe_renamed": {"message": "It PEQ-profyl hat mooglik de nije namme al, kontrolearje it dus foardat jo it opnij besykje: {error}"},
         "maybe_saved": {"message": "De sêne is mooglik oerskreaun, mar mooglik ek net. Bewarje him opnij as jo der wis fan wêze wolle: {error}"},
         "maybe_still_muted": {"message": "It lûd fan it apparaat is mooglik noch dôve: {error}"},

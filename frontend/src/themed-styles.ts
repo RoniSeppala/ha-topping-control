@@ -1366,6 +1366,22 @@ export const themedStyles = css`
         overflow-wrap: anywhere;
     }
 
+    .media-keys {
+        display: grid;
+        grid-auto-columns: minmax(0, 1fr);
+        grid-auto-flow: column;
+        gap: 8px;
+    }
+
+    .keys + .media-keys {
+        margin-top: 8px;
+    }
+
+    .media-keys .key {
+        justify-content: center;
+        min-height: 44px;
+    }
+
     .actions .subtitle {
         margin: 6px 0 0;
     }

@@ -79,7 +79,12 @@
         "pressing": "Atendas, ke la aparato plenumu la funkcion de la butono.",
         "recalling": "La aparato revokas la scenon. Tio daŭras kvin sekundojn aŭ pli longe. Ĝis tiam nur silentigo funkcias.",
         "dacMode": "Ĉi tiuj butonoj ne uzeblas, dum la reĝimo de la linia eligo estas DAC.",
-        "unknownFunction": "Butono ne uzeblas, dum ĝia funkcio estas nekonata."
+        "unknownFunction": "Butono ne uzeblas, dum ĝia funkcio estas nekonata.",
+        "media": "Regado de aŭdvidaĵoj",
+        "previousTrack": "Antaŭa trako",
+        "playPause": "Ludi/paŭzigi",
+        "nextTrack": "Sekva trako",
+        "mediaBlocked": "La aŭdvidaj butonoj funkcias nur kun la USB-enigo kaj daŭra konekto."
     },
     "choices": "Elektoj sur la aparato",
     "offeredHint": "Nur la markitaj elektoj estas proponataj sur la aliaj kartoj, per la turnbutono kaj per la teleregilo.",

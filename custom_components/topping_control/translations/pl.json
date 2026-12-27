@@ -52,7 +52,8 @@
                     "max_volume_lo_bal": "Maksimum LO BAL (dB)",
                     "max_volume_hpa_se_high": "Maksimum HPA SE, wysokie wzmocnienie (dB)",
                     "max_volume_hpa_bal_high": "Maksimum HPA BAL, wysokie wzmocnienie (dB)",
-                    "max_peq_boost": "Maksymalne podbicie PEQ (dB)"
+                    "max_peq_boost": "Maksymalne podbicie PEQ (dB)",
+                    "media_button": "Sterowanie multimediami"
                 },
                 "data_description": {
                     "monitoring_enabled": "Jeśli ta opcja jest wyłączona, połączenie Bluetooth jest wolne, na przykład dla aplikacji TOPPING, a wszystkie encje są niedostępne.",
@@ -66,7 +67,8 @@
                     "max_volume_lo_bal": "Najwyższa głośność, jaką Home Assistant może ustawić na tym wyjściu. Jeśli to pole jest puste, Home Assistant może tylko zmniejszać głośność.",
                     "max_volume_hpa_se_high": "Najwyższa głośność, jaką Home Assistant może ustawić na tym wyjściu, gdy wzmocnienie słuchawek jest wysokie. Jeśli to pole jest puste, Home Assistant może tylko zmniejszać głośność.",
                     "max_volume_hpa_bal_high": "Najwyższa głośność, jaką Home Assistant może ustawić na tym wyjściu, gdy wzmocnienie słuchawek jest wysokie. Jeśli to pole jest puste, Home Assistant może tylko zmniejszać głośność.",
-                    "max_peq_boost": "Najwyższe podbicie, jakie może spowodować zmiana filtra PEQ lub przedwzmocnienia PEQ z Home Assistant. Zmiana, która podniosłaby podbicie powyżej tej wartości, jest odrzucana. Przy 0 dB żadna zmiana nie może spowodować podbicia. Nie ogranicza to wyboru slotu PEQ i nie wpływa na aplikację TOPPING."
+                    "max_peq_boost": "Najwyższe podbicie, jakie może spowodować zmiana filtra PEQ lub przedwzmocnienia PEQ z Home Assistant. Zmiana, która podniosłaby podbicie powyżej tej wartości, jest odrzucana. Przy 0 dB żadna zmiana nie może spowodować podbicia. Nie ogranicza to wyboru slotu PEQ i nie wpływa na aplikację TOPPING.",
+                    "media_button": "Dodaje przyciski „Odtwarzaj/pauza”, „Następny utwór” i „Poprzedni utwór”. Sterują one odtwarzaczem na komputerze lub streamerze podłączonym do portu USB urządzenia. Działają tylko wtedy, gdy wejściem jest USB, i wymagają sterowania urządzeniem oraz stałego połączenia. Przy każdym naciśnięciu Home Assistant na chwilę przypisuje wybranemu przyciskowi pilota funkcję multimedialną, naciska go, a następnie przywraca jego pierwotną funkcję. W tym czasie, zwykle przez 1 do 2 sekund, ten przycisk na prawdziwym pilocie również steruje odtwarzaczem. Jeśli w międzyczasie połączenie zostanie utracone, funkcja zostanie przywrócona przy następnym połączeniu."
                 }
             }
         },
@@ -91,6 +93,13 @@
                 "muted": "Tylko podczas wyciszenia",
                 "limits": "Zawsze, w granicach limitów głośności",
                 "any": "Zawsze, bez ochrony"
+            }
+        },
+        "media_button": {
+            "options": {
+                "off": "Wyłączone",
+                "button_a": "Za pomocą przycisku A pilota",
+                "button_b": "Za pomocą przycisku B pilota"
             }
         },
         "peq_channel": {
@@ -416,7 +425,8 @@
                     "gain": "Wzmocnienie",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Odtwarzaj/pauza",
-                    "previous_track": "Poprzedni utwór"
+                    "previous_track": "Poprzedni utwór",
+                    "next_track": "Następny utwór"
                 }
             },
             "multifunction_double_key_control": {
@@ -434,7 +444,8 @@
                     "gain": "Wzmocnienie",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Odtwarzaj/pauza",
-                    "previous_track": "Poprzedni utwór"
+                    "previous_track": "Poprzedni utwór",
+                    "next_track": "Następny utwór"
                 }
             },
             "remote_a_key_function_control": {
@@ -452,7 +463,8 @@
                     "gain": "Wzmocnienie",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Odtwarzaj/pauza",
-                    "previous_track": "Poprzedni utwór"
+                    "previous_track": "Poprzedni utwór",
+                    "next_track": "Następny utwór"
                 }
             },
             "remote_b_key_function_control": {
@@ -470,7 +482,8 @@
                     "gain": "Wzmocnienie",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Odtwarzaj/pauza",
-                    "previous_track": "Poprzedni utwór"
+                    "previous_track": "Poprzedni utwór",
+                    "next_track": "Następny utwór"
                 }
             },
             "volume_memory_mode_control": {
@@ -511,7 +524,10 @@
             "scene_c1": {"name": "Przywołaj scenę C1"},
             "scene_c2": {"name": "Przywołaj scenę C2"},
             "button_a": {"name": "Naciśnij przycisk A pilota"},
-            "button_b": {"name": "Naciśnij przycisk B pilota"}
+            "button_b": {"name": "Naciśnij przycisk B pilota"},
+            "media_play_pause": {"name": "Odtwarzaj/pauza"},
+            "media_next_track": {"name": "Następny utwór"},
+            "media_previous_track": {"name": "Poprzedni utwór"}
         },
         "binary_sensor": {
             "power": {"name": "Zasilanie"},
@@ -713,7 +729,8 @@
                     "gain": "Wzmocnienie",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Odtwarzaj/pauza",
-                    "previous_track": "Poprzedni utwór"
+                    "previous_track": "Poprzedni utwór",
+                    "next_track": "Następny utwór"
                 }
             },
             "multifunction_key_raw": {
@@ -731,7 +748,8 @@
                     "gain": "Wzmocnienie",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Odtwarzaj/pauza",
-                    "previous_track": "Poprzedni utwór"
+                    "previous_track": "Poprzedni utwór",
+                    "next_track": "Następny utwór"
                 }
             },
             "output_options_raw": {"name": "Opcje wyjść (surowe dane)"},
@@ -775,7 +793,8 @@
                     "gain": "Wzmocnienie",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Odtwarzaj/pauza",
-                    "previous_track": "Poprzedni utwór"
+                    "previous_track": "Poprzedni utwór",
+                    "next_track": "Następny utwór"
                 }
             },
             "remote_b_key_function_raw": {
@@ -793,7 +812,8 @@
                     "gain": "Wzmocnienie",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Odtwarzaj/pauza",
-                    "previous_track": "Poprzedni utwór"
+                    "previous_track": "Poprzedni utwór",
+                    "next_track": "Następny utwór"
                 }
             },
             "remote_enable_raw": {
@@ -910,6 +930,7 @@
         "limit_exceeded": {"message": "Żądana głośność przekracza skonfigurowane maksimum"},
         "loud_change": {"message": "Ta zmiana może przywrócić głośniejszy poziom: najpierw wycisz urządzenie lub zmień w opcjach integracji, kiedy głośne zmiany są dozwolone"},
         "maybe_added": {"message": "Profil PEQ mógł zostać dodany, więc sprawdź profile, zanim spróbujesz ponownie: {error}"},
+        "maybe_pressed": {"message": "Odtwarzacz mógł otrzymać klawisz multimedialny, ale nie musiał, i nie jest on wysyłany ponownie: {error}"},
         "maybe_renamed": {"message": "Profil PEQ może już mieć nową nazwę, więc sprawdź go, zanim spróbujesz ponownie: {error}"},
         "maybe_saved": {"message": "Scena mogła zostać nadpisana, ale nie musiała. Jeśli chcesz mieć pewność, zapisz ją ponownie: {error}"},
         "maybe_still_muted": {"message": "Urządzenie może być nadal wyciszone: {error}"},

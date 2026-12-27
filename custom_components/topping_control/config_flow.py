@@ -29,6 +29,7 @@ from .const import (
     CONF_CONTROL_ENABLED,
     CONF_LOUD_CHANGES,
     CONF_MAX_PEQ_BOOST,
+    CONF_MEDIA_BUTTON,
     CONF_MONITORING_ENABLED,
     CONF_POLLING_MODE,
     CONNECTION_FRESH,
@@ -43,6 +44,9 @@ from .const import (
     LOUD_ANY,
     LOUD_LIMITS,
     LOUD_MUTED,
+    MEDIA_BUTTON_A,
+    MEDIA_BUTTON_B,
+    MEDIA_OFF,
     PEQ_BOOST_LIMITS,
     POLLING_INTERVALS,
 )
@@ -288,6 +292,7 @@ class ToppingOptionsFlow(OptionsFlowWithReload):
             ),
             CONF_LOUD_CHANGES: options.get(CONF_LOUD_CHANGES, DEFAULT_LOUD_CHANGES),
             CONF_MAX_PEQ_BOOST: maximum_boost(options),
+            CONF_MEDIA_BUTTON: options.get(CONF_MEDIA_BUTTON, MEDIA_OFF),
         }
         schema = probatio.Schema(
             {
@@ -320,6 +325,11 @@ class ToppingOptionsFlow(OptionsFlowWithReload):
                         unit_of_measurement="dB",
                         mode=NumberSelectorMode.BOX,
                     )
+                ),
+                probatio.Required(
+                    CONF_MEDIA_BUTTON, default=current[CONF_MEDIA_BUTTON]
+                ): _choice(
+                    CONF_MEDIA_BUTTON, [MEDIA_OFF, MEDIA_BUTTON_A, MEDIA_BUTTON_B]
                 ),
             }
         )

@@ -52,7 +52,8 @@
                     "max_volume_lo_bal": "حداکثر LO BAL (dB)",
                     "max_volume_hpa_se_high": "حداکثر HPA SE، گین بالا (dB)",
                     "max_volume_hpa_bal_high": "حداکثر HPA BAL، گین بالا (dB)",
-                    "max_peq_boost": "حداکثر تقویت PEQ (dB)"
+                    "max_peq_boost": "حداکثر تقویت PEQ (dB)",
+                    "media_button": "کنترل رسانه"
                 },
                 "data_description": {
                     "monitoring_enabled": "اگر این گزینه خاموش باشد، اتصال Bluetooth آزاد است، مثلاً برای برنامه TOPPING، و همه موجودیت‌ها غیرقابل دسترس هستند.",
@@ -66,7 +67,8 @@
                     "max_volume_lo_bal": "بیشترین بلندی صدایی که Home Assistant اجازه دارد برای این خروجی تنظیم کند. اگر این فیلد خالی باشد، Home Assistant فقط می‌تواند بلندی صدا را کم کند.",
                     "max_volume_hpa_se_high": "بیشترین بلندی صدایی که Home Assistant اجازه دارد برای این خروجی تنظیم کند، وقتی گین هدفون بالا است. اگر این فیلد خالی باشد، Home Assistant فقط می‌تواند بلندی صدا را کم کند.",
                     "max_volume_hpa_bal_high": "بیشترین بلندی صدایی که Home Assistant اجازه دارد برای این خروجی تنظیم کند، وقتی گین هدفون بالا است. اگر این فیلد خالی باشد، Home Assistant فقط می‌تواند بلندی صدا را کم کند.",
-                    "max_peq_boost": "بیشترین تقویتی که تغییر یک فیلتر PEQ یا پری‌امپ PEQ از طرف Home Assistant اجازه دارد ایجاد کند. تغییری که تقویت را از این مقدار بالاتر ببرد رد می‌شود. در 0 dB، هیچ تغییری اجازه ندارد تقویتی ایجاد کند. این گزینه انتخاب اسلات PEQ را محدود نمی‌کند و روی برنامه TOPPING اثری ندارد."
+                    "max_peq_boost": "بیشترین تقویتی که تغییر یک فیلتر PEQ یا پری‌امپ PEQ از طرف Home Assistant اجازه دارد ایجاد کند. تغییری که تقویت را از این مقدار بالاتر ببرد رد می‌شود. در 0 dB، هیچ تغییری اجازه ندارد تقویتی ایجاد کند. این گزینه انتخاب اسلات PEQ را محدود نمی‌کند و روی برنامه TOPPING اثری ندارد.",
+                    "media_button": "دکمه‌های «پخش/توقف موقت»، «قطعه بعدی» و «قطعه قبلی» را اضافه می‌کند. این دکمه‌ها پخش‌کننده را روی رایانه یا استریمری که به درگاه USB دستگاه وصل است کنترل می‌کنند. این دکمه‌ها فقط وقتی کار می‌کنند که ورودی روی USB باشد، و به «کنترل دستگاه» و «اتصال پایدار» نیاز دارند. با هر بار فشردن، Home Assistant برای مدت کوتاهی عملکرد رسانه‌ای را به دکمه انتخاب‌شده ریموت کنترل می‌دهد، آن را فشار می‌دهد و سپس عملکرد اصلی دکمه را بازمی‌گرداند. در این مدت، که معمولاً 1 تا 2 ثانیه است، همان دکمه روی ریموت کنترل واقعی نیز پخش‌کننده را کنترل می‌کند. اگر در این بین اتصال قطع شود، عملکرد در اتصال بعدی بازگردانده می‌شود."
                 }
             }
         },
@@ -91,6 +93,13 @@
                 "muted": "فقط هنگام بی‌صدا بودن",
                 "limits": "هر زمان، در چارچوب محدودیت‌های بلندی صدا",
                 "any": "هر زمان، بدون محافظت"
+            }
+        },
+        "media_button": {
+            "options": {
+                "off": "خاموش",
+                "button_a": "با دکمه A ریموت کنترل",
+                "button_b": "با دکمه B ریموت کنترل"
             }
         },
         "peq_channel": {
@@ -416,7 +425,8 @@
                     "gain": "گین",
                     "crossfeed": "Crossfeed",
                     "play_pause": "پخش/توقف موقت",
-                    "previous_track": "قطعه قبلی"
+                    "previous_track": "قطعه قبلی",
+                    "next_track": "قطعه بعدی"
                 }
             },
             "multifunction_double_key_control": {
@@ -434,7 +444,8 @@
                     "gain": "گین",
                     "crossfeed": "Crossfeed",
                     "play_pause": "پخش/توقف موقت",
-                    "previous_track": "قطعه قبلی"
+                    "previous_track": "قطعه قبلی",
+                    "next_track": "قطعه بعدی"
                 }
             },
             "remote_a_key_function_control": {
@@ -452,7 +463,8 @@
                     "gain": "گین",
                     "crossfeed": "Crossfeed",
                     "play_pause": "پخش/توقف موقت",
-                    "previous_track": "قطعه قبلی"
+                    "previous_track": "قطعه قبلی",
+                    "next_track": "قطعه بعدی"
                 }
             },
             "remote_b_key_function_control": {
@@ -470,7 +482,8 @@
                     "gain": "گین",
                     "crossfeed": "Crossfeed",
                     "play_pause": "پخش/توقف موقت",
-                    "previous_track": "قطعه قبلی"
+                    "previous_track": "قطعه قبلی",
+                    "next_track": "قطعه بعدی"
                 }
             },
             "volume_memory_mode_control": {
@@ -511,7 +524,10 @@
             "scene_c1": {"name": "فراخوانی صحنه C1"},
             "scene_c2": {"name": "فراخوانی صحنه C2"},
             "button_a": {"name": "فشردن دکمه A ریموت کنترل"},
-            "button_b": {"name": "فشردن دکمه B ریموت کنترل"}
+            "button_b": {"name": "فشردن دکمه B ریموت کنترل"},
+            "media_play_pause": {"name": "پخش/توقف موقت"},
+            "media_next_track": {"name": "قطعه بعدی"},
+            "media_previous_track": {"name": "قطعه قبلی"}
         },
         "binary_sensor": {
             "power": {"name": "روشن/خاموش"},
@@ -713,7 +729,8 @@
                     "gain": "گین",
                     "crossfeed": "Crossfeed",
                     "play_pause": "پخش/توقف موقت",
-                    "previous_track": "قطعه قبلی"
+                    "previous_track": "قطعه قبلی",
+                    "next_track": "قطعه بعدی"
                 }
             },
             "multifunction_key_raw": {
@@ -731,7 +748,8 @@
                     "gain": "گین",
                     "crossfeed": "Crossfeed",
                     "play_pause": "پخش/توقف موقت",
-                    "previous_track": "قطعه قبلی"
+                    "previous_track": "قطعه قبلی",
+                    "next_track": "قطعه بعدی"
                 }
             },
             "output_options_raw": {"name": "گزینه‌های خروجی (خام)"},
@@ -775,7 +793,8 @@
                     "gain": "گین",
                     "crossfeed": "Crossfeed",
                     "play_pause": "پخش/توقف موقت",
-                    "previous_track": "قطعه قبلی"
+                    "previous_track": "قطعه قبلی",
+                    "next_track": "قطعه بعدی"
                 }
             },
             "remote_b_key_function_raw": {
@@ -793,7 +812,8 @@
                     "gain": "گین",
                     "crossfeed": "Crossfeed",
                     "play_pause": "پخش/توقف موقت",
-                    "previous_track": "قطعه قبلی"
+                    "previous_track": "قطعه قبلی",
+                    "next_track": "قطعه بعدی"
                 }
             },
             "remote_enable_raw": {
@@ -910,6 +930,7 @@
         "limit_exceeded": {"message": "بلندی صدای درخواستی از حداکثر تعیین‌شده بیشتر است"},
         "loud_change": {"message": "این تغییر می‌تواند سطح صدای بلندتری را فراخوانی کند: ابتدا دستگاه را بی‌صدا کنید، یا در تنظیمات ادغام تعیین کنید تغییراتی که صدا را بلندتر می‌کنند چه زمانی مجاز باشند"},
         "maybe_added": {"message": "ممکن است پروفایل PEQ افزوده شده باشد، پس پیش از تلاش دوباره پروفایل‌ها را بررسی کنید: {error}"},
+        "maybe_pressed": {"message": "ممکن است پخش‌کننده کلید رسانه را دریافت کرده باشد یا نکرده باشد، و این کلید دوباره ارسال نمی‌شود: {error}"},
         "maybe_renamed": {"message": "ممکن است پروفایل PEQ از قبل نام جدید را داشته باشد، پس پیش از تلاش دوباره آن را بررسی کنید: {error}"},
         "maybe_saved": {"message": "ممکن است صحنه بازنویسی شده باشد یا نشده باشد. اگر می‌خواهید مطمئن شوید، دوباره آن را ذخیره کنید: {error}"},
         "maybe_still_muted": {"message": "دستگاه ممکن است هنوز بی‌صدا باشد: {error}"},

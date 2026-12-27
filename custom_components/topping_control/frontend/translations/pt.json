@@ -79,7 +79,12 @@
         "pressing": "A aguardar que o dispositivo execute a função do botão.",
         "recalling": "O dispositivo está a recuperar o cenário. Demora cinco segundos ou mais. Até lá, só é possível silenciar.",
         "dacMode": "Estes botões não podem ser utilizados enquanto o modo da saída de linha for DAC.",
-        "unknownFunction": "Um botão não pode ser utilizado enquanto a sua função for desconhecida."
+        "unknownFunction": "Um botão não pode ser utilizado enquanto a sua função for desconhecida.",
+        "media": "Controlo multimédia",
+        "previousTrack": "Faixa anterior",
+        "playPause": "Reproduzir/pausar",
+        "nextTrack": "Faixa seguinte",
+        "mediaBlocked": "Os botões multimédia só funcionam com a entrada USB e uma ligação permanente."
     },
     "choices": "Escolhas no dispositivo",
     "offeredHint": "Só as escolhas assinaladas são oferecidas nos outros cartões, pelo botão rotativo e pelo comando à distância.",

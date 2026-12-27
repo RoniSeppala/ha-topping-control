@@ -79,7 +79,12 @@
         "pressing": "Agardando a que o dispositivo execute a función do botón.",
         "recalling": "O dispositivo está a recuperar a escena. Tarda cinco segundos ou máis. Ata entón, só funciona o silencio.",
         "dacMode": "Estes botóns non se poden usar mentres o modo de saída de liña sexa DAC.",
-        "unknownFunction": "Un botón non se pode usar mentres se descoñeza a súa función."
+        "unknownFunction": "Un botón non se pode usar mentres se descoñeza a súa función.",
+        "media": "Control multimedia",
+        "previousTrack": "Pista anterior",
+        "playPause": "Reproducir/pausa",
+        "nextTrack": "Pista seguinte",
+        "mediaBlocked": "Os botóns multimedia só funcionan coa entrada USB e unha conexión permanente."
     },
     "choices": "Opcións no dispositivo",
     "offeredHint": "Só as opcións marcadas se ofrecen nas outras tarxetas, co botón xiratorio e co mando a distancia.",

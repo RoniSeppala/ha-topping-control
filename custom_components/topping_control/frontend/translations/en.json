@@ -79,7 +79,12 @@
         "pressing": "Waiting for the device to run the function of the button.",
         "recalling": "The device is recalling the scene. This takes five seconds or longer. Until then, only mute works.",
         "dacMode": "These buttons cannot be used while the line out mode is DAC.",
-        "unknownFunction": "A button cannot be used while its function is unknown."
+        "unknownFunction": "A button cannot be used while its function is unknown.",
+        "media": "Media control",
+        "previousTrack": "Previous track",
+        "playPause": "Play/Pause",
+        "nextTrack": "Next track",
+        "mediaBlocked": "The media buttons work only with the USB input and a persistent connection."
     },
     "choices": "Choices on the device",
     "offeredHint": "Only the marked choices are offered on the other cards, and by the knob and the remote control.",

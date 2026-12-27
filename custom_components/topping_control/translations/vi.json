@@ -52,7 +52,8 @@
                     "max_volume_lo_bal": "Âm lượng tối đa LO BAL (dB)",
                     "max_volume_hpa_se_high": "Âm lượng tối đa HPA SE, gain cao (dB)",
                     "max_volume_hpa_bal_high": "Âm lượng tối đa HPA BAL, gain cao (dB)",
-                    "max_peq_boost": "Mức tăng tối đa của PEQ (dB)"
+                    "max_peq_boost": "Mức tăng tối đa của PEQ (dB)",
+                    "media_button": "Điều khiển phương tiện"
                 },
                 "data_description": {
                     "monitoring_enabled": "Nếu tắt tùy chọn này, kết nối Bluetooth sẽ trống, ví dụ để ứng dụng TOPPING sử dụng, và tất cả thực thể sẽ không khả dụng.",
@@ -66,7 +67,8 @@
                     "max_volume_lo_bal": "Âm lượng cao nhất mà Home Assistant được phép đặt cho đầu ra này. Nếu trường này trống, Home Assistant chỉ có thể giảm âm lượng.",
                     "max_volume_hpa_se_high": "Âm lượng cao nhất mà Home Assistant được phép đặt cho đầu ra này khi gain tai nghe ở mức cao. Nếu trường này trống, Home Assistant chỉ có thể giảm âm lượng.",
                     "max_volume_hpa_bal_high": "Âm lượng cao nhất mà Home Assistant được phép đặt cho đầu ra này khi gain tai nghe ở mức cao. Nếu trường này trống, Home Assistant chỉ có thể giảm âm lượng.",
-                    "max_peq_boost": "Mức tăng cao nhất mà một thay đổi bộ lọc PEQ hoặc preamp PEQ từ Home Assistant được phép gây ra. Thay đổi làm mức tăng vượt quá giá trị này sẽ bị từ chối. Ở 0 dB, không thay đổi nào được phép gây ra mức tăng. Tùy chọn này không giới hạn việc chọn khe PEQ nào, và không ảnh hưởng đến ứng dụng TOPPING."
+                    "max_peq_boost": "Mức tăng cao nhất mà một thay đổi bộ lọc PEQ hoặc preamp PEQ từ Home Assistant được phép gây ra. Thay đổi làm mức tăng vượt quá giá trị này sẽ bị từ chối. Ở 0 dB, không thay đổi nào được phép gây ra mức tăng. Tùy chọn này không giới hạn việc chọn khe PEQ nào, và không ảnh hưởng đến ứng dụng TOPPING.",
+                    "media_button": "Thêm các nút “Phát/tạm dừng”, “Bài hát tiếp theo” và “Bài hát trước”. Các nút này điều khiển trình phát trên máy tính hoặc streamer được kết nối với cổng USB của thiết bị. Chúng chỉ hoạt động khi đầu vào là USB, và cần bật điều khiển thiết bị cùng với kết nối liên tục. Với mỗi lần nhấn, Home Assistant tạm gán chức năng phương tiện cho nút điều khiển từ xa đã chọn, nhấn nút đó rồi khôi phục chức năng ban đầu của nút. Trong thời gian này, thường là 1 đến 2 giây, nút đó trên điều khiển từ xa thật cũng điều khiển trình phát. Nếu mất kết nối giữa chừng, chức năng sẽ được khôi phục ở lần kết nối tiếp theo."
                 }
             }
         },
@@ -91,6 +93,13 @@
                 "muted": "Chỉ khi đang tắt tiếng",
                 "limits": "Bất cứ lúc nào, trong giới hạn âm lượng",
                 "any": "Bất cứ lúc nào, không có bảo vệ"
+            }
+        },
+        "media_button": {
+            "options": {
+                "off": "Tắt",
+                "button_a": "Bằng nút A của điều khiển từ xa",
+                "button_b": "Bằng nút B của điều khiển từ xa"
             }
         },
         "peq_channel": {
@@ -416,7 +425,8 @@
                     "gain": "Gain",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Phát/tạm dừng",
-                    "previous_track": "Bài hát trước"
+                    "previous_track": "Bài hát trước",
+                    "next_track": "Bài hát tiếp theo"
                 }
             },
             "multifunction_double_key_control": {
@@ -434,7 +444,8 @@
                     "gain": "Gain",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Phát/tạm dừng",
-                    "previous_track": "Bài hát trước"
+                    "previous_track": "Bài hát trước",
+                    "next_track": "Bài hát tiếp theo"
                 }
             },
             "remote_a_key_function_control": {
@@ -452,7 +463,8 @@
                     "gain": "Gain",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Phát/tạm dừng",
-                    "previous_track": "Bài hát trước"
+                    "previous_track": "Bài hát trước",
+                    "next_track": "Bài hát tiếp theo"
                 }
             },
             "remote_b_key_function_control": {
@@ -470,7 +482,8 @@
                     "gain": "Gain",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Phát/tạm dừng",
-                    "previous_track": "Bài hát trước"
+                    "previous_track": "Bài hát trước",
+                    "next_track": "Bài hát tiếp theo"
                 }
             },
             "volume_memory_mode_control": {
@@ -511,7 +524,10 @@
             "scene_c1": {"name": "Nạp lại cảnh C1"},
             "scene_c2": {"name": "Nạp lại cảnh C2"},
             "button_a": {"name": "Nhấn nút A trên điều khiển từ xa"},
-            "button_b": {"name": "Nhấn nút B trên điều khiển từ xa"}
+            "button_b": {"name": "Nhấn nút B trên điều khiển từ xa"},
+            "media_play_pause": {"name": "Phát/tạm dừng"},
+            "media_next_track": {"name": "Bài hát tiếp theo"},
+            "media_previous_track": {"name": "Bài hát trước"}
         },
         "binary_sensor": {
             "power": {"name": "Nguồn"},
@@ -713,7 +729,8 @@
                     "gain": "Gain",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Phát/tạm dừng",
-                    "previous_track": "Bài hát trước"
+                    "previous_track": "Bài hát trước",
+                    "next_track": "Bài hát tiếp theo"
                 }
             },
             "multifunction_key_raw": {
@@ -731,7 +748,8 @@
                     "gain": "Gain",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Phát/tạm dừng",
-                    "previous_track": "Bài hát trước"
+                    "previous_track": "Bài hát trước",
+                    "next_track": "Bài hát tiếp theo"
                 }
             },
             "output_options_raw": {"name": "Tùy chọn đầu ra (giá trị thô)"},
@@ -775,7 +793,8 @@
                     "gain": "Gain",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Phát/tạm dừng",
-                    "previous_track": "Bài hát trước"
+                    "previous_track": "Bài hát trước",
+                    "next_track": "Bài hát tiếp theo"
                 }
             },
             "remote_b_key_function_raw": {
@@ -793,7 +812,8 @@
                     "gain": "Gain",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Phát/tạm dừng",
-                    "previous_track": "Bài hát trước"
+                    "previous_track": "Bài hát trước",
+                    "next_track": "Bài hát tiếp theo"
                 }
             },
             "remote_enable_raw": {
@@ -910,6 +930,7 @@
         "limit_exceeded": {"message": "Âm lượng được yêu cầu vượt quá mức tối đa đã đặt"},
         "loud_change": {"message": "Thay đổi này có thể nạp lại mức âm lượng lớn hơn: hãy tắt tiếng thiết bị trước, hoặc đổi thời điểm cho phép các thay đổi có thể gây âm lượng lớn trong tùy chọn của bộ tích hợp"},
         "maybe_added": {"message": "Hồ sơ PEQ có thể đã được thêm, vì vậy hãy kiểm tra các hồ sơ trước khi thử lại: {error}"},
+        "maybe_pressed": {"message": "Trình phát có thể đã hoặc chưa nhận được phím phương tiện, và phím này không được gửi lại: {error}"},
         "maybe_renamed": {"message": "Hồ sơ PEQ có thể đã mang tên mới, vì vậy hãy kiểm tra trước khi thử lại: {error}"},
         "maybe_saved": {"message": "Cảnh có thể đã hoặc chưa bị ghi đè. Hãy lưu lại lần nữa nếu bạn muốn chắc chắn: {error}"},
         "maybe_still_muted": {"message": "Thiết bị có thể vẫn đang tắt tiếng: {error}"},

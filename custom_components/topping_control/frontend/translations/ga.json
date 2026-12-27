@@ -79,7 +79,12 @@
         "pressing": "Ag fanacht go rithfidh an gléas feidhm an chnaipe.",
         "recalling": "Tá an gléas ag athlódáil an radhairc. Tógann sé seo cúig shoicind nó níos mó. Go dtí sin, ní oibríonn ach an balbhú.",
         "dacMode": "Ní féidir na cnaipí seo a úsáid nuair is DAC mód an aschuir líne.",
-        "unknownFunction": "Ní féidir cnaipe a úsáid nuair nach fios cén fheidhm atá aige."
+        "unknownFunction": "Ní féidir cnaipe a úsáid nuair nach fios cén fheidhm atá aige.",
+        "media": "Rialú meán",
+        "previousTrack": "An rian roimhe seo",
+        "playPause": "Seinn/sos",
+        "nextTrack": "An chéad rian eile",
+        "mediaBlocked": "Ní oibríonn na cnaipí meán ach leis an ionchur USB agus le nasc buan."
     },
     "choices": "Roghanna ar an ngléas",
     "offeredHint": "Ní thairgtear ar na cártaí eile, ná tríd an murlán agus an gcianrialtán, ach na roghanna marcáilte.",

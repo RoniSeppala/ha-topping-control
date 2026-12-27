@@ -79,7 +79,12 @@
         "pressing": "Oodatakse, kuni seade täidab nupu funktsiooni.",
         "recalling": "Seade taastab stseeni. See võtab viis sekundit või kauem. Seni töötab ainult vaigistus.",
         "dacMode": "Neid nuppe ei saa kasutada, kui liiniväljundi režiim on DAC.",
-        "unknownFunction": "Nuppu ei saa kasutada, kui selle funktsioon on teadmata."
+        "unknownFunction": "Nuppu ei saa kasutada, kui selle funktsioon on teadmata.",
+        "media": "Meedia juhtimine",
+        "previousTrack": "Eelmine lugu",
+        "playPause": "Esita/paus",
+        "nextTrack": "Järgmine lugu",
+        "mediaBlocked": "Meedianupud töötavad ainult USB-sisendi ja püsiühendusega."
     },
     "choices": "Seadme valikud",
     "offeredHint": "Teistel kaartidel, pöördnupuga ja puldiga saab valida ainult märgitud valikuid.",

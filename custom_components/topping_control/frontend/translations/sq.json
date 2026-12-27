@@ -79,7 +79,12 @@
         "pressing": "Në pritje që pajisja të kryejë funksionin e butonit.",
         "recalling": "Pajisja po rikthen skenën. Kjo zgjat pesë sekonda ose më shumë. Deri atëherë, funksionon vetëm heshtja.",
         "dacMode": "Këta butona nuk mund të përdoren kur mënyra e daljes së linjës është DAC.",
-        "unknownFunction": "Një buton nuk mund të përdoret kur funksioni i tij është i panjohur."
+        "unknownFunction": "Një buton nuk mund të përdoret kur funksioni i tij është i panjohur.",
+        "media": "Kontrolli i medias",
+        "previousTrack": "Kënga e mëparshme",
+        "playPause": "Luaj/pauzo",
+        "nextTrack": "Kënga tjetër",
+        "mediaBlocked": "Butonat e medias funksionojnë vetëm me hyrjen USB dhe një lidhje të përhershme."
     },
     "choices": "Zgjedhjet në pajisje",
     "offeredHint": "Vetëm zgjedhjet e shënuara ofrohen në kartat e tjera, nga butoni rrotullues dhe nga telekomanda.",

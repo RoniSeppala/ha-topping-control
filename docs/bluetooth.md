@@ -191,6 +191,7 @@ While a control is running, up to eight other requests wait, and are sent in the
 - **Standby:** cancels every other unsent volume change and every waiting request except mute.
 - **A failed, expired or cancelled request** cancels everything that was requested after it, except mute, because later requests may rely on it.
 - **Scenes and remote buttons** never wait, and nothing except mute waits for them, because their result is not known in advance. The same applies to saving a scene, so that it never stores what another change is still doing, such as a temporary mute. The request is rejected with an error.
+- **Media keys** wait for the running change, and then go before the waiting ones. The other changes wait until the function of the remote button is restored, and only mute goes in between. At most ten media keys wait at the same time. One that was not sent within 20 seconds is dropped.
 
 A request waits for at most 30 seconds, and a mute for at most 40. In fresh mode both have 20 seconds more. It is checked against the status at the time when it is sent, including the volume limit of the output that is then active. A request that can make the sound louder is rejected if anything relevant changed on the device since the request was made. Nothing is sent if the connection was lost, the options changed or the integration was unloaded while it waited.
 

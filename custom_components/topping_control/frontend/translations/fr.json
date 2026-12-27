@@ -79,7 +79,12 @@
         "pressing": "En attente de l’exécution de la fonction du bouton par l’appareil.",
         "recalling": "L’appareil rappelle la scène. Cela prend cinq secondes ou plus. D’ici là, seule la sourdine fonctionne.",
         "dacMode": "Ces boutons ne peuvent pas être utilisés tant que le mode de la sortie ligne est DAC.",
-        "unknownFunction": "Un bouton ne peut pas être utilisé tant que sa fonction est inconnue."
+        "unknownFunction": "Un bouton ne peut pas être utilisé tant que sa fonction est inconnue.",
+        "media": "Commande multimédia",
+        "previousTrack": "Piste précédente",
+        "playPause": "Lecture/pause",
+        "nextTrack": "Piste suivante",
+        "mediaBlocked": "Les boutons multimédias fonctionnent uniquement avec l’entrée USB et une connexion permanente."
     },
     "choices": "Choix sur l’appareil",
     "offeredHint": "Seuls les choix cochés sont proposés sur les autres cartes, par le bouton rotatif et par la télécommande.",

@@ -16,6 +16,7 @@ import {
     SOUND_KEYS,
     choose,
     createFullHass,
+    createMediaHass,
     createHass,
     drag,
     entityId,
@@ -1582,6 +1583,77 @@ describe.each([BUTTONS, LARGE, WIDE])("the buttons A, B, C1 and C2 of %s", (type
         expect(textOf(card, ".buttonAControl")).toBe("A");
         expect(find<HTMLButtonElement>(card, ".buttonAControl").disabled).toBe(false);
         expect(has(card, ".sceneC2Control")).toBe(false);
+    });
+});
+
+describe.each([BUTTONS, LARGE, WIDE])("the keys for the player on %s", (type) => {
+    const KEYS = [
+        "button.media_previous_track",
+        "button.media_play_pause",
+        "button.media_next_track",
+    ];
+    const NAMES = ["Previous track", "Play/Pause", "Next track"];
+    const keys = (card: BaseCard) => all(card, ".media-keys button") as HTMLButtonElement[];
+    const BLOCKED = "The media buttons work only with the USB input and a persistent connection.";
+
+    it("are left out without their entities", async () => {
+        const card = await open(createFullHass(), type);
+        expect(has(card, ".media-keys")).toBe(false);
+        const other = await open(createMediaHass(), type);
+        expect(other.getCardSize()).toBe(card.getCardSize() + 1);
+    });
+
+    it("have the usual icons, and names for the mouse and for screen readers", async () => {
+        const card = await open(createMediaHass(), type);
+        expect(find(card, ".media-keys").getAttribute("role")).toBe("group");
+        expect(find(card, ".media-keys").getAttribute("aria-label")).toBe("Media control");
+        expect(keys(card).map((key) => key.querySelector("ha-icon")?.getAttribute("icon"))).toEqual([
+            "mdi:skip-previous",
+            "mdi:play-pause",
+            "mdi:skip-next",
+        ]);
+        for (const name of ["title", "aria-label"]) {
+            expect(keys(card).map((key) => key.getAttribute(name))).toEqual(NAMES);
+        }
+    });
+
+    it.each(KEYS.map((key, i) => [key, i] as const))("send every press of %s", async (key, i) => {
+        const hass = createMediaHass();
+        const held = holdCalls(hass);
+        const card = await open(hass, type);
+        // Quick presses do not wait for each other, and nothing else is blocked.
+        for (let press = 0; press < 3; press++) {
+            keys(card)[i]?.click();
+        }
+        await card.updateComplete;
+        expect(hass.callService.mock.calls).toEqual(
+            Array(3).fill(["button", "press", {}, { entity_id: entityId(key) }]),
+        );
+        expect(find(card, ".buttonAControl").getAttribute("aria-disabled")).toBe("false");
+        held.forEach(({ resolve }) => resolve());
+    });
+
+    it("say why they cannot be used", async () => {
+        const hass = createMediaHass(unavailable(...KEYS));
+        const card = await open(hass, type);
+        for (const key of keys(card)) {
+            expect(key.disabled).toBe(true);
+            key.dispatchEvent(new Event("click"));
+        }
+        expect(hass.callService).not.toHaveBeenCalled();
+        expect(textOf(card, "#actions-note")).toBe(BLOCKED);
+        await update(card, { "sensor.output_mode": { state: "DAC" } });
+        expect(textOf(card, "#actions-note")).toContain("DAC");
+    });
+
+    it("also work without the other buttons", async () => {
+        const others = ["button.button_a", "button.button_b", "button.scene_c1", "button.scene_c2"];
+        const card = await open(
+            createMediaHass(Object.fromEntries(others.map((key) => [key, null]))),
+            type,
+        );
+        expect(has(card, ".keys")).toBe(false);
+        expect(keys(card)).toHaveLength(3);
     });
 });
 

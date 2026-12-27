@@ -52,7 +52,8 @@
                     "max_volume_lo_bal": "Hámarkshljóðstyrkur LO BAL (dB)",
                     "max_volume_hpa_se_high": "Hámarkshljóðstyrkur HPA SE, há mögnun (dB)",
                     "max_volume_hpa_bal_high": "Hámarkshljóðstyrkur HPA BAL, há mögnun (dB)",
-                    "max_peq_boost": "Mesta PEQ-hækkun (dB)"
+                    "max_peq_boost": "Mesta PEQ-hækkun (dB)",
+                    "media_button": "Margmiðlunarstýring"
                 },
                 "data_description": {
                     "monitoring_enabled": "Ef slökkt er á þessu er Bluetooth-tengingin laus, til dæmis fyrir TOPPING-forritið, og engar einingar eru tiltækar.",
@@ -66,7 +67,8 @@
                     "max_volume_lo_bal": "Hæsti hljóðstyrkur sem Home Assistant má stilla á þessu úttaki. Ef þessi reitur er auður getur Home Assistant aðeins lækkað hljóðstyrkinn.",
                     "max_volume_hpa_se_high": "Hæsti hljóðstyrkur sem Home Assistant má stilla á þessu úttaki meðan mögnun heyrnartóla er há. Ef þessi reitur er auður getur Home Assistant aðeins lækkað hljóðstyrkinn.",
                     "max_volume_hpa_bal_high": "Hæsti hljóðstyrkur sem Home Assistant má stilla á þessu úttaki meðan mögnun heyrnartóla er há. Ef þessi reitur er auður getur Home Assistant aðeins lækkað hljóðstyrkinn.",
-                    "max_peq_boost": "Mesta hækkun sem breyting á PEQ-síu eða PEQ-formögnun úr Home Assistant má valda. Breytingu sem myndi auka hækkunina umfram þetta gildi er hafnað. Við 0 dB má engin breyting valda hækkun. Þetta takmarkar ekki hvaða PEQ-hólf er hægt að velja og hefur ekki áhrif á TOPPING-forritið."
+                    "max_peq_boost": "Mesta hækkun sem breyting á PEQ-síu eða PEQ-formögnun úr Home Assistant má valda. Breytingu sem myndi auka hækkunina umfram þetta gildi er hafnað. Við 0 dB má engin breyting valda hækkun. Þetta takmarkar ekki hvaða PEQ-hólf er hægt að velja og hefur ekki áhrif á TOPPING-forritið.",
+                    "media_button": "Bætir við hnöppunum „Spila/hlé“, „Næsta lag“ og „Fyrra lag“. Þeir stýra spilaranum í tölvunni eða streymisspilaranum sem er tengdur við USB-tengi tækisins. Þeir virka aðeins á meðan inngangurinn er USB og þurfa stýringu tækis og viðvarandi tengingu. Við hverja ýtingu gefur Home Assistant völdum hnappi fjarstýringarinnar margmiðlunaraðgerðina í stutta stund, ýtir á hann og endurheimtir síðan upprunalega aðgerð hans. Á meðan, yfirleitt í 1 til 2 sekúndur, stýrir þessi hnappur á sjálfri fjarstýringunni einnig spilaranum. Ef tengingin rofnar í millitíðinni er aðgerðin endurheimt við næstu tengingu."
                 }
             }
         },
@@ -91,6 +93,13 @@
                 "muted": "Aðeins meðan tækið er þaggað",
                 "limits": "Hvenær sem er, innan hljóðstyrksmarka",
                 "any": "Hvenær sem er, án varnar"
+            }
+        },
+        "media_button": {
+            "options": {
+                "off": "Slökkt",
+                "button_a": "Með hnappi A á fjarstýringu",
+                "button_b": "Með hnappi B á fjarstýringu"
             }
         },
         "peq_channel": {
@@ -416,7 +425,8 @@
                     "gain": "Mögnun",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Spila/hlé",
-                    "previous_track": "Fyrra lag"
+                    "previous_track": "Fyrra lag",
+                    "next_track": "Næsta lag"
                 }
             },
             "multifunction_double_key_control": {
@@ -434,7 +444,8 @@
                     "gain": "Mögnun",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Spila/hlé",
-                    "previous_track": "Fyrra lag"
+                    "previous_track": "Fyrra lag",
+                    "next_track": "Næsta lag"
                 }
             },
             "remote_a_key_function_control": {
@@ -452,7 +463,8 @@
                     "gain": "Mögnun",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Spila/hlé",
-                    "previous_track": "Fyrra lag"
+                    "previous_track": "Fyrra lag",
+                    "next_track": "Næsta lag"
                 }
             },
             "remote_b_key_function_control": {
@@ -470,7 +482,8 @@
                     "gain": "Mögnun",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Spila/hlé",
-                    "previous_track": "Fyrra lag"
+                    "previous_track": "Fyrra lag",
+                    "next_track": "Næsta lag"
                 }
             },
             "volume_memory_mode_control": {
@@ -511,7 +524,10 @@
             "scene_c1": {"name": "Kalla fram senu C1"},
             "scene_c2": {"name": "Kalla fram senu C2"},
             "button_a": {"name": "Ýta á hnapp A á fjarstýringu"},
-            "button_b": {"name": "Ýta á hnapp B á fjarstýringu"}
+            "button_b": {"name": "Ýta á hnapp B á fjarstýringu"},
+            "media_play_pause": {"name": "Spila/hlé"},
+            "media_next_track": {"name": "Næsta lag"},
+            "media_previous_track": {"name": "Fyrra lag"}
         },
         "binary_sensor": {
             "power": {"name": "Afl"},
@@ -713,7 +729,8 @@
                     "gain": "Mögnun",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Spila/hlé",
-                    "previous_track": "Fyrra lag"
+                    "previous_track": "Fyrra lag",
+                    "next_track": "Næsta lag"
                 }
             },
             "multifunction_key_raw": {
@@ -731,7 +748,8 @@
                     "gain": "Mögnun",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Spila/hlé",
-                    "previous_track": "Fyrra lag"
+                    "previous_track": "Fyrra lag",
+                    "next_track": "Næsta lag"
                 }
             },
             "output_options_raw": {"name": "Úttaksvalkostir (hrágildi)"},
@@ -775,7 +793,8 @@
                     "gain": "Mögnun",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Spila/hlé",
-                    "previous_track": "Fyrra lag"
+                    "previous_track": "Fyrra lag",
+                    "next_track": "Næsta lag"
                 }
             },
             "remote_b_key_function_raw": {
@@ -793,7 +812,8 @@
                     "gain": "Mögnun",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Spila/hlé",
-                    "previous_track": "Fyrra lag"
+                    "previous_track": "Fyrra lag",
+                    "next_track": "Næsta lag"
                 }
             },
             "remote_enable_raw": {
@@ -910,6 +930,7 @@
         "limit_exceeded": {"message": "Umbeðinn hljóðstyrkur er yfir stilltum hámarkshljóðstyrk"},
         "loud_change": {"message": "Þessi breyting getur kallað fram hærri hljóðstyrk: þaggaðu tækið fyrst, eða stilltu í valkostum samþættingarinnar hvenær slíkar breytingar eru leyfðar"},
         "maybe_added": {"message": "Verið getur að PEQ-sniðinu hafi verið bætt við, svo athugaðu sniðin áður en þú reynir aftur: {error}"},
+        "maybe_pressed": {"message": "Verið getur að spilarinn hafi fengið margmiðlunarlykilinn, en það er ekki víst, og hann er ekki sendur aftur: {error}"},
         "maybe_renamed": {"message": "Verið getur að PEQ-sniðið hafi þegar fengið nýja heitið, svo athugaðu það áður en þú reynir aftur: {error}"},
         "maybe_saved": {"message": "Verið getur að skrifað hafi verið yfir senuna, en það er ekki víst. Vistaðu hana aftur ef þú vilt vera viss: {error}"},
         "maybe_still_muted": {"message": "Tækið gæti enn verið þaggað: {error}"},

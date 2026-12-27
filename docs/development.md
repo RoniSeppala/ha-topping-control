@@ -101,6 +101,7 @@ Tests use the official plugin's temporary Home Assistant configuration directory
 | `tests/integration/test_input_level.py` | The WebSocket command for the input level: subscribers, answers to the device, reconnection, standby, reload, permission, slow clients |
 | `tests/integration/test_requests.py` | Pending values, repeated requests, and the reason why control is unavailable |
 | `tests/integration/test_recall.py` | Changes that can recall a louder level, and the option that allows them |
+| `tests/integration/test_media.py` | Media keys with a simulated device that loses commands sent too early: order, failures at each step, restored function after a lost connection or a restart, mute, unavailable states |
 | `tests/integration/test_save_scene.py` | The action that overwrites a scene: one command and no other change, refusals without a write, uncertain results, several targets |
 | `tests/integration/test_interrupted.py` | Changes that the end of the entry interrupts |
 | `tests/integration/test_lost_proxy.py` | Release of a connection through a proxy that disappears |

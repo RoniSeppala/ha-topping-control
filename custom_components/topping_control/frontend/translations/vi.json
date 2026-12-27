@@ -79,7 +79,12 @@
         "pressing": "Đang chờ thiết bị thực hiện chức năng của nút.",
         "recalling": "Thiết bị đang nạp lại cảnh. Quá trình này mất từ năm giây trở lên. Trong thời gian đó, chỉ có thể tắt tiếng.",
         "dacMode": "Không thể dùng các nút này khi chế độ đầu ra line là DAC.",
-        "unknownFunction": "Không thể dùng nút khi không xác định được chức năng của nút đó."
+        "unknownFunction": "Không thể dùng nút khi không xác định được chức năng của nút đó.",
+        "media": "Điều khiển phương tiện",
+        "previousTrack": "Bài hát trước",
+        "playPause": "Phát/tạm dừng",
+        "nextTrack": "Bài hát tiếp theo",
+        "mediaBlocked": "Các nút phương tiện chỉ hoạt động với đầu vào USB và kết nối liên tục."
     },
     "choices": "Các lựa chọn trên thiết bị",
     "offeredHint": "Chỉ những lựa chọn được đánh dấu mới chọn được trên các thẻ khác, bằng núm xoay và bằng điều khiển từ xa.",

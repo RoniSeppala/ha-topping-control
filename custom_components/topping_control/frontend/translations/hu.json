@@ -79,7 +79,12 @@
         "pressing": "Várakozás arra, hogy az eszköz végrehajtsa a gomb funkcióját.",
         "recalling": "Az eszköz előhívja a jelenetet. Ez öt másodpercig vagy tovább tart. Addig csak a némítás működik.",
         "dacMode": "Ezek a gombok nem használhatók, amíg a vonalkimenet módja DAC.",
-        "unknownFunction": "Egy gomb nem használható, amíg a funkciója ismeretlen."
+        "unknownFunction": "Egy gomb nem használható, amíg a funkciója ismeretlen.",
+        "media": "Médiavezérlés",
+        "previousTrack": "Előző szám",
+        "playPause": "Lejátszás/szünet",
+        "nextTrack": "Következő szám",
+        "mediaBlocked": "A médiagombok csak az USB-bemenettel és állandó kapcsolattal működnek."
     },
     "choices": "Lehetőségek az eszközön",
     "offeredHint": "Csak a megjelölt lehetőségek választhatók a többi kártyán, a forgatógombbal és a távirányítóval.",

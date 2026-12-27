@@ -79,7 +79,12 @@
         "pressing": "Esperando a que el dispositivo ejecute la función del botón.",
         "recalling": "El dispositivo está recuperando la escena. Tarda cinco segundos o más. Hasta entonces, solo funciona el silencio.",
         "dacMode": "Estos botones no se pueden usar mientras el modo de salida de línea sea DAC.",
-        "unknownFunction": "Un botón no se puede usar mientras se desconozca su función."
+        "unknownFunction": "Un botón no se puede usar mientras se desconozca su función.",
+        "media": "Control multimedia",
+        "previousTrack": "Pista anterior",
+        "playPause": "Reproducir/pausa",
+        "nextTrack": "Pista siguiente",
+        "mediaBlocked": "Los botones multimedia solo funcionan con la entrada USB y una conexión permanente."
     },
     "choices": "Opciones en el dispositivo",
     "offeredHint": "Solo las opciones marcadas se ofrecen en las demás tarjetas, con la perilla y con el control remoto.",

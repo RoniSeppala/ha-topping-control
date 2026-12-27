@@ -79,7 +79,12 @@
         "pressing": "Čeka se da uređaj izvrši funkciju tastera.",
         "recalling": "Uređaj učitava scenu. To traje pet sekundi ili duže. Do tada radi samo isključivanje zvuka.",
         "dacMode": "Ovi tasteri ne mogu da se koriste dok je režim linijskog izlaza DAC.",
-        "unknownFunction": "Taster ne može da se koristi dok je njegova funkcija nepoznata."
+        "unknownFunction": "Taster ne može da se koristi dok je njegova funkcija nepoznata.",
+        "media": "Upravljanje medijima",
+        "previousTrack": "Prethodna numera",
+        "playPause": "Reprodukcija/pauza",
+        "nextTrack": "Sledeća numera",
+        "mediaBlocked": "Medijski tasteri rade samo sa USB ulazom i trajnom vezom."
     },
     "choices": "Stavke na uređaju",
     "offeredHint": "Samo označene stavke se nude na ostalim karticama i preko okretnog dugmeta i daljinskog upravljača.",

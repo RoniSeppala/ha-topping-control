@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
@@ -109,6 +109,11 @@ class PersistentMonitor:
             max_age=self._baseline_max_age,
         )
 
+    @property
+    def settled(self) -> bool:
+        """Whether nothing contradicts the last full status, which is recent enough."""
+        return self._baseline_fresh()
+
     async def start(self) -> DeviceStatus:
         """Require initial validation before entry setup can succeed."""
         self._task = self.coordinator.hass.async_create_background_task(
@@ -160,6 +165,7 @@ class PersistentMonitor:
             self._pending_control_baseline = None
         self._full_status_at = None
         self.coordinator.peq.clear()
+        self.coordinator.media.lost()
         if (
             self._ready
             and self._healthy_since is not None
@@ -183,6 +189,7 @@ class PersistentMonitor:
         if not self._ready or self._stopping:
             return
         coordinator = self.coordinator
+        status = coordinator.media.mask(status)
         if not coordinator.last_update_success or coordinator.data != status:
             coordinator.async_set_updated_data(status)
 
@@ -515,6 +522,35 @@ class PersistentMonitor:
                 self._schedule_event_refresh()
             self._operation.release()
 
+    async def hold(self, work: Callable[[PersistentSession], Awaitable[None]]) -> None:
+        """Keep the connection for several commands that change no safety setting.
+
+        Events are handled as usual meanwhile, but no status is read in between.
+        """
+        session = self._session
+        if session is None or not self._ready:
+            raise CommunicationError("no_session", "control", "not_ready")
+        try:
+            with self.coordinator.peq.let_pass(True):
+                async with asyncio.timeout(CONTROL_WAIT_TIMEOUT):
+                    await self._operation.acquire()
+        except TimeoutError:
+            raise CommunicationError("retrieval_active", "control", "busy") from None
+        try:
+            if self._stopping or self._session is not session or not self._ready:
+                raise CommunicationError("session_changed", "control", "not_ready")
+            await work(session)
+        finally:
+            self._operation.release()
+
+    async def read_again(self, session: PersistentSession) -> None:
+        """Read the status while the connection is held."""
+        self._control_reconciling = True
+        try:
+            await self._retrieve_locked(session, read_peq=False)
+        finally:
+            self._control_reconciling = False
+
     def _settle_control(self) -> None:
         """A full status followed the control, so its events are reconciled."""
         self._pending_control_baseline = None
@@ -724,6 +760,7 @@ class PersistentMonitor:
             )
             session.track_peq(self.coordinator.peq)
             session.levels = self.coordinator.levels
+            session.on_status = self.coordinator.media.note
             try:
                 async with async_persistent_session(
                     self.coordinator.hass, self.coordinator.address, session

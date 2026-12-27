@@ -41,7 +41,7 @@ SECOND = "AA:BB:CC:DD:EE:02"
 SERVICE_UUID = "000090fb-0000-1000-8000-00805f9b34fb"
 WRITE_UUID = "00008efa-0000-1000-8000-00805f9b34fb"
 NOTIFY_UUID = "00009cf1-0000-1000-8000-00805f9b34fb"
-KEY_FUNCTIONS = (*range(10), 11, 13, 14)
+KEY_FUNCTIONS = (*range(10), 11, 13, 14, 15)
 # All fields of the PEQ edits in their order, from docs/control-protocol.md.
 EDITS: dict[int, dict[str, range]] = {
     326: {
@@ -599,6 +599,7 @@ def peq_queries(request: pytest.FixtureRequest) -> Iterator[None]:
     module = request.module.__name__.rpartition(".")[2]
     answering = (
         "test_interrupted",
+        "test_media",
         "test_peq",
         "test_peq_edit",
         "test_peq_profiles",

@@ -52,7 +52,8 @@
                     "max_volume_lo_bal": "LO BALの最大音量（dB）",
                     "max_volume_hpa_se_high": "HPA SEの最大音量、高ゲイン時（dB）",
                     "max_volume_hpa_bal_high": "HPA BALの最大音量、高ゲイン時（dB）",
-                    "max_peq_boost": "PEQの最大ブースト（dB）"
+                    "max_peq_boost": "PEQの最大ブースト（dB）",
+                    "media_button": "メディア操作"
                 },
                 "data_description": {
                     "monitoring_enabled": "オフの場合、Bluetooth接続が空くため、TOPPINGアプリなどで使用できますが、すべてのエンティティが利用不可になります。",
@@ -66,7 +67,8 @@
                     "max_volume_lo_bal": "Home Assistantがこの出力に設定してよい最大音量です。この欄が空の場合、Home Assistantは音量を下げることしかできません。",
                     "max_volume_hpa_se_high": "ヘッドフォンゲインが「高」のときに、Home Assistantがこの出力に設定してよい最大音量です。この欄が空の場合、Home Assistantは音量を下げることしかできません。",
                     "max_volume_hpa_bal_high": "ヘッドフォンゲインが「高」のときに、Home Assistantがこの出力に設定してよい最大音量です。この欄が空の場合、Home Assistantは音量を下げることしかできません。",
-                    "max_peq_boost": "Home AssistantからPEQフィルターまたはPEQプリアンプを変更した結果として生じてよい最大ブーストです。ブーストがこの値を超えて上がる変更は拒否されます。0 dBの場合、ブーストが生じる変更は一切できません。選択できるPEQスロットを制限するものではなく、TOPPINGアプリにも影響しません。"
+                    "max_peq_boost": "Home AssistantからPEQフィルターまたはPEQプリアンプを変更した結果として生じてよい最大ブーストです。ブーストがこの値を超えて上がる変更は拒否されます。0 dBの場合、ブーストが生じる変更は一切できません。選択できるPEQスロットを制限するものではなく、TOPPINGアプリにも影響しません。",
+                    "media_button": "「再生/一時停止」「次の曲」「前の曲」のボタンを追加します。これらは、デバイスのUSBポートに接続されたコンピューターまたはストリーマー上のプレーヤーを操作します。入力がUSBの間だけ動作し、デバイス制御と常時接続が必要です。ボタンを押すたびに、Home Assistantは選択したリモコンのボタンに一時的にメディア機能を割り当てて押し、その後、元の機能に戻します。この間（通常1～2秒）は、実物のリモコンの同じボタンでもプレーヤーが操作されます。途中で接続が切れた場合、機能は次の接続時に元に戻されます。"
                 }
             }
         },
@@ -91,6 +93,13 @@
                 "muted": "ミュート中のみ",
                 "limits": "いつでも（音量制限の範囲内）",
                 "any": "いつでも（保護なし）"
+            }
+        },
+        "media_button": {
+            "options": {
+                "off": "オフ",
+                "button_a": "リモコンのボタンAを使う",
+                "button_b": "リモコンのボタンBを使う"
             }
         },
         "peq_channel": {
@@ -416,7 +425,8 @@
                     "gain": "ゲイン",
                     "crossfeed": "クロスフィード",
                     "play_pause": "再生/一時停止",
-                    "previous_track": "前の曲"
+                    "previous_track": "前の曲",
+                    "next_track": "次の曲"
                 }
             },
             "multifunction_double_key_control": {
@@ -434,7 +444,8 @@
                     "gain": "ゲイン",
                     "crossfeed": "クロスフィード",
                     "play_pause": "再生/一時停止",
-                    "previous_track": "前の曲"
+                    "previous_track": "前の曲",
+                    "next_track": "次の曲"
                 }
             },
             "remote_a_key_function_control": {
@@ -452,7 +463,8 @@
                     "gain": "ゲイン",
                     "crossfeed": "クロスフィード",
                     "play_pause": "再生/一時停止",
-                    "previous_track": "前の曲"
+                    "previous_track": "前の曲",
+                    "next_track": "次の曲"
                 }
             },
             "remote_b_key_function_control": {
@@ -470,7 +482,8 @@
                     "gain": "ゲイン",
                     "crossfeed": "クロスフィード",
                     "play_pause": "再生/一時停止",
-                    "previous_track": "前の曲"
+                    "previous_track": "前の曲",
+                    "next_track": "次の曲"
                 }
             },
             "volume_memory_mode_control": {
@@ -511,7 +524,10 @@
             "scene_c1": {"name": "シーンC1を呼び出す"},
             "scene_c2": {"name": "シーンC2を呼び出す"},
             "button_a": {"name": "リモコンのボタンAを押す"},
-            "button_b": {"name": "リモコンのボタンBを押す"}
+            "button_b": {"name": "リモコンのボタンBを押す"},
+            "media_play_pause": {"name": "再生/一時停止"},
+            "media_next_track": {"name": "次の曲"},
+            "media_previous_track": {"name": "前の曲"}
         },
         "binary_sensor": {
             "power": {"name": "電源"},
@@ -713,7 +729,8 @@
                     "gain": "ゲイン",
                     "crossfeed": "クロスフィード",
                     "play_pause": "再生/一時停止",
-                    "previous_track": "前の曲"
+                    "previous_track": "前の曲",
+                    "next_track": "次の曲"
                 }
             },
             "multifunction_key_raw": {
@@ -731,7 +748,8 @@
                     "gain": "ゲイン",
                     "crossfeed": "クロスフィード",
                     "play_pause": "再生/一時停止",
-                    "previous_track": "前の曲"
+                    "previous_track": "前の曲",
+                    "next_track": "次の曲"
                 }
             },
             "output_options_raw": {"name": "出力オプション（生の値）"},
@@ -775,7 +793,8 @@
                     "gain": "ゲイン",
                     "crossfeed": "クロスフィード",
                     "play_pause": "再生/一時停止",
-                    "previous_track": "前の曲"
+                    "previous_track": "前の曲",
+                    "next_track": "次の曲"
                 }
             },
             "remote_b_key_function_raw": {
@@ -793,7 +812,8 @@
                     "gain": "ゲイン",
                     "crossfeed": "クロスフィード",
                     "play_pause": "再生/一時停止",
-                    "previous_track": "前の曲"
+                    "previous_track": "前の曲",
+                    "next_track": "次の曲"
                 }
             },
             "remote_enable_raw": {
@@ -910,6 +930,7 @@
         "limit_exceeded": {"message": "リクエストされた音量が、設定された最大音量を超えています"},
         "loud_change": {"message": "この変更により、より大きい音量レベルが呼び出される可能性があります。先にデバイスをミュートするか、統合のオプションで、音量が大きくなる変更をいつ許可するかを変更してください"},
         "maybe_added": {"message": "PEQプロファイルが追加された可能性があるため、再試行する前にプロファイルを確認してください: {error}"},
+        "maybe_pressed": {"message": "プレーヤーがメディアキーを受信したかどうかは不明です。キーは再送信されません: {error}"},
         "maybe_renamed": {"message": "PEQプロファイルはすでに新しい名前になっている可能性があるため、再試行する前に確認してください: {error}"},
         "maybe_saved": {"message": "シーンは上書きされた可能性も、されていない可能性もあります。確実にするには、もう一度保存してください: {error}"},
         "maybe_still_muted": {"message": "デバイスはまだミュートされている可能性があります: {error}"},

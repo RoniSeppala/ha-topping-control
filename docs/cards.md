@@ -54,6 +54,6 @@ Extra card. The settings of the device in the tabs Input, Output, Display and Ad
 
 ## TOPPING Control buttons
 
-Extra card. The buttons A, B, C1 and C2 of the remote control.
+Extra card. The buttons A, B, C1 and C2 of the remote control. If [media control](usage.md#media-control) is on, this card and the large and wide cards also have buttons for the previous track, play/pause and the next track.
 
 <img src="images/card-light-buttons.png" alt="The buttons card in a light theme" width="400" align="top"> <img src="images/card-dark-buttons.png" alt="The buttons card in a dark theme" width="400" align="top">

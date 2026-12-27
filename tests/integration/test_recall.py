@@ -794,7 +794,7 @@ async def test_a_button_without_a_known_function_is_unavailable(
     hass: HomeAssistant, setup_control: SetupControl
 ) -> None:
     device = RecallDevice()
-    device.settings["remote_a_key_function"] = 15
+    device.settings["remote_a_key_function"] = 12
     entry = await setup_control(device.configure, "fresh", loud_changes="any")
     entities = entity_ids(hass, entry)
     assert hass.states.is_state(entities["button_a"], "unavailable")

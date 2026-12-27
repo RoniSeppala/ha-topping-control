@@ -79,7 +79,12 @@
         "pressing": "Waarden, bis den Apparat d’Funktioun vum Knäppchen ausféiert.",
         "recalling": "Den Apparat rifft d’Zeen op. Dat dauert fënnef Sekonnen oder méi laang. Bis dohi funktionéiert nëmmen d’Stommschalten.",
         "dacMode": "Dës Knäppercher kënnen net benotzt ginn, soulaang de Line-Out-Modus DAC ass.",
-        "unknownFunction": "E Knäppche kann net benotzt ginn, soulaang seng Funktioun onbekannt ass."
+        "unknownFunction": "E Knäppche kann net benotzt ginn, soulaang seng Funktioun onbekannt ass.",
+        "media": "Mediesteierung",
+        "previousTrack": "Viregt Stéck",
+        "playPause": "Ofspillen/Paus",
+        "nextTrack": "Nächst Stéck",
+        "mediaBlocked": "D’Medienknäppercher funktionéieren nëmme mat der USB-Entrée an enger dauerhafter Verbindung."
     },
     "choices": "Choixen um Apparat",
     "offeredHint": "Nëmmen déi markéiert Choixe ginn op deenen anere Kaarten, vum Dréiknapp a vun der Télécommande ugebueden.",

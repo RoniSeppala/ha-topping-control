@@ -50,6 +50,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 async def async_setup_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> bool:
     """Require a successful status update and start entry-owned polling."""
     from homeassistant.const import CONF_ADDRESS, EVENT_HOMEASSISTANT_STOP
+    from homeassistant.core import HassJob
     from homeassistant.exceptions import ConfigEntryError
 
     from .coordinator import ToppingCoordinator
@@ -62,10 +63,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> b
         raise translated(ConfigEntryError, ErrorText("inconsistent_identity"))
     coordinator = ToppingCoordinator(hass, entry, address.upper())
 
+    await coordinator.media.async_load()
+
     async def on_stop(_: Event) -> None:
         await coordinator.async_shutdown()
 
     entry.async_on_unload(hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, on_stop))
+    # Runs before Home Assistant cancels the task that keeps the connection.
+    entry.async_on_unload(
+        hass.async_add_shutdown_job(HassJob(coordinator.media.async_stop))
+    )
+    # Changes over fresh connections are possible only once the entry is loaded.
+    entry.async_on_unload(entry.async_on_state_change(coordinator.media.check))
     try:
         if coordinator.monitoring_enabled:
             await coordinator.async_config_entry_first_refresh()
@@ -95,8 +104,10 @@ async def async_remove_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> 
     from homeassistant.const import CONF_ADDRESS
 
     from .issues import async_note_adapter, async_note_answer
+    from .media import async_remove_record
     from .transport import async_retry_cleanup
 
+    await async_remove_record(hass, entry.entry_id)
     async_note_answer(hass, entry.entry_id)
     if not hass.config_entries.async_entries(entry.domain):
         async_note_adapter(hass, permitted=True)

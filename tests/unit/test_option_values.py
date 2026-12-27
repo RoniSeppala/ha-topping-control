@@ -3,6 +3,7 @@
 import json
 import re
 from pathlib import Path
+from typing import Any
 
 from custom_components.topping_control.protocol import (
     EFFECT_OPTIONS,
@@ -34,6 +35,9 @@ UNCHANGED = {
     "vu_meter_level": ["+4dBu", "+10dBu"],
 }
 
+# Offered only after the values changed, so there is no old value to replace.
+ADDED = {"next_track": "Next Track"}
+
 
 def documented() -> dict[str, dict[str, str]]:
     """Return the new values and their old ones for each entity in the table."""
@@ -49,6 +53,10 @@ def documented() -> dict[str, dict[str, str]]:
     return result
 
 
+def added(entity: dict[str, Any]) -> dict[str, str]:
+    return {key: text for key, text in ADDED.items() if key in entity["state"]}
+
+
 def test_every_changed_value_is_documented_with_its_old_one() -> None:
     table = documented()
     names = set()
@@ -61,7 +69,7 @@ def test_every_changed_value_is_documented_with_its_old_one() -> None:
         names.add(entity["name"])
         assert list(options.values()) == list(entity["state"])
         # The old value was the English text.
-        assert table[entity["name"]] == entity["state"]
+        assert table[entity["name"]] | added(entity) == entity["state"]
     for key, entity in ENTITIES["sensor"].items():
         if key == "control_state" or "state" not in entity:
             continue

@@ -146,7 +146,7 @@ All listed values are **verified (hardware)** as accepted by the device. The lab
 | 390 | `spdif_select` | 0 "1", 1 "2" | yes (PR 96) |
 | 405 | `trigger_out` | 0 Follow Power, 1 Follow Line Out | yes (PR 96) |
 | 408 | `remote_mute` | 0 Device Mute, 1 Input-based | yes (PR 96) |
-| 356, 406, 380, 382 | `multifunction_key`, `multifunction_double_key`, `remote_a_key_function`, `remote_b_key_function` | 0 Input Select, 1 Output Select, 2 Home, 3 Brightness, 4 Dim screen, 5 Mute, 6 PEQ, 7 Power Trigger, 8 PCM Filter, 9 Gain, 11 Crossfeed, 13 Play/Pause, 14 Previous Track; the same list for all four keys. The knob menu on the device also reported 15, whose label is **unknown** | yes (PR 96) |
+| 356, 406, 380, 382 | `multifunction_key`, `multifunction_double_key`, `remote_a_key_function`, `remote_b_key_function` | 0 Input Select, 1 Output Select, 2 Home, 3 Brightness, 4 Dim screen, 5 Mute, 6 PEQ, 7 Power Trigger, 8 PCM Filter, 9 Gain, 11 Crossfeed, 13 Play/Pause, 14 Previous Track, 15 Next Track; the same list for all four keys. The app does not offer 15, see [media keys](#media-keys-pr-271) | yes (PR 96) |
 | 272 | `usb_mode` | 0 UAC 1.0, 1 UAC 2.0 | yes (PR 96) |
 | 288 | `mode` | 0 Preamp, 1 DAC (fixed level) | yes (PR 96) |
 | 364, 366, 410, 409, 411 | `input_options`, `output_options`, `pcm_options`, `peq_options`, `crossfeed_options` | Bit masks, see [ranges](#remaining-settings-pr-96) | yes (PR 96) |
@@ -232,6 +232,35 @@ On 27 December 2026 the official Android app saved both scenes, and a direct con
 - **The content of a stored scene cannot be read.** The reply is the only confirmation.
 - Saving in standby and in DAC mode was not tested.
 - **The integration** sends `401` and `402` only for the action `save_scene`. It reads the full status directly before, and refuses in standby, in DAC mode, with other firmware and while another change is running. It sends the command once and never repeats it. If the reply is missing or different after the command was sent, the error says that the scene may or may not have been overwritten (**verified (simulated)**).
+
+### Media keys (PR 271)
+
+On 27 December 2026 a direct Linux connection assigned media functions to the remote buttons and pressed them, while the computer on the USB port of the device logged the keys that it received. Conditions were one DX5 II with firmware V2.63, muted, over a local Bluetooth adapter with one persistent connection (connection interval 105 ms, latency 4). All statements are **verified (hardware)** unless marked. No frames were kept as a fixture.
+
+| Command | Data | Effect |
+| --- | --- | --- |
+| 380, 382 | `remote_a_key_function`, `remote_b_key_function` with 13, 14 or 15 | Assigns the function to button A or B |
+| 384, 386 | `{}` | Presses the button. The device sends one key to the computer: 13 play/pause, 14 previous track, 15 next track |
+
+- **There is no known command for a media key itself.** The device is a USB keyboard for the computer, and only its buttons send keys. A key over Bluetooth therefore needs a button with that function.
+- **One press sends one key.** Nothing else in the status changes. No event follows an assignment or a press, only the replies.
+- **Every step has to wait for the reply to the one before.** Without waiting, the device loses commands: five presses in a row sent one key, 3 of 7 replies were missing, and the original function was not restored. With waiting, all 40 keys arrived correctly, on A and B: single presses, quick presses with one assignment, and mixed ones.
+- **Times:** a reply takes 0.2 to 0.63 s. The key of a single press arrived after 0.9 to 1.2 s, and each further one after about 0.63 s. The original function was confirmed about 0.7 s after the last key.
+- **Through the integration:** on the same day, a test installation of Home Assistant 2026.12.2 on Linux (kernel 7.3) sent the keys in persistent mode, with a local adapter, firmware V2.63 and the device muted. The settings were read [over USB](usb-protocol.md) after each step, independently of Home Assistant.
+  - All 50 keys arrived correctly on A and B: single presses, 5 and 10 quick ones, and a mix of 6. The original function came back every time, and no other setting changed.
+  - With a connection interval of 45 ms, a key arrived after 0.16 to 0.23 s and each further one after about 0.1 s. Ten keys took at most 1.0 s. The first key after a reload, before the shorter interval, took 0.87 and 1.15 s.
+  - With button A permanently on Play/Pause, 3 of 3 keys arrived and the function stayed.
+  - Home Assistant was killed at the first of ten keys, which left button A on Next Track. The original function was back 10 s after the kill, and nothing else had changed.
+- **15 is Next Track for all four functions.** 356 and 406 accept it too. The status confirmed it, and the original functions were set again.
+
+| Active input | Key reaches the computer |
+| --- | --- |
+| USB | Yes |
+| OPT | **No.** The device accepts and confirms the assignment, the press and the restored function, but sends no key for 13, 14 or 15 |
+| COAX | **Unknown**, not tested |
+| BT (Bluetooth audio) | **Unknown**, not tested. Whether a key would go to the phone is unknown too |
+
+**The integration** sends media keys only with the input USB, and treats COAX and BT like OPT. It stores the original function before the first assignment, assigns the media function, presses, and restores the original function, each after the reply to the step before. It never presses without an assignment that the device has acknowledged for the same group of presses, also if the last status already shows the function, and never repeats a press. If the connection is lost in between, it reads the status first, and restores the function only if the button still has the one that it assigned. This is **verified (hardware)** in a test installation after Home Assistant was killed, and **verified (simulated)** for a connection that is lost during a press and for a function that was changed meanwhile. The original function comes from the last status, which can be about a minute old. Whether the device sends an event when the function of a remote button is changed in its own menu is **inferred** from the knob function, which does. Without that event, the integration would bring back the function from before the change, but a press still runs only the media function. VLC on Linux reacted to all three keys (**verified (hardware)**). Other players, and the same sequence through an ESPHome proxy, were not tested. [usb-protocol.md](usb-protocol.md#media-keys) has the keys as the computer receives them.
 
 ### Gain, volume step and balance (PR 83)
 

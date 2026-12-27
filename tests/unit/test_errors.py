@@ -117,6 +117,7 @@ def test_no_hard_coded_errors() -> None:
         "Unsupported action command",
         "Unsupported save command",
         "Unsupported range command",
+        "Unsupported media function",
     }
     shown = {
         "HomeAssistantError",

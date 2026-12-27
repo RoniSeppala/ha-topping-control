@@ -79,7 +79,12 @@
         "pressing": "Wag dat die toestel die knoppie se funksie uitvoer.",
         "recalling": "Die toestel roep die toneel op. Dit neem vyf sekondes of langer. Tot dan werk net demp.",
         "dacMode": "Hierdie knoppies kan nie gebruik word terwyl die lynuitsetmodus DAC is nie.",
-        "unknownFunction": "’n Knoppie kan nie gebruik word terwyl sy funksie onbekend is nie."
+        "unknownFunction": "’n Knoppie kan nie gebruik word terwyl sy funksie onbekend is nie.",
+        "media": "Mediabeheer",
+        "previousTrack": "Vorige snit",
+        "playPause": "Speel/onderbreek",
+        "nextTrack": "Volgende snit",
+        "mediaBlocked": "Die mediaknoppies werk slegs met die USB-inset en ’n blywende verbinding."
     },
     "choices": "Keuses op die toestel",
     "offeredHint": "Net die gemerkte keuses word op die ander kaarte en deur die draaiknop en die afstandbeheerder aangebied.",

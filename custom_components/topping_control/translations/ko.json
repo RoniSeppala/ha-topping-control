@@ -52,7 +52,8 @@
                     "max_volume_lo_bal": "LO BAL 최대 음량(dB)",
                     "max_volume_hpa_se_high": "HPA SE 최대 음량, 높은 게인(dB)",
                     "max_volume_hpa_bal_high": "HPA BAL 최대 음량, 높은 게인(dB)",
-                    "max_peq_boost": "PEQ 최대 부스트(dB)"
+                    "max_peq_boost": "PEQ 최대 부스트(dB)",
+                    "media_button": "미디어 제어"
                 },
                 "data_description": {
                     "monitoring_enabled": "이 옵션이 꺼져 있으면 블루투스 연결이 비어 있어 TOPPING 앱 등에서 사용할 수 있으며, 모든 구성요소는 사용할 수 없습니다.",
@@ -66,7 +67,8 @@
                     "max_volume_lo_bal": "Home Assistant가 이 출력에 설정해도 되는 최대 음량입니다. 이 필드가 비어 있으면 Home Assistant는 음량을 낮출 수만 있습니다.",
                     "max_volume_hpa_se_high": "헤드폰 게인이 높을 때 Home Assistant가 이 출력에 설정해도 되는 최대 음량입니다. 이 필드가 비어 있으면 Home Assistant는 음량을 낮출 수만 있습니다.",
                     "max_volume_hpa_bal_high": "헤드폰 게인이 높을 때 Home Assistant가 이 출력에 설정해도 되는 최대 음량입니다. 이 필드가 비어 있으면 Home Assistant는 음량을 낮출 수만 있습니다.",
-                    "max_peq_boost": "Home Assistant에서 PEQ 필터나 PEQ 프리앰프를 변경할 때 발생해도 되는 최대 부스트입니다. 부스트를 이 값보다 높이는 변경은 거부됩니다. 0 dB에서는 어떤 변경도 부스트를 발생시킬 수 없습니다. 선택할 수 있는 PEQ 슬롯은 제한하지 않으며, TOPPING 앱에도 영향을 주지 않습니다."
+                    "max_peq_boost": "Home Assistant에서 PEQ 필터나 PEQ 프리앰프를 변경할 때 발생해도 되는 최대 부스트입니다. 부스트를 이 값보다 높이는 변경은 거부됩니다. 0 dB에서는 어떤 변경도 부스트를 발생시킬 수 없습니다. 선택할 수 있는 PEQ 슬롯은 제한하지 않으며, TOPPING 앱에도 영향을 주지 않습니다.",
+                    "media_button": "“재생/일시 정지”, “다음 곡”, “이전 곡” 버튼을 추가합니다. 이 버튼은 기기의 USB 포트에 연결된 컴퓨터나 스트리머의 플레이어를 제어합니다. 입력이 USB인 동안에만 작동하며, 기기 제어와 지속 연결이 필요합니다. 버튼을 누를 때마다 Home Assistant는 선택한 리모컨 버튼에 잠시 미디어 기능을 지정하고, 그 버튼을 누른 다음 원래 기능을 복원합니다. 보통 1~2초인 이 시간 동안에는 실제 리모컨의 해당 버튼도 플레이어를 제어합니다. 그 사이에 연결이 끊기면 다음 연결 때 기능이 복원됩니다."
                 }
             }
         },
@@ -91,6 +93,13 @@
                 "muted": "음소거 중에만",
                 "limits": "언제든지, 음량 제한 내에서",
                 "any": "언제든지, 보호 없이"
+            }
+        },
+        "media_button": {
+            "options": {
+                "off": "끔",
+                "button_a": "리모컨 버튼 A 사용",
+                "button_b": "리모컨 버튼 B 사용"
             }
         },
         "peq_channel": {
@@ -416,7 +425,8 @@
                     "gain": "게인",
                     "crossfeed": "크로스피드",
                     "play_pause": "재생/일시 정지",
-                    "previous_track": "이전 곡"
+                    "previous_track": "이전 곡",
+                    "next_track": "다음 곡"
                 }
             },
             "multifunction_double_key_control": {
@@ -434,7 +444,8 @@
                     "gain": "게인",
                     "crossfeed": "크로스피드",
                     "play_pause": "재생/일시 정지",
-                    "previous_track": "이전 곡"
+                    "previous_track": "이전 곡",
+                    "next_track": "다음 곡"
                 }
             },
             "remote_a_key_function_control": {
@@ -452,7 +463,8 @@
                     "gain": "게인",
                     "crossfeed": "크로스피드",
                     "play_pause": "재생/일시 정지",
-                    "previous_track": "이전 곡"
+                    "previous_track": "이전 곡",
+                    "next_track": "다음 곡"
                 }
             },
             "remote_b_key_function_control": {
@@ -470,7 +482,8 @@
                     "gain": "게인",
                     "crossfeed": "크로스피드",
                     "play_pause": "재생/일시 정지",
-                    "previous_track": "이전 곡"
+                    "previous_track": "이전 곡",
+                    "next_track": "다음 곡"
                 }
             },
             "volume_memory_mode_control": {
@@ -511,7 +524,10 @@
             "scene_c1": {"name": "장면 C1 불러오기"},
             "scene_c2": {"name": "장면 C2 불러오기"},
             "button_a": {"name": "리모컨 버튼 A 누르기"},
-            "button_b": {"name": "리모컨 버튼 B 누르기"}
+            "button_b": {"name": "리모컨 버튼 B 누르기"},
+            "media_play_pause": {"name": "재생/일시 정지"},
+            "media_next_track": {"name": "다음 곡"},
+            "media_previous_track": {"name": "이전 곡"}
         },
         "binary_sensor": {
             "power": {"name": "전원"},
@@ -713,7 +729,8 @@
                     "gain": "게인",
                     "crossfeed": "크로스피드",
                     "play_pause": "재생/일시 정지",
-                    "previous_track": "이전 곡"
+                    "previous_track": "이전 곡",
+                    "next_track": "다음 곡"
                 }
             },
             "multifunction_key_raw": {
@@ -731,7 +748,8 @@
                     "gain": "게인",
                     "crossfeed": "크로스피드",
                     "play_pause": "재생/일시 정지",
-                    "previous_track": "이전 곡"
+                    "previous_track": "이전 곡",
+                    "next_track": "다음 곡"
                 }
             },
             "output_options_raw": {"name": "출력 옵션(원시 값)"},
@@ -775,7 +793,8 @@
                     "gain": "게인",
                     "crossfeed": "크로스피드",
                     "play_pause": "재생/일시 정지",
-                    "previous_track": "이전 곡"
+                    "previous_track": "이전 곡",
+                    "next_track": "다음 곡"
                 }
             },
             "remote_b_key_function_raw": {
@@ -793,7 +812,8 @@
                     "gain": "게인",
                     "crossfeed": "크로스피드",
                     "play_pause": "재생/일시 정지",
-                    "previous_track": "이전 곡"
+                    "previous_track": "이전 곡",
+                    "next_track": "다음 곡"
                 }
             },
             "remote_enable_raw": {
@@ -910,6 +930,7 @@
         "limit_exceeded": {"message": "요청한 음량이 설정된 최대 음량을 초과합니다"},
         "loud_change": {"message": "이 변경으로 더 큰 음량 레벨을 불러올 수 있습니다. 먼저 기기를 음소거하거나, 통합 구성 요소 옵션에서 소리가 커질 수 있는 변경을 언제 허용할지 바꿔 주세요"},
         "maybe_added": {"message": "PEQ 프로필이 추가되었을 수 있으니 다시 시도하기 전에 프로필을 확인해 주세요: {error}"},
+        "maybe_pressed": {"message": "플레이어가 미디어 키를 받았을 수도 있고 받지 못했을 수도 있으며, 키는 다시 전송되지 않습니다: {error}"},
         "maybe_renamed": {"message": "PEQ 프로필의 이름이 이미 새 이름으로 바뀌었을 수 있으니 다시 시도하기 전에 확인해 주세요: {error}"},
         "maybe_saved": {"message": "장면을 덮어썼을 수도 있고 아닐 수도 있습니다. 확실히 하려면 다시 저장해 주세요: {error}"},
         "maybe_still_muted": {"message": "기기가 아직 음소거되어 있을 수 있습니다: {error}"},

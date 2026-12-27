@@ -5,6 +5,7 @@ The full reference for options, entities, volume limits and troubleshooting. Sta
 - [Options](#options) and [connection modes](#connection-modes)
 - [Move from TOPPING BLE](#move-from-topping-ble), the old name of this integration
 - [Entities](#entities): [status](#status), [controls](#controls), [values in automations](#values-in-automations), [diagnostics](#diagnostic-sensors)
+- [Media control](#media-control): play/pause, next and previous track, and [where it works](#where-media-control-works)
 - [Device control](#device-control): [volume limits](#maximum-volume-limits), [changes that can recall a louder level](#changes-that-can-recall-a-louder-level), [rules for single controls](#rules-for-single-controls)
 - [Dashboard card](#dashboard-card)
 - [Troubleshooting](#troubleshooting), [diagnostics download](#diagnostics-download) and [debug log](#diagnostic-logging)
@@ -23,6 +24,7 @@ Open **Settings > Devices & services > TOPPING Control** and select the options 
 | Allow changes that can recall a louder level | Only while muted | See [changes that can recall a louder level](#changes-that-can-recall-a-louder-level) |
 | Maximum for each output, and for high headphone gain | −50 dB | See [volume limits](#maximum-volume-limits) |
 | Maximum PEQ boost (dB) | 0 dB | 0 to 24 dB in steps of 0.5. An empty field means 0 dB. How much boost a [change of the PEQ filters or preamp](#change-the-peq) from Home Assistant may cause |
+| Media control | Off | Adds buttons for play/pause, next and previous track, which work only with the USB input. See [media control](#media-control) |
 
 ## Move from TOPPING BLE
 
@@ -106,6 +108,7 @@ Controls are unavailable until you turn on **Device control** in the options.
 | Crossfeed C preset, Crossfeed S preset | Select | C1 or C2, or S1 to S4. Available while Crossfeed is set to those presets |
 | Recall scene C1, Recall scene C2 | Button | Recalls a scene stored on the device |
 | Press remote button A, Press remote button B | Button | Runs the function assigned to that button of the remote |
+| Play/Pause, Next track, Previous track | Button | Controls the player on the computer or streamer at the USB port. Only with the option [Media control](#media-control) |
 
 These are listed under **Configuration** on the device page:
 
@@ -125,7 +128,7 @@ These are listed under **Configuration** on the device page:
 | USB mode | Select | UAC 1.0 or 2.0 |
 | Power trigger, Trigger output | Select | What switches the device on, and what the trigger output follows |
 | Remote mute | Select | Whether mute applies to the device or to each input |
-| Knob press function, Knob double press function, Remote button A function, Remote button B function | Select | One of 13 functions |
+| Knob press function, Knob double press function, Remote button A function, Remote button B function | Select | One of 14 functions |
 | Remote control, aptX | Switch | The infrared remote and the aptX codec |
 | Enabled input, Enabled output | Switches | Which inputs and outputs the device offers. Disabled by default |
 | PCM filter range, PEQ range, Crossfeed range | Switches | Which choices the knob and the remote switch between. Disabled by default |
@@ -166,6 +169,7 @@ Home Assistant shows options and states as texts, and translates them. Automatio
 | Enabled inputs, Enabled outputs, Enabled PCM filters, Enabled PEQ slots, Enabled crossfeed presets | `None` → `none` |
 
 - The diagnostic sensors that show the same settings changed in the same way.
+- The functions of the knob and the remote buttons also have the newer value `next_track` for "Next Track". It has no old value.
 - Not changed: inputs, outputs, PEQ slots, volume step, USB mode, S/PDIF input, VU meter reference level, **Control state** and the choices of the action **Set enabled choices**. The entity IDs and the options of the integration did not change either.
 - An old value in an action is refused with an error that lists the valid ones, and nothing is sent to the device. **A trigger or condition with an old value gives no error, it just never matches.**
 - **Save your Home Assistant scenes again if they contain a selector of the DX5 II.** A scene with an old value leaves that setting as it is and applies the rest, for example the volume. Only the log has a warning. The scenes C1 and C2 on the device are not affected.
@@ -422,6 +426,39 @@ actions:
 | Standby | `standby` | Only **Power control** can be available |
 | Untested firmware | `unsupported_firmware` | Control has been tested only with firmware V2.63 and Bluetooth firmware 1.04. With other versions it stays off as a precaution, and it is not known whether it would work. Please [report](https://github.com/RoniSeppala/ha-topping-control/issues/new?template=device.yml) your version |
 | Unsupported setting | `unsupported_setting` | Another setting has a value with which control has not been tested. The attribute `detail` has the key of that setting, for example `headphone_gain` |
+
+## Media control
+
+The option **Media control** adds the buttons **Play/Pause**, **Next track** and **Previous track**. They work like the media keys of a keyboard. **The player must run on the computer or streamer that the USB port of the DAC is connected to.** The DAC does not report what is playing, so there are only buttons and no media player entity.
+
+### Where media control works
+
+| Situation | Media buttons |
+| --- | --- |
+| Input **USB** | **Available** (tested) |
+| Input **OPT** | Not available. The DAC sends no key to the computer (tested) |
+| Input **COAX** | Not available. Not tested |
+| Input **BT** (Bluetooth audio) | Not available. Not tested |
+| Standby | Not available |
+| Line out mode **DAC** | Not available |
+| **Fresh connection** | Not available. The buttons need the [persistent connection](#connection-modes) |
+| **Device control** off | Not available |
+
+### How media control works
+
+The DAC has no known command for a media key, but the buttons A and B of its remote control can have a media function. Choose one of them in the option. For each press, Home Assistant gives this button the media function, presses it over Bluetooth, and then restores its original function.
+
+- **The original function is kept.** You can still use the button on the remote for it. During a press, usually for less than 2 seconds, that button on the real remote also controls the player.
+- **The key usually arrives after about 0.2 seconds** through a local Bluetooth adapter on a new Linux, and after about a second otherwise. Quick presses are sent one after the other, up to ten at a time. Each further one takes 0.1 to 0.6 seconds. If one could not be sent within 20 seconds, it is dropped.
+- **If the button always has a media function anyway,** for example Play/Pause, Home Assistant still assigns it before that key. The last status could be older than a change in the menu of the DAC, and the press would then run another function. Nothing has to be restored afterwards.
+- **If the connection is lost during a press,** the function is restored at the next connection, also after a restart of Home Assistant. If you gave the button another function in the meantime, that one stays. If **Device control** is off, nothing is sent until you turn it on again.
+- **If you delete the entry while the DAC cannot be reached,** the button can keep the media function. Select its function again on the DAC, in the TOPPING app or with **Remote button A function** or **Remote button B function**.
+- **If you change the function of the button on the DAC itself,** wait about a minute before you press a media button. If the DAC does not report the change at once, a press before the next status would bring back the function from before your change. The press itself still sends only the media key.
+- **A press is never repeated.** If the DAC did not confirm it, the error says that the player may or may not have received the key.
+- **Mute** goes first, and other changes wait until the function is restored. **Press remote button A** and **B** and the scenes are refused during that time. While a change waits, further presses can be refused after ten keys, so that the change gets its turn.
+- With the option **Off**, the three buttons are removed.
+
+Tested with one DX5 II over a local Bluetooth adapter, in a test installation of Home Assistant: all three keys with the buttons A and B, quick and mixed presses, and a button that always has Play/Pause. The computer received every key once, and the original function was always restored, also after Home Assistant was killed during a press. VLC on Linux reacted to all three keys. Not tested: other players, an ESPHome proxy, the keys on the dashboard cards with the real device, a connection that is lost during a press, and everyday use.
 
 ## Device control
 

@@ -52,7 +52,8 @@
                     "max_volume_lo_bal": "Maksimum for LO BAL (dB)",
                     "max_volume_hpa_se_high": "Maksimum for HPA SE, høj forstærkning (dB)",
                     "max_volume_hpa_bal_high": "Maksimum for HPA BAL, høj forstærkning (dB)",
-                    "max_peq_boost": "Maksimalt PEQ-boost (dB)"
+                    "max_peq_boost": "Maksimalt PEQ-boost (dB)",
+                    "media_button": "Mediestyring"
                 },
                 "data_description": {
                     "monitoring_enabled": "Hvis dette er slået fra, er Bluetooth-forbindelsen fri, for eksempel til TOPPING-appen, og alle entiteter er utilgængelige.",
@@ -66,7 +67,8 @@
                     "max_volume_lo_bal": "Den højeste lydstyrke, som Home Assistant må indstille på denne udgang. Hvis feltet er tomt, kan Home Assistant kun skrue ned for lydstyrken.",
                     "max_volume_hpa_se_high": "Den højeste lydstyrke, som Home Assistant må indstille på denne udgang, mens forstærkningen for hovedtelefoner er høj. Hvis feltet er tomt, kan Home Assistant kun skrue ned for lydstyrken.",
                     "max_volume_hpa_bal_high": "Den højeste lydstyrke, som Home Assistant må indstille på denne udgang, mens forstærkningen for hovedtelefoner er høj. Hvis feltet er tomt, kan Home Assistant kun skrue ned for lydstyrken.",
-                    "max_peq_boost": "Det højeste boost, som en ændring af et PEQ-filter eller af PEQ-forforstærkningen fra Home Assistant må medføre. En ændring, der ville hæve boostet over denne værdi, afvises. Ved 0 dB må ingen ændring medføre et boost. Dette begrænser ikke, hvilken PEQ-plads der kan vælges, og det påvirker ikke TOPPING-appen."
+                    "max_peq_boost": "Det højeste boost, som en ændring af et PEQ-filter eller af PEQ-forforstærkningen fra Home Assistant må medføre. En ændring, der ville hæve boostet over denne værdi, afvises. Ved 0 dB må ingen ændring medføre et boost. Dette begrænser ikke, hvilken PEQ-plads der kan vælges, og det påvirker ikke TOPPING-appen.",
+                    "media_button": "Tilføjer knapperne ”Afspil/pause”, ”Næste nummer” og ”Forrige nummer”. De styrer afspilleren på den computer eller streamer, der er forbundet til enhedens USB-port. De virker kun, mens indgangen er USB, og kræver styring af enheden og en vedvarende forbindelse. Ved hvert tryk giver Home Assistant kortvarigt den valgte knap på fjernbetjeningen mediefunktionen, trykker på den og gendanner derefter dens oprindelige funktion. I dette tidsrum, normalt 1 til 2 sekunder, styrer den knap på den rigtige fjernbetjening også afspilleren. Hvis forbindelsen mistes undervejs, gendannes funktionen ved næste forbindelse."
                 }
             }
         },
@@ -91,6 +93,13 @@
                 "muted": "Kun når enheden er på lydløs",
                 "limits": "Når som helst, inden for lydstyrkegrænserne",
                 "any": "Når som helst, uden beskyttelse"
+            }
+        },
+        "media_button": {
+            "options": {
+                "off": "Fra",
+                "button_a": "Med knap A på fjernbetjeningen",
+                "button_b": "Med knap B på fjernbetjeningen"
             }
         },
         "peq_channel": {
@@ -416,7 +425,8 @@
                     "gain": "Forstærkning",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Afspil/pause",
-                    "previous_track": "Forrige nummer"
+                    "previous_track": "Forrige nummer",
+                    "next_track": "Næste nummer"
                 }
             },
             "multifunction_double_key_control": {
@@ -434,7 +444,8 @@
                     "gain": "Forstærkning",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Afspil/pause",
-                    "previous_track": "Forrige nummer"
+                    "previous_track": "Forrige nummer",
+                    "next_track": "Næste nummer"
                 }
             },
             "remote_a_key_function_control": {
@@ -452,7 +463,8 @@
                     "gain": "Forstærkning",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Afspil/pause",
-                    "previous_track": "Forrige nummer"
+                    "previous_track": "Forrige nummer",
+                    "next_track": "Næste nummer"
                 }
             },
             "remote_b_key_function_control": {
@@ -470,7 +482,8 @@
                     "gain": "Forstærkning",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Afspil/pause",
-                    "previous_track": "Forrige nummer"
+                    "previous_track": "Forrige nummer",
+                    "next_track": "Næste nummer"
                 }
             },
             "volume_memory_mode_control": {
@@ -511,7 +524,10 @@
             "scene_c1": {"name": "Gendan scene C1"},
             "scene_c2": {"name": "Gendan scene C2"},
             "button_a": {"name": "Tryk på knap A på fjernbetjeningen"},
-            "button_b": {"name": "Tryk på knap B på fjernbetjeningen"}
+            "button_b": {"name": "Tryk på knap B på fjernbetjeningen"},
+            "media_play_pause": {"name": "Afspil/pause"},
+            "media_next_track": {"name": "Næste nummer"},
+            "media_previous_track": {"name": "Forrige nummer"}
         },
         "binary_sensor": {
             "power": {"name": "Strøm"},
@@ -713,7 +729,8 @@
                     "gain": "Forstærkning",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Afspil/pause",
-                    "previous_track": "Forrige nummer"
+                    "previous_track": "Forrige nummer",
+                    "next_track": "Næste nummer"
                 }
             },
             "multifunction_key_raw": {
@@ -731,7 +748,8 @@
                     "gain": "Forstærkning",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Afspil/pause",
-                    "previous_track": "Forrige nummer"
+                    "previous_track": "Forrige nummer",
+                    "next_track": "Næste nummer"
                 }
             },
             "output_options_raw": {"name": "Valgmuligheder for udgang (råværdi)"},
@@ -775,7 +793,8 @@
                     "gain": "Forstærkning",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Afspil/pause",
-                    "previous_track": "Forrige nummer"
+                    "previous_track": "Forrige nummer",
+                    "next_track": "Næste nummer"
                 }
             },
             "remote_b_key_function_raw": {
@@ -793,7 +812,8 @@
                     "gain": "Forstærkning",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Afspil/pause",
-                    "previous_track": "Forrige nummer"
+                    "previous_track": "Forrige nummer",
+                    "next_track": "Næste nummer"
                 }
             },
             "remote_enable_raw": {
@@ -910,6 +930,7 @@
         "limit_exceeded": {"message": "Den ønskede lydstyrke overskrider det indstillede maksimum"},
         "loud_change": {"message": "Denne ændring kan gendanne et højere lydniveau: Sæt først enheden på lydløs, eller ændr i integrationens indstillinger, hvornår sådanne ændringer er tilladt"},
         "maybe_added": {"message": "PEQ-profilen er muligvis blevet tilføjet, så kontrollér profilerne, før du prøver igen: {error}"},
+        "maybe_pressed": {"message": "Afspilleren har måske modtaget medietasten, måske ikke, og den sendes ikke igen: {error}"},
         "maybe_renamed": {"message": "PEQ-profilen har muligvis allerede det nye navn, så kontrollér den, før du prøver igen: {error}"},
         "maybe_saved": {"message": "Scenen er muligvis blevet overskrevet, muligvis ikke. Gem den igen, hvis du vil være sikker: {error}"},
         "maybe_still_muted": {"message": "Enheden er muligvis stadig på lydløs: {error}"},

@@ -52,7 +52,8 @@
                     "max_volume_lo_bal": "Maximum LO BAL (dB)",
                     "max_volume_hpa_se_high": "Maximum HPA SE, vysoké zosilnenie (dB)",
                     "max_volume_hpa_bal_high": "Maximum HPA BAL, vysoké zosilnenie (dB)",
-                    "max_peq_boost": "Maximálne zdôraznenie PEQ (dB)"
+                    "max_peq_boost": "Maximálne zdôraznenie PEQ (dB)",
+                    "media_button": "Ovládanie médií"
                 },
                 "data_description": {
                     "monitoring_enabled": "Ak je táto možnosť vypnutá, pripojenie Bluetooth je voľné, napríklad pre aplikáciu TOPPING, a všetky entity sú nedostupné.",
@@ -66,7 +67,8 @@
                     "max_volume_lo_bal": "Najvyššia hlasitosť, ktorú smie Home Assistant na tomto výstupe nastaviť. Ak je toto pole prázdne, Home Assistant môže hlasitosť iba znížiť.",
                     "max_volume_hpa_se_high": "Najvyššia hlasitosť, ktorú smie Home Assistant na tomto výstupe nastaviť, keď je zosilnenie slúchadiel vysoké. Ak je toto pole prázdne, Home Assistant môže hlasitosť iba znížiť.",
                     "max_volume_hpa_bal_high": "Najvyššia hlasitosť, ktorú smie Home Assistant na tomto výstupe nastaviť, keď je zosilnenie slúchadiel vysoké. Ak je toto pole prázdne, Home Assistant môže hlasitosť iba znížiť.",
-                    "max_peq_boost": "Najvyššie zdôraznenie, ktoré smie spôsobiť zmena filtra PEQ alebo predzosilnenia PEQ z Home Assistant. Zmena, ktorá by zvýšila zdôraznenie nad túto hodnotu, bude odmietnutá. Pri 0 dB nesmie žiadna zmena spôsobiť zdôraznenie. Neobmedzuje to, ktorý slot PEQ možno vybrať, a neovplyvňuje to aplikáciu TOPPING."
+                    "max_peq_boost": "Najvyššie zdôraznenie, ktoré smie spôsobiť zmena filtra PEQ alebo predzosilnenia PEQ z Home Assistant. Zmena, ktorá by zvýšila zdôraznenie nad túto hodnotu, bude odmietnutá. Pri 0 dB nesmie žiadna zmena spôsobiť zdôraznenie. Neobmedzuje to, ktorý slot PEQ možno vybrať, a neovplyvňuje to aplikáciu TOPPING.",
+                    "media_button": "Pridá tlačidlá „Prehrať/pozastaviť“, „Nasledujúca skladba“ a „Predchádzajúca skladba“. Ovládajú prehrávač v počítači alebo streameri, ktorý je pripojený k USB portu zariadenia. Fungujú iba vtedy, keď je vstup USB, a vyžadujú ovládanie zariadenia a trvalé pripojenie. Pri každom stlačení Home Assistant nakrátko priradí zvolenému tlačidlu diaľkového ovládania mediálnu funkciu, stlačí ho a potom obnoví jeho pôvodnú funkciu. Počas tohto času, zvyčajne 1 až 2 sekundy, ovláda prehrávač aj toto tlačidlo na skutočnom diaľkovom ovládaní. Ak sa medzitým pripojenie stratí, funkcia sa obnoví pri ďalšom pripojení."
                 }
             }
         },
@@ -91,6 +93,13 @@
                 "muted": "Iba počas stlmenia",
                 "limits": "Kedykoľvek, v rámci limitov hlasitosti",
                 "any": "Kedykoľvek, bez ochrany"
+            }
+        },
+        "media_button": {
+            "options": {
+                "off": "Vypnuté",
+                "button_a": "Tlačidlom A diaľkového ovládania",
+                "button_b": "Tlačidlom B diaľkového ovládania"
             }
         },
         "peq_channel": {
@@ -416,7 +425,8 @@
                     "gain": "Zosilnenie",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Prehrať/pozastaviť",
-                    "previous_track": "Predchádzajúca skladba"
+                    "previous_track": "Predchádzajúca skladba",
+                    "next_track": "Nasledujúca skladba"
                 }
             },
             "multifunction_double_key_control": {
@@ -434,7 +444,8 @@
                     "gain": "Zosilnenie",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Prehrať/pozastaviť",
-                    "previous_track": "Predchádzajúca skladba"
+                    "previous_track": "Predchádzajúca skladba",
+                    "next_track": "Nasledujúca skladba"
                 }
             },
             "remote_a_key_function_control": {
@@ -452,7 +463,8 @@
                     "gain": "Zosilnenie",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Prehrať/pozastaviť",
-                    "previous_track": "Predchádzajúca skladba"
+                    "previous_track": "Predchádzajúca skladba",
+                    "next_track": "Nasledujúca skladba"
                 }
             },
             "remote_b_key_function_control": {
@@ -470,7 +482,8 @@
                     "gain": "Zosilnenie",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Prehrať/pozastaviť",
-                    "previous_track": "Predchádzajúca skladba"
+                    "previous_track": "Predchádzajúca skladba",
+                    "next_track": "Nasledujúca skladba"
                 }
             },
             "volume_memory_mode_control": {
@@ -511,7 +524,10 @@
             "scene_c1": {"name": "Vyvolať scénu C1"},
             "scene_c2": {"name": "Vyvolať scénu C2"},
             "button_a": {"name": "Stlačiť tlačidlo A diaľkového ovládania"},
-            "button_b": {"name": "Stlačiť tlačidlo B diaľkového ovládania"}
+            "button_b": {"name": "Stlačiť tlačidlo B diaľkového ovládania"},
+            "media_play_pause": {"name": "Prehrať/pozastaviť"},
+            "media_next_track": {"name": "Nasledujúca skladba"},
+            "media_previous_track": {"name": "Predchádzajúca skladba"}
         },
         "binary_sensor": {
             "power": {"name": "Napájanie"},
@@ -713,7 +729,8 @@
                     "gain": "Zosilnenie",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Prehrať/pozastaviť",
-                    "previous_track": "Predchádzajúca skladba"
+                    "previous_track": "Predchádzajúca skladba",
+                    "next_track": "Nasledujúca skladba"
                 }
             },
             "multifunction_key_raw": {
@@ -731,7 +748,8 @@
                     "gain": "Zosilnenie",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Prehrať/pozastaviť",
-                    "previous_track": "Predchádzajúca skladba"
+                    "previous_track": "Predchádzajúca skladba",
+                    "next_track": "Nasledujúca skladba"
                 }
             },
             "output_options_raw": {"name": "Možnosti výstupov (nespracované)"},
@@ -775,7 +793,8 @@
                     "gain": "Zosilnenie",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Prehrať/pozastaviť",
-                    "previous_track": "Predchádzajúca skladba"
+                    "previous_track": "Predchádzajúca skladba",
+                    "next_track": "Nasledujúca skladba"
                 }
             },
             "remote_b_key_function_raw": {
@@ -793,7 +812,8 @@
                     "gain": "Zosilnenie",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Prehrať/pozastaviť",
-                    "previous_track": "Predchádzajúca skladba"
+                    "previous_track": "Predchádzajúca skladba",
+                    "next_track": "Nasledujúca skladba"
                 }
             },
             "remote_enable_raw": {
@@ -910,6 +930,7 @@
         "limit_exceeded": {"message": "Požadovaná hlasitosť prekračuje nastavené maximum"},
         "loud_change": {"message": "Táto zmena môže obnoviť hlasnejšiu úroveň: najprv zariadenie stlmte alebo v možnostiach integrácie zmeňte, kedy sú hlasné zmeny povolené"},
         "maybe_added": {"message": "Profil PEQ mohol byť pridaný, preto pred ďalším pokusom skontrolujte profily: {error}"},
+        "maybe_pressed": {"message": "Prehrávač mohol, ale nemusel dostať mediálny kláves, a ten sa neposiela znova: {error}"},
         "maybe_renamed": {"message": "Profil PEQ už môže mať nový názov, preto ho pred ďalším pokusom skontrolujte: {error}"},
         "maybe_saved": {"message": "Scéna mohla, ale nemusela byť prepísaná. Ak si chcete byť istí, uložte ju znova: {error}"},
         "maybe_still_muted": {"message": "Zariadenie môže byť stále stlmené: {error}"},

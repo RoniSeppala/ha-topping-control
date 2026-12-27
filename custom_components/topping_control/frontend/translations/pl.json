@@ -79,7 +79,12 @@
         "pressing": "Oczekiwanie, aż urządzenie wykona funkcję przycisku.",
         "recalling": "Urządzenie przywołuje scenę. Trwa to pięć sekund lub dłużej. Do tego czasu działa tylko wyciszenie.",
         "dacMode": "Tych przycisków nie można używać, gdy tryb wyjścia liniowego to DAC.",
-        "unknownFunction": "Nie można użyć przycisku, dopóki jego funkcja jest nieznana."
+        "unknownFunction": "Nie można użyć przycisku, dopóki jego funkcja jest nieznana.",
+        "media": "Sterowanie multimediami",
+        "previousTrack": "Poprzedni utwór",
+        "playPause": "Odtwarzaj/pauza",
+        "nextTrack": "Następny utwór",
+        "mediaBlocked": "Przyciski multimedialne działają tylko z wejściem USB i stałym połączeniem."
     },
     "choices": "Pozycje w urządzeniu",
     "offeredHint": "Tylko zaznaczone pozycje są dostępne na pozostałych kartach oraz za pomocą pokrętła urządzenia i pilota.",

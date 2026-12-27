@@ -52,7 +52,8 @@
                     "max_volume_lo_bal": "Máximo de LO BAL (dB)",
                     "max_volume_hpa_se_high": "Máximo de HPA SE, ganho alto (dB)",
                     "max_volume_hpa_bal_high": "Máximo de HPA BAL, ganho alto (dB)",
-                    "max_peq_boost": "Reforço máximo do PEQ (dB)"
+                    "max_peq_boost": "Reforço máximo do PEQ (dB)",
+                    "media_button": "Controlo multimédia"
                 },
                 "data_description": {
                     "monitoring_enabled": "Se esta opção estiver desativada, a ligação Bluetooth fica livre, por exemplo para a aplicação TOPPING, e todas as entidades ficam indisponíveis.",
@@ -66,7 +67,8 @@
                     "max_volume_lo_bal": "O volume mais alto que o Home Assistant pode definir nesta saída. Se este campo estiver vazio, o Home Assistant só pode baixar o volume.",
                     "max_volume_hpa_se_high": "O volume mais alto que o Home Assistant pode definir nesta saída enquanto o ganho dos auscultadores for alto. Se este campo estiver vazio, o Home Assistant só pode baixar o volume.",
                     "max_volume_hpa_bal_high": "O volume mais alto que o Home Assistant pode definir nesta saída enquanto o ganho dos auscultadores for alto. Se este campo estiver vazio, o Home Assistant só pode baixar o volume.",
-                    "max_peq_boost": "O maior reforço que uma alteração de um filtro do PEQ ou da pré-amplificação do PEQ a partir do Home Assistant pode causar. Uma alteração que aumentaria o reforço acima deste valor é recusada. Com 0 dB, nenhuma alteração pode causar reforço. Isto não limita a ranhura de PEQ que pode ser selecionada, e não afeta a aplicação TOPPING."
+                    "max_peq_boost": "O maior reforço que uma alteração de um filtro do PEQ ou da pré-amplificação do PEQ a partir do Home Assistant pode causar. Uma alteração que aumentaria o reforço acima deste valor é recusada. Com 0 dB, nenhuma alteração pode causar reforço. Isto não limita a ranhura de PEQ que pode ser selecionada, e não afeta a aplicação TOPPING.",
+                    "media_button": "Adiciona os botões «Reproduzir/pausar», «Faixa seguinte» e «Faixa anterior». Estes controlam o leitor no computador ou streamer ligado à porta USB do dispositivo. Só funcionam enquanto a entrada for USB e precisam do controlo do dispositivo e de uma ligação permanente. Em cada toque, o Home Assistant atribui por breves instantes a função multimédia ao botão do comando escolhido, prime-o e depois repõe a sua função original. Durante este tempo, normalmente 1 a 2 segundos, esse botão no comando real também controla o leitor. Se a ligação se perder entretanto, a função é reposta na ligação seguinte."
                 }
             }
         },
@@ -91,6 +93,13 @@
                 "muted": "Apenas enquanto estiver silenciado",
                 "limits": "A qualquer momento, dentro dos limites de volume",
                 "any": "A qualquer momento, sem proteção"
+            }
+        },
+        "media_button": {
+            "options": {
+                "off": "Desligado",
+                "button_a": "Com o botão A do comando",
+                "button_b": "Com o botão B do comando"
             }
         },
         "peq_channel": {
@@ -416,7 +425,8 @@
                     "gain": "Ganho",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Reproduzir/pausar",
-                    "previous_track": "Faixa anterior"
+                    "previous_track": "Faixa anterior",
+                    "next_track": "Faixa seguinte"
                 }
             },
             "multifunction_double_key_control": {
@@ -434,7 +444,8 @@
                     "gain": "Ganho",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Reproduzir/pausar",
-                    "previous_track": "Faixa anterior"
+                    "previous_track": "Faixa anterior",
+                    "next_track": "Faixa seguinte"
                 }
             },
             "remote_a_key_function_control": {
@@ -452,7 +463,8 @@
                     "gain": "Ganho",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Reproduzir/pausar",
-                    "previous_track": "Faixa anterior"
+                    "previous_track": "Faixa anterior",
+                    "next_track": "Faixa seguinte"
                 }
             },
             "remote_b_key_function_control": {
@@ -470,7 +482,8 @@
                     "gain": "Ganho",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Reproduzir/pausar",
-                    "previous_track": "Faixa anterior"
+                    "previous_track": "Faixa anterior",
+                    "next_track": "Faixa seguinte"
                 }
             },
             "volume_memory_mode_control": {
@@ -511,7 +524,10 @@
             "scene_c1": {"name": "Recuperar cenário C1"},
             "scene_c2": {"name": "Recuperar cenário C2"},
             "button_a": {"name": "Premir o botão A do comando"},
-            "button_b": {"name": "Premir o botão B do comando"}
+            "button_b": {"name": "Premir o botão B do comando"},
+            "media_play_pause": {"name": "Reproduzir/pausar"},
+            "media_next_track": {"name": "Faixa seguinte"},
+            "media_previous_track": {"name": "Faixa anterior"}
         },
         "binary_sensor": {
             "power": {"name": "Ligar/desligar"},
@@ -713,7 +729,8 @@
                     "gain": "Ganho",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Reproduzir/pausar",
-                    "previous_track": "Faixa anterior"
+                    "previous_track": "Faixa anterior",
+                    "next_track": "Faixa seguinte"
                 }
             },
             "multifunction_key_raw": {
@@ -731,7 +748,8 @@
                     "gain": "Ganho",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Reproduzir/pausar",
-                    "previous_track": "Faixa anterior"
+                    "previous_track": "Faixa anterior",
+                    "next_track": "Faixa seguinte"
                 }
             },
             "output_options_raw": {"name": "Opções de saída (valor bruto)"},
@@ -775,7 +793,8 @@
                     "gain": "Ganho",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Reproduzir/pausar",
-                    "previous_track": "Faixa anterior"
+                    "previous_track": "Faixa anterior",
+                    "next_track": "Faixa seguinte"
                 }
             },
             "remote_b_key_function_raw": {
@@ -793,7 +812,8 @@
                     "gain": "Ganho",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Reproduzir/pausar",
-                    "previous_track": "Faixa anterior"
+                    "previous_track": "Faixa anterior",
+                    "next_track": "Faixa seguinte"
                 }
             },
             "remote_enable_raw": {
@@ -910,6 +930,7 @@
         "limit_exceeded": {"message": "O volume pedido excede o máximo configurado"},
         "loud_change": {"message": "Esta alteração pode recuperar um volume mais alto: silencie primeiro o dispositivo, ou altere nas opções da integração quando estas alterações são permitidas"},
         "maybe_added": {"message": "O perfil de PEQ pode ter sido adicionado, por isso verifique os perfis antes de tentar novamente: {error}"},
+        "maybe_pressed": {"message": "O leitor pode ou não ter recebido a tecla multimédia, e esta não é enviada novamente: {error}"},
         "maybe_renamed": {"message": "O perfil de PEQ pode já ter o novo nome, por isso verifique-o antes de tentar novamente: {error}"},
         "maybe_saved": {"message": "O cenário pode ou não ter sido substituído. Guarde-o novamente se quiser ter a certeza: {error}"},
         "maybe_still_muted": {"message": "O dispositivo pode ainda estar silenciado: {error}"},

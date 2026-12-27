@@ -52,7 +52,8 @@
                     "max_volume_lo_bal": "LO BAL maximuma (dB)",
                     "max_volume_hpa_se_high": "HPA SE maximuma, magas erősítés (dB)",
                     "max_volume_hpa_bal_high": "HPA BAL maximuma, magas erősítés (dB)",
-                    "max_peq_boost": "Legnagyobb PEQ-kiemelés (dB)"
+                    "max_peq_boost": "Legnagyobb PEQ-kiemelés (dB)",
+                    "media_button": "Médiavezérlés"
                 },
                 "data_description": {
                     "monitoring_enabled": "Ha ez a beállítás ki van kapcsolva, a Bluetooth-kapcsolat szabad, például a TOPPING alkalmazás számára, és egyik entitás sem elérhető.",
@@ -66,7 +67,8 @@
                     "max_volume_lo_bal": "A legmagasabb hangerő, amelyet a Home Assistant beállíthat ezen a kimeneten. Ha ez a mező üres, a Home Assistant csak csökkentheti a hangerőt.",
                     "max_volume_hpa_se_high": "A legmagasabb hangerő, amelyet a Home Assistant beállíthat ezen a kimeneten, amikor a fejhallgató erősítése magas. Ha ez a mező üres, a Home Assistant csak csökkentheti a hangerőt.",
                     "max_volume_hpa_bal_high": "A legmagasabb hangerő, amelyet a Home Assistant beállíthat ezen a kimeneten, amikor a fejhallgató erősítése magas. Ha ez a mező üres, a Home Assistant csak csökkentheti a hangerőt.",
-                    "max_peq_boost": "A legnagyobb kiemelés, amelyet egy PEQ-szűrőnek vagy a PEQ-előerősítésnek a Home Assistantból végzett módosítása okozhat. Az a módosítás, amely a kiemelést ezen érték fölé emelné, el lesz utasítva. 0 dB esetén egyetlen módosítás sem okozhat kiemelést. Ez nem korlátozza, melyik PEQ-tárhely választható ki, és nincs hatással a TOPPING alkalmazásra."
+                    "max_peq_boost": "A legnagyobb kiemelés, amelyet egy PEQ-szűrőnek vagy a PEQ-előerősítésnek a Home Assistantból végzett módosítása okozhat. Az a módosítás, amely a kiemelést ezen érték fölé emelné, el lesz utasítva. 0 dB esetén egyetlen módosítás sem okozhat kiemelést. Ez nem korlátozza, melyik PEQ-tárhely választható ki, és nincs hatással a TOPPING alkalmazásra.",
+                    "media_button": "Hozzáadja a következő gombokat: „Lejátszás/szünet”, „Következő szám” és „Előző szám”. Ezek az eszköz USB-portjához csatlakoztatott számítógépen vagy streameren lévő lejátszót vezérlik. Csak akkor működnek, ha a bemenet USB, és szükség van hozzájuk az eszközvezérlésre és az állandó kapcsolatra. Minden gombnyomáskor a Home Assistant rövid időre a médiafunkciót adja a kiválasztott távirányítógombnak, megnyomja azt, majd visszaállítja az eredeti funkcióját. Ez idő alatt, általában 1–2 másodpercig, a valódi távirányítón lévő ugyanezen gomb is a lejátszót vezérli. Ha közben megszakad a kapcsolat, a funkció a következő csatlakozáskor áll vissza."
                 }
             }
         },
@@ -91,6 +93,13 @@
                 "muted": "Csak némított állapotban",
                 "limits": "Bármikor, a hangerőkorlátokon belül",
                 "any": "Bármikor, védelem nélkül"
+            }
+        },
+        "media_button": {
+            "options": {
+                "off": "Ki",
+                "button_a": "A távirányító A gombjával",
+                "button_b": "A távirányító B gombjával"
             }
         },
         "peq_channel": {
@@ -416,7 +425,8 @@
                     "gain": "Erősítés",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Lejátszás/szünet",
-                    "previous_track": "Előző szám"
+                    "previous_track": "Előző szám",
+                    "next_track": "Következő szám"
                 }
             },
             "multifunction_double_key_control": {
@@ -434,7 +444,8 @@
                     "gain": "Erősítés",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Lejátszás/szünet",
-                    "previous_track": "Előző szám"
+                    "previous_track": "Előző szám",
+                    "next_track": "Következő szám"
                 }
             },
             "remote_a_key_function_control": {
@@ -452,7 +463,8 @@
                     "gain": "Erősítés",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Lejátszás/szünet",
-                    "previous_track": "Előző szám"
+                    "previous_track": "Előző szám",
+                    "next_track": "Következő szám"
                 }
             },
             "remote_b_key_function_control": {
@@ -470,7 +482,8 @@
                     "gain": "Erősítés",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Lejátszás/szünet",
-                    "previous_track": "Előző szám"
+                    "previous_track": "Előző szám",
+                    "next_track": "Következő szám"
                 }
             },
             "volume_memory_mode_control": {
@@ -511,7 +524,10 @@
             "scene_c1": {"name": "C1 jelenet előhívása"},
             "scene_c2": {"name": "C2 jelenet előhívása"},
             "button_a": {"name": "Távirányító A gombjának megnyomása"},
-            "button_b": {"name": "Távirányító B gombjának megnyomása"}
+            "button_b": {"name": "Távirányító B gombjának megnyomása"},
+            "media_play_pause": {"name": "Lejátszás/szünet"},
+            "media_next_track": {"name": "Következő szám"},
+            "media_previous_track": {"name": "Előző szám"}
         },
         "binary_sensor": {
             "power": {"name": "Tápellátás"},
@@ -713,7 +729,8 @@
                     "gain": "Erősítés",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Lejátszás/szünet",
-                    "previous_track": "Előző szám"
+                    "previous_track": "Előző szám",
+                    "next_track": "Következő szám"
                 }
             },
             "multifunction_key_raw": {
@@ -731,7 +748,8 @@
                     "gain": "Erősítés",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Lejátszás/szünet",
-                    "previous_track": "Előző szám"
+                    "previous_track": "Előző szám",
+                    "next_track": "Következő szám"
                 }
             },
             "output_options_raw": {"name": "Kimeneti opciók (nyers)"},
@@ -775,7 +793,8 @@
                     "gain": "Erősítés",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Lejátszás/szünet",
-                    "previous_track": "Előző szám"
+                    "previous_track": "Előző szám",
+                    "next_track": "Következő szám"
                 }
             },
             "remote_b_key_function_raw": {
@@ -793,7 +812,8 @@
                     "gain": "Erősítés",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Lejátszás/szünet",
-                    "previous_track": "Előző szám"
+                    "previous_track": "Előző szám",
+                    "next_track": "Következő szám"
                 }
             },
             "remote_enable_raw": {
@@ -910,6 +930,7 @@
         "limit_exceeded": {"message": "A kért hangerő meghaladja a beállított maximumot"},
         "loud_change": {"message": "Ez a módosítás hangosabb szintet állíthat vissza: előbb némítsa el az eszközt, vagy módosítsa az integráció opcióiban, hogy mikor engedélyezettek a hangosabb szintet visszaállító módosítások"},
         "maybe_added": {"message": "Lehet, hogy a PEQ-profil hozzá lett adva, ezért ellenőrizze a profilokat, mielőtt újra próbálkozik: {error}"},
+        "maybe_pressed": {"message": "Lehet, hogy a lejátszó megkapta a médiabillentyűt, de az is lehet, hogy nem, és az nem lesz újra elküldve: {error}"},
         "maybe_renamed": {"message": "Lehet, hogy a PEQ-profilnak már az új neve van, ezért ellenőrizze, mielőtt újra próbálkozik: {error}"},
         "maybe_saved": {"message": "Lehet, hogy a jelenet felül lett írva, de az is lehet, hogy nem. Ha biztos akar lenni benne, mentse újra: {error}"},
         "maybe_still_muted": {"message": "Lehet, hogy az eszköz még némítva van: {error}"},

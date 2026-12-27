@@ -79,7 +79,12 @@
         "pressing": "正在等待设备执行按钮的功能。",
         "recalling": "设备正在调用场景。这需要五秒或更长时间。在此之前，只有静音可用。",
         "dacMode": "线路输出模式为 DAC 时，无法使用这些按钮。",
-        "unknownFunction": "按钮功能未知时，无法使用该按钮。"
+        "unknownFunction": "按钮功能未知时，无法使用该按钮。",
+        "media": "媒体控制",
+        "previousTrack": "上一曲",
+        "playPause": "播放/暂停",
+        "nextTrack": "下一曲",
+        "mediaBlocked": "媒体按钮仅在使用 USB 输入和持久连接时起作用。"
     },
     "choices": "设备上的可选项",
     "offeredHint": "其他卡片、旋钮和遥控器仅提供已标记的可选项。",

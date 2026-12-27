@@ -79,7 +79,12 @@
         "pressing": "Čeká se, až zařízení provede funkci tlačítka.",
         "recalling": "Zařízení vyvolává scénu. Trvá to pět sekund nebo déle. Do té doby funguje pouze ztlumení.",
         "dacMode": "Tato tlačítka nelze použít, když je režim linkového výstupu DAC.",
-        "unknownFunction": "Tlačítko nelze použít, dokud není známá jeho funkce."
+        "unknownFunction": "Tlačítko nelze použít, dokud není známá jeho funkce.",
+        "media": "Ovládání médií",
+        "previousTrack": "Předchozí stopa",
+        "playPause": "Přehrát/Pozastavit",
+        "nextTrack": "Další stopa",
+        "mediaBlocked": "Mediální tlačítka fungují pouze se vstupem USB a trvalým připojením."
     },
     "choices": "Položky v zařízení",
     "offeredHint": "Na ostatních kartách, otočným ovladačem a dálkovým ovládáním lze vybrat pouze označené položky.",

@@ -52,7 +52,8 @@
                     "max_volume_lo_bal": "Maxim LO BAL (dB)",
                     "max_volume_hpa_se_high": "Maxim HPA SE, amplificare ridicată (dB)",
                     "max_volume_hpa_bal_high": "Maxim HPA BAL, amplificare ridicată (dB)",
-                    "max_peq_boost": "Accentuare maximă PEQ (dB)"
+                    "max_peq_boost": "Accentuare maximă PEQ (dB)",
+                    "media_button": "Control media"
                 },
                 "data_description": {
                     "monitoring_enabled": "Dacă această opțiune este dezactivată, conexiunea Bluetooth este liberă, de exemplu pentru aplicația TOPPING, și toate entitățile sunt indisponibile.",
@@ -66,7 +67,8 @@
                     "max_volume_lo_bal": "Cel mai mare volum pe care Home Assistant îl poate seta la această ieșire. Dacă acest câmp este gol, Home Assistant poate doar să reducă volumul.",
                     "max_volume_hpa_se_high": "Cel mai mare volum pe care Home Assistant îl poate seta la această ieșire cât timp amplificarea căștilor este ridicată. Dacă acest câmp este gol, Home Assistant poate doar să reducă volumul.",
                     "max_volume_hpa_bal_high": "Cel mai mare volum pe care Home Assistant îl poate seta la această ieșire cât timp amplificarea căștilor este ridicată. Dacă acest câmp este gol, Home Assistant poate doar să reducă volumul.",
-                    "max_peq_boost": "Cea mai mare accentuare pe care o poate provoca o modificare a unui filtru PEQ sau a preamplificării PEQ din Home Assistant. O modificare care ar ridica accentuarea peste această valoare este refuzată. La 0 dB, nicio modificare nu poate provoca o accentuare. Aceasta nu limitează ce slot PEQ poate fi selectat și nu afectează aplicația TOPPING."
+                    "max_peq_boost": "Cea mai mare accentuare pe care o poate provoca o modificare a unui filtru PEQ sau a preamplificării PEQ din Home Assistant. O modificare care ar ridica accentuarea peste această valoare este refuzată. La 0 dB, nicio modificare nu poate provoca o accentuare. Aceasta nu limitează ce slot PEQ poate fi selectat și nu afectează aplicația TOPPING.",
+                    "media_button": "Adaugă butoanele „Redare/pauză”, „Piesa următoare” și „Piesa anterioară”. Acestea controlează playerul de pe computerul sau streamerul conectat la portul USB al dispozitivului. Funcționează numai cât timp intrarea este USB și necesită controlul dispozitivului și o conexiune persistentă. La fiecare apăsare, Home Assistant atribuie pentru scurt timp butonului de telecomandă ales funcția media, îl apasă, apoi îi restabilește funcția inițială. În acest timp, de obicei 1 până la 2 secunde, acel buton de pe telecomanda reală controlează și el playerul. Dacă între timp conexiunea se pierde, funcția este restabilită la următoarea conectare."
                 }
             }
         },
@@ -91,6 +93,13 @@
                 "muted": "Numai cu sunetul dezactivat",
                 "limits": "Oricând, în limitele de volum",
                 "any": "Oricând, fără protecție"
+            }
+        },
+        "media_button": {
+            "options": {
+                "off": "Oprit",
+                "button_a": "Cu butonul A al telecomenzii",
+                "button_b": "Cu butonul B al telecomenzii"
             }
         },
         "peq_channel": {
@@ -416,7 +425,8 @@
                     "gain": "Amplificare",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Redare/pauză",
-                    "previous_track": "Piesa anterioară"
+                    "previous_track": "Piesa anterioară",
+                    "next_track": "Piesa următoare"
                 }
             },
             "multifunction_double_key_control": {
@@ -434,7 +444,8 @@
                     "gain": "Amplificare",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Redare/pauză",
-                    "previous_track": "Piesa anterioară"
+                    "previous_track": "Piesa anterioară",
+                    "next_track": "Piesa următoare"
                 }
             },
             "remote_a_key_function_control": {
@@ -452,7 +463,8 @@
                     "gain": "Amplificare",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Redare/pauză",
-                    "previous_track": "Piesa anterioară"
+                    "previous_track": "Piesa anterioară",
+                    "next_track": "Piesa următoare"
                 }
             },
             "remote_b_key_function_control": {
@@ -470,7 +482,8 @@
                     "gain": "Amplificare",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Redare/pauză",
-                    "previous_track": "Piesa anterioară"
+                    "previous_track": "Piesa anterioară",
+                    "next_track": "Piesa următoare"
                 }
             },
             "volume_memory_mode_control": {
@@ -511,7 +524,10 @@
             "scene_c1": {"name": "Încarcă scena C1"},
             "scene_c2": {"name": "Încarcă scena C2"},
             "button_a": {"name": "Apasă butonul A al telecomenzii"},
-            "button_b": {"name": "Apasă butonul B al telecomenzii"}
+            "button_b": {"name": "Apasă butonul B al telecomenzii"},
+            "media_play_pause": {"name": "Redare/pauză"},
+            "media_next_track": {"name": "Piesa următoare"},
+            "media_previous_track": {"name": "Piesa anterioară"}
         },
         "binary_sensor": {
             "power": {"name": "Alimentare"},
@@ -713,7 +729,8 @@
                     "gain": "Amplificare",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Redare/pauză",
-                    "previous_track": "Piesa anterioară"
+                    "previous_track": "Piesa anterioară",
+                    "next_track": "Piesa următoare"
                 }
             },
             "multifunction_key_raw": {
@@ -731,7 +748,8 @@
                     "gain": "Amplificare",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Redare/pauză",
-                    "previous_track": "Piesa anterioară"
+                    "previous_track": "Piesa anterioară",
+                    "next_track": "Piesa următoare"
                 }
             },
             "output_options_raw": {"name": "Opțiuni de ieșire (brut)"},
@@ -775,7 +793,8 @@
                     "gain": "Amplificare",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Redare/pauză",
-                    "previous_track": "Piesa anterioară"
+                    "previous_track": "Piesa anterioară",
+                    "next_track": "Piesa următoare"
                 }
             },
             "remote_b_key_function_raw": {
@@ -793,7 +812,8 @@
                     "gain": "Amplificare",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Redare/pauză",
-                    "previous_track": "Piesa anterioară"
+                    "previous_track": "Piesa anterioară",
+                    "next_track": "Piesa următoare"
                 }
             },
             "remote_enable_raw": {
@@ -910,6 +930,7 @@
         "limit_exceeded": {"message": "Volumul solicitat depășește maximul configurat"},
         "loud_change": {"message": "Această modificare poate readuce un nivel sonor mai mare: dezactivați mai întâi sunetul dispozitivului sau schimbați în opțiunile integrării când sunt permise modificările care pot readuce un nivel sonor mai mare"},
         "maybe_added": {"message": "Este posibil ca profilul PEQ să fi fost adăugat, așa că verificați profilurile înainte de a încerca din nou: {error}"},
+        "maybe_pressed": {"message": "Este posibil ca playerul să fi primit sau nu tasta media, iar aceasta nu este trimisă din nou: {error}"},
         "maybe_renamed": {"message": "Este posibil ca profilul PEQ să aibă deja noul nume, așa că verificați-l înainte de a încerca din nou: {error}"},
         "maybe_saved": {"message": "Este posibil ca scena să fi fost suprascrisă sau nu. Salvați-o din nou dacă vreți să fiți sigur: {error}"},
         "maybe_still_muted": {"message": "Este posibil ca sunetul dispozitivului să fie încă dezactivat: {error}"},

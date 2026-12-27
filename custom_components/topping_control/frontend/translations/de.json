@@ -79,7 +79,12 @@
         "pressing": "Warten, bis das Gerät die Funktion der Taste ausführt.",
         "recalling": "Das Gerät ruft die Szene ab. Das dauert fünf Sekunden oder länger. Bis dahin funktioniert nur das Stummschalten.",
         "dacMode": "Diese Tasten können nicht verwendet werden, solange der Line-Out-Modus DAC ist.",
-        "unknownFunction": "Eine Taste kann nicht verwendet werden, solange ihre Funktion unbekannt ist."
+        "unknownFunction": "Eine Taste kann nicht verwendet werden, solange ihre Funktion unbekannt ist.",
+        "media": "Mediensteuerung",
+        "previousTrack": "Vorheriger Titel",
+        "playPause": "Wiedergabe/Pause",
+        "nextTrack": "Nächster Titel",
+        "mediaBlocked": "Die Medientasten funktionieren nur mit dem USB-Eingang und einer dauerhaften Verbindung."
     },
     "choices": "Auswahlmöglichkeiten am Gerät",
     "offeredHint": "Nur die markierten Auswahlmöglichkeiten werden auf den anderen Karten sowie vom Drehknopf und von der Fernbedienung angeboten.",

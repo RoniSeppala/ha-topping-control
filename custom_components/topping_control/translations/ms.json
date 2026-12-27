@@ -52,7 +52,8 @@
                     "max_volume_lo_bal": "Maksimum LO BAL (dB)",
                     "max_volume_hpa_se_high": "Maksimum HPA SE, gain tinggi (dB)",
                     "max_volume_hpa_bal_high": "Maksimum HPA BAL, gain tinggi (dB)",
-                    "max_peq_boost": "Penguatan maksimum PEQ (dB)"
+                    "max_peq_boost": "Penguatan maksimum PEQ (dB)",
+                    "media_button": "Kawalan media"
                 },
                 "data_description": {
                     "monitoring_enabled": "Jika pilihan ini dimatikan, sambungan Bluetooth bebas digunakan, contohnya oleh aplikasi TOPPING, dan semua entiti tidak tersedia.",
@@ -66,7 +67,8 @@
                     "max_volume_lo_bal": "Kelantangan tertinggi yang Home Assistant dibenarkan tetapkan pada output ini. Jika medan ini kosong, Home Assistant hanya boleh mengurangkan kelantangan.",
                     "max_volume_hpa_se_high": "Kelantangan tertinggi yang Home Assistant dibenarkan tetapkan pada output ini semasa gain fon kepala tinggi. Jika medan ini kosong, Home Assistant hanya boleh mengurangkan kelantangan.",
                     "max_volume_hpa_bal_high": "Kelantangan tertinggi yang Home Assistant dibenarkan tetapkan pada output ini semasa gain fon kepala tinggi. Jika medan ini kosong, Home Assistant hanya boleh mengurangkan kelantangan.",
-                    "max_peq_boost": "Penguatan tertinggi yang boleh disebabkan oleh perubahan penapis PEQ atau preamp PEQ daripada Home Assistant. Perubahan yang akan menaikkan penguatan melebihi nilai ini ditolak. Pada 0 dB, tiada perubahan boleh menyebabkan penguatan. Ini tidak mengehadkan slot PEQ yang boleh dipilih, dan tidak menjejaskan aplikasi TOPPING."
+                    "max_peq_boost": "Penguatan tertinggi yang boleh disebabkan oleh perubahan penapis PEQ atau preamp PEQ daripada Home Assistant. Perubahan yang akan menaikkan penguatan melebihi nilai ini ditolak. Pada 0 dB, tiada perubahan boleh menyebabkan penguatan. Ini tidak mengehadkan slot PEQ yang boleh dipilih, dan tidak menjejaskan aplikasi TOPPING.",
+                    "media_button": "Menambah butang “Main/jeda”, “Trek seterusnya” dan “Trek sebelumnya”. Butang ini mengawal pemain pada komputer atau streamer yang disambungkan ke port USB peranti. Butang ini hanya berfungsi semasa input ialah USB, serta memerlukan kawalan peranti dan sambungan berterusan. Bagi setiap tekanan, Home Assistant memberikan fungsi media kepada butang alat kawalan jauh yang dipilih buat seketika, menekannya, kemudian memulihkan fungsi asalnya. Dalam tempoh ini, biasanya 1 hingga 2 saat, butang itu pada alat kawalan jauh sebenar turut mengawal pemain. Jika sambungan terputus di pertengahan, fungsi tersebut dipulihkan pada sambungan seterusnya."
                 }
             }
         },
@@ -91,6 +93,13 @@
                 "muted": "Hanya semasa disenyapkan",
                 "limits": "Bila-bila masa, dalam had kelantangan",
                 "any": "Bila-bila masa, tanpa perlindungan"
+            }
+        },
+        "media_button": {
+            "options": {
+                "off": "Mati",
+                "button_a": "Dengan butang A alat kawalan jauh",
+                "button_b": "Dengan butang B alat kawalan jauh"
             }
         },
         "peq_channel": {
@@ -416,7 +425,8 @@
                     "gain": "Gain",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Main/jeda",
-                    "previous_track": "Trek sebelumnya"
+                    "previous_track": "Trek sebelumnya",
+                    "next_track": "Trek seterusnya"
                 }
             },
             "multifunction_double_key_control": {
@@ -434,7 +444,8 @@
                     "gain": "Gain",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Main/jeda",
-                    "previous_track": "Trek sebelumnya"
+                    "previous_track": "Trek sebelumnya",
+                    "next_track": "Trek seterusnya"
                 }
             },
             "remote_a_key_function_control": {
@@ -452,7 +463,8 @@
                     "gain": "Gain",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Main/jeda",
-                    "previous_track": "Trek sebelumnya"
+                    "previous_track": "Trek sebelumnya",
+                    "next_track": "Trek seterusnya"
                 }
             },
             "remote_b_key_function_control": {
@@ -470,7 +482,8 @@
                     "gain": "Gain",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Main/jeda",
-                    "previous_track": "Trek sebelumnya"
+                    "previous_track": "Trek sebelumnya",
+                    "next_track": "Trek seterusnya"
                 }
             },
             "volume_memory_mode_control": {
@@ -511,7 +524,10 @@
             "scene_c1": {"name": "Pulihkan babak C1"},
             "scene_c2": {"name": "Pulihkan babak C2"},
             "button_a": {"name": "Tekan butang A alat kawalan jauh"},
-            "button_b": {"name": "Tekan butang B alat kawalan jauh"}
+            "button_b": {"name": "Tekan butang B alat kawalan jauh"},
+            "media_play_pause": {"name": "Main/jeda"},
+            "media_next_track": {"name": "Trek seterusnya"},
+            "media_previous_track": {"name": "Trek sebelumnya"}
         },
         "binary_sensor": {
             "power": {"name": "Kuasa"},
@@ -713,7 +729,8 @@
                     "gain": "Gain",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Main/jeda",
-                    "previous_track": "Trek sebelumnya"
+                    "previous_track": "Trek sebelumnya",
+                    "next_track": "Trek seterusnya"
                 }
             },
             "multifunction_key_raw": {
@@ -731,7 +748,8 @@
                     "gain": "Gain",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Main/jeda",
-                    "previous_track": "Trek sebelumnya"
+                    "previous_track": "Trek sebelumnya",
+                    "next_track": "Trek seterusnya"
                 }
             },
             "output_options_raw": {"name": "Opsyen output (mentah)"},
@@ -775,7 +793,8 @@
                     "gain": "Gain",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Main/jeda",
-                    "previous_track": "Trek sebelumnya"
+                    "previous_track": "Trek sebelumnya",
+                    "next_track": "Trek seterusnya"
                 }
             },
             "remote_b_key_function_raw": {
@@ -793,7 +812,8 @@
                     "gain": "Gain",
                     "crossfeed": "Crossfeed",
                     "play_pause": "Main/jeda",
-                    "previous_track": "Trek sebelumnya"
+                    "previous_track": "Trek sebelumnya",
+                    "next_track": "Trek seterusnya"
                 }
             },
             "remote_enable_raw": {
@@ -910,6 +930,7 @@
         "limit_exceeded": {"message": "Kelantangan yang diminta melebihi maksimum yang ditetapkan"},
         "loud_change": {"message": "Perubahan ini boleh memulihkan aras yang lebih kuat: senyapkan peranti dahulu, atau ubah masa perubahan seperti ini dibenarkan dalam opsyen integrasi"},
         "maybe_added": {"message": "Profil PEQ mungkin sudah ditambah, jadi semak profil sebelum anda mencuba lagi: {error}"},
+        "maybe_pressed": {"message": "Pemain mungkin telah menerima kekunci media, mungkin juga tidak, dan kekunci itu tidak dihantar semula: {error}"},
         "maybe_renamed": {"message": "Profil PEQ mungkin sudah mempunyai nama baharu, jadi semaknya sebelum anda mencuba lagi: {error}"},
         "maybe_saved": {"message": "Babak mungkin sudah ditulis ganti, mungkin juga belum. Simpan sekali lagi jika anda mahu memastikannya: {error}"},
         "maybe_still_muted": {"message": "Peranti mungkin masih disenyapkan: {error}"},

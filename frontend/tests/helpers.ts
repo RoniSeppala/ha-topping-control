@@ -263,6 +263,15 @@ export function createFullHass(changes: Changes = {}, other?: Changes): FakeHass
     return createHass(changes, other, { ...AWAKE, ...SOUND });
 }
 
+/** The same with the keys for the player, whose option is off by default. */
+export function createMediaHass(changes: Changes = {}): FakeHass {
+    const keys = ["media_previous_track", "media_play_pause", "media_next_track"].map((key) => {
+        const entity: HassEntity = { entity_id: "", state: "unknown", attributes: {} };
+        return [`button.${key}`, entity];
+    });
+    return createHass(changes, undefined, { ...AWAKE, ...SOUND, ...Object.fromEntries(keys) });
+}
+
 /** The settings that only the settings card shows. */
 const SETTINGS: [key: string, state: string, options?: string[]][] = [
     ["select.input_option_control", "auto_detect", ["auto_detect", "manual_selection"]],

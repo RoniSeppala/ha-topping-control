@@ -79,7 +79,12 @@
         "pressing": "Menunggu perangkat menjalankan fungsi tombol.",
         "recalling": "Perangkat sedang memulihkan skenario. Ini memerlukan lima detik atau lebih. Sampai selesai, hanya pembisuan yang berfungsi.",
         "dacMode": "Tombol-tombol ini tidak dapat digunakan selama mode line out adalah DAC.",
-        "unknownFunction": "Tombol tidak dapat digunakan selama fungsinya tidak diketahui."
+        "unknownFunction": "Tombol tidak dapat digunakan selama fungsinya tidak diketahui.",
+        "media": "Kontrol media",
+        "previousTrack": "Trek sebelumnya",
+        "playPause": "Putar/jeda",
+        "nextTrack": "Trek berikutnya",
+        "mediaBlocked": "Tombol media hanya berfungsi dengan input USB dan koneksi persisten."
     },
     "choices": "Pilihan di perangkat",
     "offeredHint": "Hanya pilihan yang ditandai yang ditawarkan di kartu lainnya serta oleh kenop dan remote control.",

@@ -79,7 +79,12 @@
         "pressing": "Odotetaan, että laite suorittaa painikkeen toiminnon.",
         "recalling": "Laite palauttaa tilannetta. Se kestää vähintään viisi sekuntia. Sitä ennen vain mykistys toimii.",
         "dacMode": "Näitä painikkeita ei voi käyttää, kun linjalähdön tila on DAC.",
-        "unknownFunction": "Painiketta ei voi käyttää, kun sen toiminto ei ole tiedossa."
+        "unknownFunction": "Painiketta ei voi käyttää, kun sen toiminto ei ole tiedossa.",
+        "media": "Median ohjaus",
+        "previousTrack": "Edellinen kappale",
+        "playPause": "Toista/pysäytä",
+        "nextTrack": "Seuraava kappale",
+        "mediaBlocked": "Mediapainikkeet toimivat vain USB-tulon ja pysyvän yhteyden kanssa."
     },
     "choices": "Laitteen vaihtoehdot",
     "offeredHint": "Vain merkityt vaihtoehdot ovat valittavissa muilla korteilla, nupilla ja kaukosäätimellä.",

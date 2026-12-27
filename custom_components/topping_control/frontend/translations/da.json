@@ -79,7 +79,12 @@
         "pressing": "Venter på, at enheden udfører knappens funktion.",
         "recalling": "Enheden gendanner scenen. Det tager fem sekunder eller længere. Indtil da virker kun lydløs.",
         "dacMode": "Disse knapper kan ikke bruges, mens linjeudgangens tilstand er DAC.",
-        "unknownFunction": "En knap kan ikke bruges, så længe dens funktion er ukendt."
+        "unknownFunction": "En knap kan ikke bruges, så længe dens funktion er ukendt.",
+        "media": "Mediestyring",
+        "previousTrack": "Forrige nummer",
+        "playPause": "Afspil/pause",
+        "nextTrack": "Næste nummer",
+        "mediaBlocked": "Medieknapperne virker kun med USB-indgangen og en vedvarende forbindelse."
     },
     "choices": "Valgmuligheder på enheden",
     "offeredHint": "Kun de markerede valgmuligheder tilbydes på de andre kort og med drejeknappen og fjernbetjeningen.",
