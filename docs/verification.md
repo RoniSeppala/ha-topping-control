@@ -16,15 +16,15 @@ The safety-relevant column is the physical Home Assistant test. It includes test
 | Mute control (preview) | Done | Done | Done (v0.3.0, both modes; ESPHome proxy, v0.4.0, v0.5.0 and v0.6.1, persistent mode) | [Control protocol](control-protocol.md) |
 | Power control (preview) | Done | Done | Done (v0.3.0; early wake and wake while muted fixed and retested, bridge, PR 75; ESPHome proxy, v0.5.0 and v0.6.1, persistent mode) | [Results](#windows-bridge-session-pr-75) |
 | Volume control (preview) | Direct BLE and official-app endpoint and step tests | Done | Done (v0.3.0; rapid changes and limit handling fixed and retested, bridge, PR 75; ESPHome proxy, v0.4.0, v0.5.0 and v0.6.1, persistent mode) | [Results](#windows-bridge-session-pr-75) |
-| Input and output control (preview) | Direct USB/OPT and HPA BAL/LO BAL round trips; all choices captured using the official app | Done | Done (v0.3.0, including muted routing, memory rules and fixed DAC; ESPHome proxy, v0.6.1, persistent mode: USB, OPT, HPA BAL and LO BAL) | [Results](#v030-control-acceptance-pr-53) |
-| Headphone gain, volume step and balance control (preview) | All offered values sent directly, with full status after each | Done | Done (bridge, PR 87) | [Results](#control-acceptance-session-pr-87) |
-| PEQ and crossfeed control (preview) | All offered values captured using the official app; representative values replayed | Done | Done (bridge, PR 87) | [Results](#control-acceptance-session-pr-87) |
-| Display, VU meter, PCM filter and polarity control (preview) | All values captured using the official app; representative values replayed | Done | Done (bridge, PR 87; ESPHome proxy, v0.4.0: display brightness only) | [Results](#control-acceptance-session-pr-87) |
-| Device setup control: language, inputs, remote, keys, triggers, Bluetooth audio, aptX, USB mode (preview) | All offered values captured using the official app and sent directly | Done | Done (bridge, PR 109; ESPHome proxy, v0.5.0: display language only) | [Results](#v050-acceptance-session-pr-109) |
-| Enabled inputs, outputs and switching ranges (preview) | Each choice captured using the official app and sent directly | Done | Done (bridge, PR 109) | [Results](#v050-acceptance-session-pr-109) |
+| Input and output control (preview) | Direct USB/OPT and HPA BAL/LO BAL round trips; all choices captured using the official app | Done | Done (v0.3.0, including muted routing, memory rules and fixed DAC; ESPHome proxy, v0.6.1, persistent mode: USB, OPT, HPA BAL and LO BAL; local adapter, v1.0.0: each choice) | [Results](#v030-control-acceptance-pr-53) |
+| Headphone gain, volume step and balance control (preview) | All offered values sent directly, with full status after each | Done | Done (bridge, PR 87; local adapter, v1.0.0) | [Results](#control-acceptance-session-pr-87) |
+| PEQ and crossfeed control (preview) | All offered values captured using the official app; representative values replayed | Done | Done (bridge, PR 87; local adapter, v1.0.0: each choice except most PEQ slots) | [Results](#control-acceptance-session-pr-87) |
+| Display, VU meter, PCM filter and polarity control (preview) | All values captured using the official app; representative values replayed | Done | Done (bridge, PR 87; ESPHome proxy, v0.4.0: display brightness only; local adapter, v1.0.0: each choice) | [Results](#control-acceptance-session-pr-87) |
+| Device setup control: language, inputs, remote, keys, triggers, Bluetooth audio, aptX, USB mode (preview) | All offered values captured using the official app and sent directly | Done | Done (bridge, PR 109; ESPHome proxy, v0.5.0: display language only; local adapter, v1.0.0: each choice) | [Results](#v050-acceptance-session-pr-109) |
+| Enabled inputs, outputs and switching ranges (preview) | Each choice captured using the official app and sent directly | Done | Done (bridge, PR 109; local adapter, v1.0.0) | [Results](#v050-acceptance-session-pr-109) |
 | PEQ slot, filters and boost (read-only) | Query sent directly; units compared with the official app for one slot | Done | Done (bridge, PR 109; ESPHome proxy, v0.5.0: slot and boost shown) | [Results](#v050-acceptance-session-pr-109) |
 | Pending values, waiting requests and control state | Not applicable | Done | Done (bridge, PR 109) | [Results](#v050-acceptance-session-pr-109) |
-| Volume, PEQ and crossfeed memory, line out mode, scenes and remote buttons (preview) | Captured using the official app and sent directly | Done | Done (bridge, PR 109; ESPHome proxy, v0.5.0: volume memory only) | [Results](#v050-acceptance-session-pr-109) |
+| Volume, PEQ and crossfeed memory, line out mode, scenes and remote buttons (preview) | Captured using the official app and sent directly | Done | Done (bridge, PR 109; ESPHome proxy, v0.5.0: volume memory only; local adapter, v1.0.0) | [Results](#v050-acceptance-session-pr-109) |
 | Control in fresh mode through an ESPHome proxy | Not applicable | Done | Done (v0.7.0). It had failed in v0.6.1, where about half of the changes were not sent in time | [Results](#v070-acceptance-sessions) |
 | Dashboard card of v0.6.1 | Not applicable | Done, in a real browser | Done in persistent mode (ESPHome proxy, v0.6.1) | [Results](#esphome-proxy-session-v061) |
 | Compact, medium and expanded cards | Not applicable | Done, in a real browser | Done in persistent mode (ESPHome proxy, v0.7.0) | [Results](#v070-acceptance-sessions) |
@@ -34,10 +34,12 @@ The safety-relevant column is the physical Home Assistant test. It includes test
 | Changing PEQ filters and the preamp, with the option **Maximum PEQ boost** | Filter and gain commands sent directly and read back | Done | Done in a test installation (v0.10.0, local adapter in both modes, ESPHome proxy in persistent mode) | [Results](#final-session-v0100) |
 | Input level | Stream recorded, and compared with tones | Done | Done in a test installation (v0.10.0, local adapter and ESPHome proxy). The display on the card was not compared with a tone | [Results](#final-session-v0100) |
 | PEQ and settings cards | Not applicable | Done, in real browsers | Done in a test installation (v0.10.0, local adapter). Of the settings, only the display brightness was changed | [Results](#final-session-v0100) |
+| Adding, importing, renaming and exporting PEQ profiles | Commands for adding and renaming sent directly and read back | Done | Done in a test installation (v1.0.0, local adapter in both modes, ESPHome proxy in persistent mode) | [Results](#acceptance-session-v100) |
+| The nine cards of v1.0.0 | Not applicable | Done, in real browsers | Done in a test installation for the main controls (v1.0.0, local adapter, by touch on a phone) | [Results](#acceptance-session-v100) |
 | New connection after an ESPHome proxy was lost for good | Not applicable | Done | Done in a test installation (v0.10.0) | [Results](#final-session-v0100) |
 | Sensors and action for the enabled choices | Not applicable | Done | Done (bridge, v0.7.0, both modes; names compared with the menus of the device) | [Results](#v070-acceptance-sessions) |
 
-"Bridge" means a real Home Assistant Core connected to the DX5 II through a private test bridge to a Windows Bluetooth adapter. It does not verify the Home Assistant local-adapter or ESPHome proxy route. "ESPHome proxy" means the maintainer's own Home Assistant with a proxy as its only Bluetooth adapter. A local adapter was tested in [v0.7.0](#native-adapter-session-v070), [v0.8.0](#local-adapter-session-v080), [v0.9.0](#native-linux-session-v090) and [v0.10.0](#final-session-v0100).
+"Bridge" means a real Home Assistant Core connected to the DX5 II through a private test bridge to a Windows Bluetooth adapter. It does not verify the Home Assistant local-adapter or ESPHome proxy route. "ESPHome proxy" means the maintainer's own Home Assistant with a proxy as its only Bluetooth adapter. A local adapter was tested in [v0.7.0](#native-adapter-session-v070), [v0.8.0](#local-adapter-session-v080), [v0.9.0](#native-linux-session-v090), [v0.10.0](#final-session-v0100) and [v1.0.0](#acceptance-session-v100).
 
 ## Simulated and direct tests
 
@@ -384,3 +386,34 @@ For the power cut, the code of [PR 245](https://github.com/RoniSeppala/ha-toppin
 The app was first closed before it had connected, by a mistake of the test script. Home Assistant stayed without values, and the step was repeated.
 
 **Limits:** a test installation, one computer and one adapter, and a DAC that had been without power before the session as well. Not tested: a proxy, fresh mode, and **Turn off Monitoring enabled** for an app that cannot connect.
+
+### Acceptance session (v1.0.0)
+
+On 27 December 2026 the maintainer supervised a test of the merged code for v1.0.0, `main` at `70166f6`. The release pull request changes no other code after it. The test Home Assistant (2026.12.2), computer, adapter and device (firmware V2.63) were the same as in the [final session of v0.10.0](#final-session-v0100), and an ESP32 with ESPHome served as a Bluetooth proxy for a part of it. Only power and USB were connected, at −90 dB, USB and HPA BAL, and the limits were −82 dB. The cards were used by touch in Chrome on an unfolded folding phone with Android. Test profiles were only written to free slots and deleted in the TOPPING app.
+
+The DAC had been without power before. It answered the first reads only after the TOPPING app had connected once, as [described](usage.md#after-the-dac-was-without-power).
+
+| Area | Result |
+| --- | --- |
+| Update from v0.11.0 | Pass. The entry, 144 entity IDs, 12 options and all settings of the device stayed the same |
+| Every choice of every setting: inputs, outputs, gain, step, balance, crossfeed, display, language, keys, remote control, triggers, Bluetooth audio, USB mode, PCM filter, polarity, and PEQ and crossfeed memory | Pass, about 140 changes. Each was confirmed by the device, and nothing else changed. −82 dB was allowed and −81.5 dB refused, also when only the balance would exceed the limit |
+| Lists of enabled inputs, outputs, filters, PEQ slots and crossfeed presets | Pass |
+| Volume memory with each choice, while muted | Pass. The stored levels appeared, and the device stayed muted |
+| Auto Detect at high gain with volume memory, in both orders | Refused with a message, as intended. Nothing changed |
+| Input change at high gain while muted | Refused with a message, as intended. Nothing changed |
+| Adding, importing, renaming and exporting PEQ profiles: persistent mode, fresh mode, and through the ESPHome proxy | Pass. Adding took 8 to 14 s and renaming 6 to 9 s. Each profile was read back, and the export had the same filters as the import. The other profiles and all settings stayed the same |
+| 5 invalid requests for a profile, and an eleventh profile | Refused with a message. Nothing changed |
+| PEQ card on the phone: import, rename and export | Pass. With ten profiles, it offered no new one |
+| Cards on the phone: volume slider, dial, − and +, mute, input, output, PEQ on and off, PEQ slot | Pass |
+| Knob turned while the slider and the dial were held on the phone, by touch events of the test tool | Pass. Both let go and followed the device. Nothing was sent, also not on release |
+| Standby through Home Assistant and wake at the device, twice | Pass. The full status followed about 3 s after the wake, and no setting changed |
+| Scenes C1 and C2 while muted | Pass. The device stayed muted, and unmuting was refused at their stored levels of −55 and −35 dB |
+| DAC mode while muted, with LO BAL | Refused with limits of −82 dB. With 0 dB for the line outputs: pass. Leaving it recalled −35 dB, and the device stayed muted |
+| Input changed at the device after DAC mode, while muted | Pass. The device did not report the recalled level, and Home Assistant read a new status about 1.5 s after the change |
+| Input changed at the device without DAC mode before it, four times | Pass. Each input was shown, at an unchanged level |
+| Remote buttons A and B, with the functions PEQ, Dim screen and Mute | Pass. The dimmed display was not confirmed by eye |
+| Volume through the ESPHome proxy | Pass. The local adapter was off in Home Assistant, and its recording shows no traffic |
+
+At the end all settings, the seven profiles of the maintainer and their names were the same as in a backup from the start, and the maintainer compared the display. The device never became louder or unmuted unexpectedly.
+
+**Limits:** a test installation, one computer, one adapter, one proxy and one phone. Not tested: everyday use, the update through the Marketplace, filter changes by touch, an input change at the device at high gain with volume memory on, Safari, an iPhone or iPad, and the Home Assistant apps.
