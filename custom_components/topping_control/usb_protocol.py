@@ -261,8 +261,7 @@ WRITABLE: Mapping[int, Collection[int]] = MappingProxyType(
         0x7112: (1,),
         0x7113: range(3),
         0x7114: range(9),
-        # Without 1 (12 V), which could put the device into standby.
-        0x7115: (0, 2),
+        0x7115: range(3),
         0x7116: _numbers(CMD_BALANCE),
         0x7117: (0, 1),
         # The device replaces 10 and 12 with another function.

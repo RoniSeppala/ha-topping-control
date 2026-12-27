@@ -94,6 +94,7 @@ LATER: dict[str, tuple[int, ...]] = {
     # Line mode.
     "mode": (0, 1),
     # Power trigger, 12 V.
+    "power_trigger": (1,),
 }
 
 
@@ -1284,6 +1285,23 @@ async def test_value_or_command_without_evidence_sends_nothing(
         # The session can still be used.
         assert (await control(session)).raw["volume"] == 182
     assert dac.changes == [(VOLUME, 182)]
+
+
+async def test_a_standby_after_the_12_v_trigger_is_not_undone(
+    hass: HomeAssistant, dac: UsbDac
+) -> None:
+    """Not seen: with 12 V, the device stayed on for the second of the test."""
+
+    def change(field: str, value: int) -> None:
+        dac.change(field, value)
+        dac.change("is_on", 0)
+
+    dac.on_change = change
+    with pytest.raises(transport.CommunicationError) as error:
+        async with connected(hass) as session:
+            await control(session, 348, 1)
+    assert error.value.reason == "state_mismatch"
+    assert dac.changes == [(0x7115, 1)]
 
 
 async def test_the_present_value_is_not_written(

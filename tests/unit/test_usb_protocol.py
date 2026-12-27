@@ -769,6 +769,7 @@ LATER: dict[int, tuple[int, list[int]]] = {
     # Line mode.
     0x710E: (288, [0, 1]),
     # Power trigger, 12 V.
+    0x7115: (348, [1]),
 }
 # Everything that can be written, as register and value.
 ALLOWED = {
