@@ -81,7 +81,7 @@ async def async_look_at_usb(hass: HomeAssistant) -> object:
     It can still be another DAC. A different value means that something was connected
     again, but a quick replug can also give the same one.
     """
-    from .usb_link import async_devices  # type: ignore[import-not-found]
+    from .usb_link import async_devices
 
     return await async_devices(hass)
 
