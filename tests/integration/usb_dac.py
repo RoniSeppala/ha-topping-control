@@ -7,10 +7,13 @@ like that, it has an end, can be read without waiting, and reports a lost device
 
 import asyncio
 import errno
+import fcntl
 import json
 import os
 import socket
 import struct
+import sys
+import termios
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -97,6 +100,9 @@ BEFORE: dict[str, tuple[str | tuple[int, int, int], ...]] = {
 SERIAL = b"INVENTED-0123456789".ljust(48, b"\0")
 OTHER_SERIAL = b"INVENTED-9876543210".ljust(48, b"\0")
 EMPTY = bytes(16)
+# The real device sends a report every 2 ms, so a program has read the old ones long
+# before 63 are waiting. This one is faster, and waits for the program instead.
+BURST = 30
 
 
 def checksum(data: bytes) -> bytes:
@@ -128,6 +134,12 @@ def write_frame(register: int, value: int) -> bytes:
         + struct.pack(">Hi", register, value)
         + bytes.fromhex("00 00 66 77 00")
     )
+
+
+def unread(end: socket.socket) -> int:
+    """Return how much the other end has not read yet."""
+    size = fcntl.ioctl(end, termios.TIOCOUTQ, bytes(4))
+    return int.from_bytes(size, sys.byteorder)
 
 
 class UsbDac:
@@ -302,10 +314,18 @@ class UsbDac:
 
     async def _pump(self, ours: socket.socket, queue: asyncio.Queue[Any]) -> None:
         """Send in the order in which it happened."""
+        sent = 0
         try:
             while (item := await queue.get()) is not None:
+                if sent == BURST:
+                    # The system has no event for this.
+                    while unread(ours):  # noqa: ASYNC110
+                        await asyncio.sleep(0.0005)
+                    sent = 0
                 await self.ports.loop.sock_sendall(ours, item)
-        except BrokenPipeError:
+                sent += 1
+        except BrokenPipeError, ConnectionResetError:
+            # The program has closed the device, the second one with unread reports.
             pass
         finally:
             if self.programs.pop(ours, None) is not None:

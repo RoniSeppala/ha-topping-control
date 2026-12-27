@@ -12,7 +12,7 @@ import threading
 from collections import deque
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from secrets import token_hex
 from typing import Any
@@ -697,7 +697,14 @@ async def async_identify(hass: HomeAssistant) -> tuple[str, DeviceStatus]:
         return session.identity
 
 
-_KEY: HassKey[asyncio.Task[bytes]] = HassKey(f"{DOMAIN}_usb_key")
+@dataclass(frozen=True)
+class _FingerprintKey:
+    """Keeps the key out of the representation of the task that has loaded it."""
+
+    value: bytes = field(repr=False)
+
+
+_KEY: HassKey[asyncio.Task[_FingerprintKey]] = HassKey(f"{DOMAIN}_usb_key")
 
 
 async def async_fingerprint_key(hass: HomeAssistant) -> bytes:
@@ -713,10 +720,10 @@ async def async_fingerprint_key(hass: HomeAssistant) -> bytes:
             _load_key(hass), f"{DOMAIN} USB key"
         )
     # One caller that gives up must not stop the others.
-    return await asyncio.shield(task)
+    return (await asyncio.shield(task)).value
 
 
-async def _load_key(hass: HomeAssistant) -> bytes:
+async def _load_key(hass: HomeAssistant) -> _FingerprintKey:
     store: Store[dict[str, str]] = Store(
         hass, 1, f"{DOMAIN}.usb", private=True, atomic_writes=True
     )
@@ -727,11 +734,11 @@ async def _load_key(hass: HomeAssistant) -> bytes:
         except KeyError, TypeError, ValueError:
             key = b""
         if len(key) == 32:
-            return key
+            return _FingerprintKey(key)
         _LOGGER.warning("The key for USB devices was damaged and is replaced")
     text = token_hex(32)
     await store.async_save({"key": text})
-    return bytes.fromhex(text)
+    return _FingerprintKey(bytes.fromhex(text))
 
 
 transport._SESSIONS[USB] = UsbSession

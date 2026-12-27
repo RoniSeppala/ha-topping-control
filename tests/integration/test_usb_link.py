@@ -37,6 +37,7 @@ from custom_components.topping_control.protocol import (
     CMD_VOLUME_MEMORY,
     CONTROL_ARGUMENTS,
     SAVE_COMMANDS,
+    SCENE_COMMANDS,
     DeviceStatus,
     ProtocolError,
     StatusEvent,
@@ -300,6 +301,22 @@ async def test_a_damaged_key_is_replaced(
     key = await usb_link.async_fingerprint_key(hass)
     assert len(key) == 32
     assert hass_storage["topping_control.usb"]["data"] == {"key": key.hex()}
+
+
+async def test_the_key_is_not_in_a_representation(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """The finished task stays in the data of Home Assistant, and shows its result."""
+    key = b"Qx7Zw9Kv2Jp5Ym8Ht3Rb6Nf4Lc1Gd0Sa"
+    del hass.data[usb_link._KEY]
+    hass_storage["topping_control.usb"]["data"] = {"key": key.hex()}
+    assert await usb_link.async_fingerprint_key(hass) == key
+    task = hass.data[usb_link._KEY]
+    for text in (repr(task), str(task), repr(task.result())):
+        assert "_FingerprintKey" in text
+        for start in range(len(key) - 3):
+            part = key[start : start + 4]
+            assert part.decode() not in text and part.hex() not in text
 
 
 async def test_identify(hass: HomeAssistant, dac: UsbDac) -> None:
@@ -610,10 +627,10 @@ async def test_lost_reports_make_everything_uncertain(
     async with connected(hass) as session:
         await session.read_status()
         [end] = dac.programs
-        with patch.object(usb_link, "DRIVER_REPORTS", LIMIT):
-            for _ in range(LIMIT + 10):
-                end.send(EMPTY)
-            await wait_until(lambda: session.unrecognised)
+        # At once, without waiting for the thread like the simulated device does.
+        for _ in range(2 * LIMIT):
+            end.send(EMPTY)
+        await wait_until(lambda: session.unrecognised)
         # It counts like a change of everything that has no event.
         assert session.unrecognised[0] == UnrecognisedEvent(CMD_BALANCE)
         assert (await session.read_status()).raw == STATUS
@@ -622,16 +639,15 @@ async def test_lost_reports_make_everything_uncertain(
 async def test_lost_reports_during_a_reply(hass: HomeAssistant, dac: UsbDac) -> None:
     async with connected(hass) as session:
         [end] = dac.programs
-        with patch.object(usb_link, "DRIVER_REPORTS", LIMIT):
 
-            def answer() -> None:
-                dac.on_request = lambda: None
-                for item in [*[EMPTY] * LIMIT, *dac.reply()]:
-                    end.send(item)
+        def answer() -> None:
+            dac.on_request = lambda: None
+            for item in [*[EMPTY] * LIMIT, *dac.reply()]:
+                end.send(item)
 
-            dac.on_request = answer
-            reading = hass.async_create_task(session.read_status())
-            await wait_until(lambda: session._superseded)
+        dac.on_request = answer
+        reading = hass.async_create_task(session.read_status())
+        await wait_until(lambda: session._superseded)
         assert not reading.done()
         dac.on_request = dac.answer
         assert (await reading).raw == STATUS
@@ -1030,22 +1046,35 @@ async def test_peq_reports_of_a_new_input(
 # The recorded frames
 
 
-@pytest.mark.parametrize("item", WRITES["writes"], ids=lambda item: item["sent"][10:22])
+def place(item: dict[str, Any]) -> tuple[int, int]:
+    """Return the register and value of a recorded change."""
+    data = bytes.fromhex(item["sent"])
+    return int.from_bytes(data[5:7], "big"), int.from_bytes(data[7:11], signed=True)
+
+
+# The registers that only the device changes, or that are not writable.
+REPORTED = NAMES | {
+    0x7109: "usb_mode",
+    0x710F: "sampling",
+    0x712A: "dc_detection_sensitivity",
+}
+
+
+@pytest.mark.parametrize(
+    "item",
+    [item for item in WRITES["writes"] if place(item) not in REFUSED],
+    ids=lambda item: item["sent"][10:22],
+)
 async def test_the_recorded_reports_are_understood(
     hass: HomeAssistant, dac: UsbDac, item: dict[str, Any]
 ) -> None:
-    """Send each recorded change, and answer with exactly the recorded reports."""
-    register = int(item["sent"][10:14], 16)
-    value = int.from_bytes(bytes.fromhex(item["sent"][14:22]), "big", signed=True)
-    commands = [
+    """Send each recorded change, and answer with the recorded reports and delays."""
+    register, value = place(item)
+    [command] = [
         command
         for command, found in usb_protocol.COMMAND_REGISTERS.items()
         if found == register
     ]
-    if not commands or value not in usb_protocol.WRITABLE[register]:
-        assert (register, value) in REFUSED
-        return
-    [command] = commands
     field = NAMES[register]
     if command not in (*ACTION_COMMANDS, *SAVE_COMMANDS):
         others = [other for other in RECORDED[register] if other != value]
@@ -1055,8 +1084,30 @@ async def test_the_recorded_reports_are_understood(
             dac.settings["is_mute"] = 1
     if field in ("is_on", "crossfeed_type") and value == 0:
         dac.settings["convolution"] = 0
+    if field == "step":
+        dac.settings["volume"] = 180 if value else 90
+    if field == "simple":
+        dac.settings["crossfeed_type"] = 1
+    recalled: dict[str, int] = {}
+    if command in SCENE_COMMANDS:
+        for _, data in item["reports"]:
+            changed, number = place({"sent": data})
+            if changed in REPORTED and changed != register:
+                recalled[REPORTED[changed]] = number
+        assert {"volume", "input_type", "output_type", "theme"} <= set(recalled)
 
-    def change(_: str, __: int) -> None:
+    async def answer() -> None:
+        start = hass.loop.time()
+        for delay, data in item["reports"]:
+            await asyncio.sleep(start + delay / 1000 - hass.loop.time())
+            dac.send(bytes.fromhex(data))
+
+    def change(changed: str, number: int) -> None:
+        if changed != field:
+            # The mute around a scene.
+            dac.change(changed, number)
+            return
+        dac.settings |= recalled
         if field in dac.settings:
             old = dac.settings[field]
             dac.settings[field] = value
@@ -1064,18 +1115,16 @@ async def test_the_recorded_reports_are_understood(
                 dac.settings["volume"] = 90 if value else 180
             if field == "is_on" and value:
                 dac.settings["is_mute"] = 0
-        dac.send(*(bytes.fromhex(data) for _, data in item["reports"]))
+        dac.tasks.append(hass.loop.create_task(answer()))
 
-    if field == "step":
-        dac.settings["volume"] = 180 if value else 90
-    if field == "simple":
-        dac.settings["crossfeed_type"] = 1
-    if field in ("scene_1", "scene_2"):
-        # The settings of a recorded scene are not all known.
-        return
     dac.on_change = change
     async with connected(hass) as session:
-        if command in SAVE_COMMANDS:
+        if command in SCENE_COMMANDS:
+            # Longer than the recorded reports take.
+            with patch.object(transport, "SCENE_SETTLE", 1):
+                after = await recall(session, command)
+            assert after.raw == STATUS | recalled
+        elif command in SAVE_COMMANDS:
             await save(session, command)
         elif command in ACTION_COMMANDS:
             await session.send(command, {}, lambda: None)
@@ -1085,7 +1134,11 @@ async def test_the_recorded_reports_are_understood(
                 await control(session, command, value)
         else:
             assert (await control(session, command, value)).raw[field] == value
-    assert [data[1:].hex() for data in dac.written if data != REQUEST] == [item["sent"]]
+    written = [data[1:].hex() for data in dac.written if data != REQUEST]
+    if command in SCENE_COMMANDS:
+        assert dac.changes == [(0x7103, 1), (register, 1), (0x7103, 0)]
+        written = written[1:2]
+    assert written == [item["sent"]]
 
 
 def test_the_recording_has_no_serial_number() -> None:

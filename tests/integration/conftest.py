@@ -597,8 +597,6 @@ async def usb_ports(hass: HomeAssistant, tmp_path: Path) -> AsyncIterator[UsbPor
         patch.object(usb_link, "SYSFS", ports.sysfs),
         patch.object(usb_link, "DEV", tmp_path / "dev"),
         patch.object(usb_link, "_open", ports.open),
-        # The simulated device sends its reports faster than one every 2 ms.
-        patch.object(usb_link, "DRIVER_REPORTS", 1000),
     ):
         yield ports
         await ports.close()
