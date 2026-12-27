@@ -22,9 +22,21 @@ _UNANSWERED: HassKey[dict[str, int]] = HassKey("topping_control_unanswered")
 
 @callback
 def async_note_failure(
-    hass: HomeAssistant, entry: ConfigEntry, error: CommunicationError
+    hass: HomeAssistant, entry: ConfigEntry, error: CommunicationError, *, usb: bool
 ) -> None:
-    """Report a device that accepts connections, but repeatedly does not answer."""
+    """Report a problem of access, or a device that repeatedly does not answer."""
+    if usb:
+        if error.reason == "usb_no_access":
+            async_note_usb_access(hass, entry, permitted=False)
+        elif (
+            # Without a DAC on USB, there is nothing that access would solve.
+            error.reason == "usb_not_found"
+            # These are only possible after it was opened.
+            or error.reason in ("identity_mismatch", "disconnected")
+            or error.stage in ("write_status", "response")
+        ):
+            async_note_usb_access(hass, entry, permitted=True)
+        return
     if (error.stage, error.reason) != ("response", "no_response"):
         return
     counts = hass.data.setdefault(_UNANSWERED, {})
@@ -51,6 +63,29 @@ def async_note_answer(hass: HomeAssistant, entry_id: str) -> None:
     # Always, because Home Assistant remembers an ignored message after a restart. It
     # would then hide the next problem.
     issue_registry.async_delete_issue(hass, DOMAIN, f"no_answer_{entry_id}")
+
+
+@callback
+def async_note_usb_access(
+    hass: HomeAssistant, entry: ConfigEntry, *, permitted: bool
+) -> None:
+    """Report whether Home Assistant may open the DAC that it found on USB."""
+    issue_id = f"usb_no_access_{entry.entry_id}"
+    if permitted:
+        issue_registry.async_delete_issue(hass, DOMAIN, issue_id)
+        return
+    # Home Assistant removes it together with the entry.
+    issue_registry.async_create_issue(
+        hass,
+        DOMAIN,
+        issue_id,
+        config_entry_id=entry.entry_id,
+        is_fixable=False,
+        learn_more_url=f"{GUIDE}#access-to-the-usb-connection",
+        severity=issue_registry.IssueSeverity.WARNING,
+        translation_key="usb_no_access",
+        translation_placeholders={"name": entry.title},
+    )
 
 
 @callback

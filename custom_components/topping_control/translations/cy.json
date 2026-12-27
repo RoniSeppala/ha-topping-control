@@ -2,11 +2,19 @@
     "config": {
         "flow_title": "{name}",
         "step": {
-            "bluetooth_confirm": {
-                "title": "Cadarnhau TOPPING DX5 II",
-                "description": "Ychwanegu’r DX5 II gyda’r cyfeiriad Bluetooth {address}? Caewch yr ap TOPPING yn gyntaf. Dim ond statws y ddyfais y mae Home Assistant yn ei ddarllen, nes i chi alluogi “Rheoli’r ddyfais” yn y dewisiadau."
-            },
             "user": {
+                "title": "Gosod TOPPING DX5 II",
+                "description": "Sut mae Home Assistant yn cyrraedd y DX5 II? Os yw’r DX5 II hwn eisoes wedi’i osod, peidiwch â’i ychwanegu eto. Yn hytrach, dewiswch “Reconfigure” yn newislen ei gofnod, i ychwanegu’r cysylltiad arall.",
+                "menu_options": {
+                    "bluetooth_device": "Bluetooth",
+                    "usb_device": "USB"
+                },
+                "menu_option_descriptions": {
+                    "bluetooth_device": "Drwy addasydd Bluetooth neu ddirprwy ESPHome",
+                    "usb_device": "Gyda chebl i’r cyfrifiadur sy’n rhedeg Home Assistant"
+                }
+            },
+            "bluetooth_device": {
                 "title": "Dewis TOPPING DX5 II",
                 "description": "Caewch yr ap TOPPING yn gyntaf. Dim ond statws y ddyfais y mae Home Assistant yn ei ddarllen, nes i chi alluogi “Rheoli’r ddyfais” yn y dewisiadau.",
                 "data": {
@@ -15,6 +23,40 @@
                 "data_description": {
                     "address": "Pob DX5 II y gall Home Assistant ei gyrraedd dros Bluetooth nawr, gyda’i gyfeiriad Bluetooth."
                 }
+            },
+            "bluetooth_confirm": {
+                "title": "Cadarnhau TOPPING DX5 II",
+                "description": "Ychwanegu’r DX5 II gyda’r cyfeiriad Bluetooth {address}? Caewch yr ap TOPPING yn gyntaf. Dim ond statws y ddyfais y mae Home Assistant yn ei ddarllen, nes i chi alluogi “Rheoli’r ddyfais” yn y dewisiadau."
+            },
+            "bluetooth_confirm_usb": {
+                "title": "Cadarnhau TOPPING DX5 II",
+                "description": "Mae DX5 II eisoes wedi’i osod dros USB. Os yr un DAC yw hwn, peidiwch â’i ychwanegu eto: byddai gan yr ail gofnod ei derfynau uchder sain ei hun. Yn hytrach, dewiswch “Reconfigure” yn newislen y cofnod presennol, i ychwanegu Bluetooth yno. Parhewch dim ond os yw’r DX5 II gyda’r cyfeiriad Bluetooth {address} yn DAC arall. Caewch yr ap TOPPING yn gyntaf. Dim ond statws y ddyfais y mae Home Assistant yn ei ddarllen, nes i chi alluogi “Rheoli’r ddyfais” yn y dewisiadau."
+            },
+            "usb_device": {
+                "title": "Gosod y DX5 II dros USB",
+                "description": "Cysylltwch y DX5 II â chebl USB i’r cyfrifiadur sy’n rhedeg Home Assistant, a’i droi ymlaen. Ni chaiff unrhyw DX5 II arall fod wedi’i gysylltu â’r cyfrifiadur hwn. Dim ond statws y ddyfais y mae Home Assistant yn ei ddarllen, nes i chi alluogi rheoli’r ddyfais yn y dewisiadau."
+            },
+            "add_usb": {
+                "title": "Ychwanegu USB at y DX5 II hwn",
+                "description": "Cysylltwch y DX5 II hwn â chebl USB i’r cyfrifiadur sy’n rhedeg Home Assistant. Parhewch dim ond os mai’r un DAC ydyw ag y mae Home Assistant eisoes yn ei gyrraedd dros Bluetooth. Fel arall, gallai Home Assistant newid uchder sain y DAC anghywir. Cyn ychwanegu USB, caiff y gosodiadau dros y ddau gysylltiad eu cymharu. Yna caiff yr opsiwn “Cysylltiad” ei osod i “Awtomatig”: mae’n well gan Home Assistant USB, ac mae’n defnyddio Bluetooth tra nad yw USB ar gael. Mae angen y modd cysylltu “Cysylltiad parhaus” ar gyfer hyn."
+            },
+            "add_bluetooth": {
+                "title": "Ychwanegu Bluetooth at y DX5 II hwn",
+                "description": "Caewch yr ap TOPPING yn gyntaf. Parhewch dim ond os dewiswch yr un DAC ag y mae Home Assistant eisoes yn ei gyrraedd dros USB. Fel arall, gallai Home Assistant newid uchder sain y DAC anghywir. Cyn ychwanegu Bluetooth, caiff y gosodiadau dros y ddau gysylltiad eu cymharu. Yna caiff yr opsiwn “Cysylltiad” ei osod i “Awtomatig”: mae’n well gan Home Assistant USB, ac mae’n defnyddio Bluetooth tra nad yw USB ar gael.",
+                "data": {
+                    "address": "Dyfais"
+                },
+                "data_description": {
+                    "address": "Pob DX5 II y gall Home Assistant ei gyrraedd dros Bluetooth nawr, gyda’i gyfeiriad Bluetooth."
+                }
+            },
+            "remove_usb": {
+                "title": "Tynnu USB oddi ar y DX5 II hwn",
+                "description": "Wedyn mae Home Assistant yn cyrraedd y DX5 II hwn dros Bluetooth yn unig. Mae’r endidau a’r terfynau uchder sain yn aros fel y maent, ac ni chaiff unrhyw osodiad ar y ddyfais ei newid. Gallwch ychwanegu USB eto unrhyw bryd."
+            },
+            "remove_bluetooth": {
+                "title": "Tynnu Bluetooth oddi ar y DX5 II hwn",
+                "description": "Wedyn mae Home Assistant yn cyrraedd y DX5 II hwn dros USB yn unig. Mae’r endidau a’r terfynau uchder sain yn aros fel y maent, ac ni chaiff unrhyw osodiad ar y ddyfais ei newid. Gallwch ychwanegu Bluetooth eto unrhyw bryd."
             }
         },
         "error": {
@@ -25,14 +67,27 @@
             "response_timeout": "Nid atebodd y ddyfais mewn pryd. Os yw wedi bod heb bŵer, cysylltwch â hi unwaith gyda’r ap TOPPING. Yna caewch yr ap, gwnewch yn siŵr bod y ddyfais o fewn cyrraedd a rhowch gynnig arall arni.",
             "unsupported_fragmentation": "Anfonodd y ddyfais ateb nad yw’r integreiddiad hwn yn ei ddeall. Os bydd hyn yn digwydd eto, rhowch wybod amdano gyda log dadfygio.",
             "invalid_response": "Anfonodd y ddyfais statws annilys. Rhowch gynnig arall arni. Os bydd hyn yn digwydd eto, rhowch wybod amdano gyda log dadfygio.",
-            "cleanup_failed": "Nid oedd modd cau’r cysylltiad Bluetooth. Arhoswch funud a rhowch gynnig arall arni. Os nad yw hynny’n helpu, ailgychwynnwch y dirprwy Bluetooth."
+            "cleanup_failed": "Nid oedd modd cau’r cysylltiad Bluetooth. Arhoswch funud a rhowch gynnig arall arni. Os nad yw hynny’n helpu, ailgychwynnwch y dirprwy Bluetooth.",
+            "usb_not_found": "Ni chafwyd hyd i DX5 II ar USB. Gwnewch yn siŵr ei fod ymlaen, a bod ei gebl USB yn arwain at y cyfrifiadur sy’n rhedeg Home Assistant.",
+            "usb_several": "Mae mwy nag un DX5 II wedi’i gysylltu dros USB, felly nid yw’n glir pa un rydych yn ei olygu. Datgysylltwch y lleill a rhowch gynnig arall arni.",
+            "usb_no_access": "Cafwyd hyd i’r DX5 II ar USB, ond ni chaniateir i Home Assistant ei ddefnyddio. Mae dogfennaeth TOPPING Control yn dweud sut i roi mynediad iddo. Yna rhowch gynnig arall arni.",
+            "usb_failed": "Cafwyd hyd i’r DX5 II ar USB, ond nid oedd modd darllen ei statws. Datgysylltwch ei gebl USB, plygiwch ef i mewn eto a rhowch gynnig arall arni. Os bydd hyn yn digwydd eto, rhowch wybod amdano gyda log dadfygio.",
+            "settings_differ": "Nid yw’r gosodiadau dros Bluetooth a thros USB yr un fath, felly gall y rhain fod yn ddau DAC gwahanol. Ni ychwanegwyd dim. Os ydych yn siŵr mai’r un DAC ydyw, peidiwch â newid dim arno am ennyd a rhowch gynnig arall arni."
         },
         "abort": {
             "no_adapters": "Nid oes addasydd Bluetooth ar gael a all greu cysylltiadau gweithredol.",
             "no_devices": "Ni chafwyd hyd i DX5 II. Gwnewch yn siŵr ei fod ymlaen ac o fewn cyrraedd, a bod yr ap TOPPING wedi’i gau.",
             "already_configured": "Mae’r ddyfais hon eisoes wedi’i ffurfweddu.",
             "incompatible_device": "Nid DX5 II yw’r ddyfais.",
-            "no_connectable_path": "Ni all unrhyw ddirprwy nac addasydd Bluetooth o fewn cyrraedd gysylltu â’r ddyfais hon."
+            "no_connectable_path": "Ni all unrhyw ddirprwy nac addasydd Bluetooth o fewn cyrraedd gysylltu â’r ddyfais hon.",
+            "usb_other_entry": "Mae gan y DX5 II hwn gofnod ei hun ar gyfer USB eisoes, felly ni ychwanegwyd dim. Ni chaiff dau gofnod byth eu cyfuno. I ddefnyddio’r ddau gysylltiad ar gyfer un DAC, dilëwch y cofnod arall, sydd hefyd yn dileu ei ddewisiadau, ac yna ychwanegwch USB yma eto.",
+            "bluetooth_other_entry": "Mae gan y DX5 II hwn gofnod ei hun ar gyfer Bluetooth eisoes, felly ni ychwanegwyd dim. Ni chaiff dau gofnod byth eu cyfuno. I ddefnyddio’r ddau gysylltiad ar gyfer un DAC, dilëwch y cofnod arall, sydd hefyd yn dileu ei ddewisiadau, ac yna ychwanegwch Bluetooth yma eto.",
+            "usb_added": "Ychwanegwyd USB. Mae’r opsiwn “Cysylltiad” bellach wedi’i osod i “Awtomatig”.",
+            "bluetooth_added": "Ychwanegwyd Bluetooth. Mae’r opsiwn “Cysylltiad” bellach wedi’i osod i “Awtomatig”.",
+            "usb_removed": "Tynnwyd USB. Mae Home Assistant bellach yn defnyddio Bluetooth yn unig ar gyfer y DX5 II hwn.",
+            "bluetooth_removed": "Tynnwyd Bluetooth. Mae Home Assistant bellach yn defnyddio USB yn unig ar gyfer y DX5 II hwn.",
+            "entry_removed": "Cafodd y cofnod hwn ei ddileu yn y cyfamser, felly ni newidiwyd dim.",
+            "connection_changed": "Newidiwyd cysylltiadau’r cofnod hwn mewn ffenestr arall yn y cyfamser, felly ni newidiwyd dim yma. Dewiswch “Reconfigure” eto."
         }
     },
     "options": {
@@ -42,6 +97,7 @@
                 "description": "Dim ond i newidiadau a wneir o Home Assistant y mae’r terfynau uchder sain yn berthnasol.",
                 "data": {
                     "monitoring_enabled": "Monitro wedi’i alluogi",
+                    "connection": "Cysylltiad",
                     "connection_mode": "Modd cysylltu",
                     "polling_mode": "Cyfnod diweddaru",
                     "control_enabled": "Rheoli’r ddyfais",
@@ -57,6 +113,7 @@
                 },
                 "data_description": {
                     "monitoring_enabled": "Os yw’r dewis hwn i ffwrdd, mae’r cysylltiad Bluetooth yn rhydd, er enghraifft i’r ap TOPPING, ac nid oes unrhyw endid ar gael.",
+                    "connection": "Mae “Awtomatig” yn ffafrio USB, ac yn defnyddio Bluetooth tra nad yw USB ar gael. Mae angen y modd cysylltu “Cysylltiad parhaus” ar “Awtomatig” ac “USB yn unig”. Gyda “Cysylltiad newydd”, dim ond Bluetooth y mae “Awtomatig” yn ei ddefnyddio.",
                     "connection_mode": "Mae “Cysylltiad parhaus” yn dangos y rhan fwyaf o newidiadau ar unwaith ac yn ymateb yn gyflymach, ond efallai na fydd yr ap TOPPING yn gallu cysylltu. Dim ond i ddarllen y statws neu i wneud newid y mae “Cysylltiad newydd” yn cysylltu.",
                     "polling_mode": "Pa mor aml y mae Home Assistant yn darllen statws llawn y ddyfais.",
                     "control_enabled": "Yn caniatáu i Home Assistant newid gosodiadau’r ddyfais. Os yw’r dewis hwn i ffwrdd, dim ond darllen y statws y mae Home Assistant yn ei wneud.",
@@ -72,9 +129,19 @@
                 }
             }
         },
-        "error": {"invalid_volume_limit": "Rhowch werth o -99 i 0 dB mewn camau o 0.5."}
+        "error": {
+            "invalid_volume_limit": "Rhowch werth o -99 i 0 dB mewn camau o 0.5.",
+            "usb_needs_persistent": "Mae angen y modd cysylltu “Cysylltiad parhaus” ar “USB yn unig”."
+        }
     },
     "selector": {
+        "connection": {
+            "options": {
+                "auto": "Awtomatig",
+                "bluetooth": "Bluetooth yn unig",
+                "usb": "USB yn unig"
+            }
+        },
         "connection_mode": {
             "options": {
                 "fresh": "Cysylltiad newydd",
@@ -608,6 +675,13 @@
                     "unsupported_setting": "Gosodiad heb ei gefnogi"
                 }
             },
+            "connection": {
+                "name": "Cysylltiad a ddefnyddir",
+                "state": {
+                    "bluetooth": "Bluetooth",
+                    "usb": "USB"
+                }
+            },
             "aptx_enable_raw": {
                 "name": "Galluogi aptX",
                 "state": {
@@ -1018,6 +1092,10 @@
         "adapter_permissions": {
             "title": "Mae angen rhagor o ganiatadau ar Home Assistant ar gyfer Bluetooth",
             "description": "Heb y caniatadau NET_ADMIN a NET_RAW, gall y cysylltiad â’r DAC drwy addasydd Bluetooth Home Assistant ei hun fethu neu ddod i ben ar ôl tua 50 eiliad. Os yw Home Assistant yn rhedeg mewn cynhwysydd, rhowch y caniatadau hyn i’r cynhwysydd a’i ailgychwyn. Mae dirprwy Bluetooth ESPHome yn gweithio hebddynt."
+        },
+        "usb_no_access": {
+            "title": "Ni chaniateir i Home Assistant ddefnyddio cysylltiad USB {name}",
+            "description": "Mae’r DAC wedi’i gysylltu dros USB, ond nid oes gan Home Assistant fynediad ato. Os yw Home Assistant yn rhedeg mewn cynhwysydd, rhowch fynediad i’r cynhwysydd at y ddyfais USB a’i gychwyn eto. Os gosodoch Home Assistant ar Linux eich hun, rhowch fynediad i’w ddefnyddiwr gyda rheol udev. Gyda Home Assistant OS, rhowch wybod am hyn, oherwydd nid yw wedi’i brofi. Mae’r ddogfennaeth yn disgrifio pob cam. Mae’r neges hon yn diflannu pan fydd y mynediad yn gweithio neu pan nad yw’r DAC wedi’i gysylltu dros USB mwyach."
         }
     }
 }

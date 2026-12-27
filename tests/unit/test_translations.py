@@ -130,7 +130,7 @@ def test_every_field_has_a_description() -> None:
         for step in texts[flow]["step"].values()
         if "data" in step
     ]
-    assert len(forms) == 2
+    assert len(forms) == 3
     for form in forms:
         assert list(form["data_description"]) == list(form["data"])
 

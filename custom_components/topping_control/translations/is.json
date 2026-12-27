@@ -2,11 +2,19 @@
     "config": {
         "flow_title": "{name}",
         "step": {
-            "bluetooth_confirm": {
-                "title": "Staðfesta TOPPING DX5 II",
-                "description": "Viltu bæta við DX5 II með Bluetooth-vistfangið {address}? Lokaðu TOPPING-forritinu fyrst. Home Assistant les aðeins stöðu tækisins þar til þú kveikir á stýringu tækis í valkostunum."
-            },
             "user": {
+                "title": "Setja upp TOPPING DX5 II",
+                "description": "Hvernig nær Home Assistant sambandi við DX5 II? Ef þetta DX5 II er þegar uppsett skaltu ekki bæta því við aftur. Veldu frekar „Endurstilla“ í valmynd færslunnar þess til að bæta við hinni tengingunni.",
+                "menu_options": {
+                    "bluetooth_device": "Bluetooth",
+                    "usb_device": "USB"
+                },
+                "menu_option_descriptions": {
+                    "bluetooth_device": "Um Bluetooth-millistykki eða ESPHome-milliþjón",
+                    "usb_device": "Með snúru í tölvuna sem keyrir Home Assistant"
+                }
+            },
+            "bluetooth_device": {
                 "title": "Veldu TOPPING DX5 II",
                 "description": "Lokaðu TOPPING-forritinu fyrst. Home Assistant les aðeins stöðu tækisins þar til þú kveikir á stýringu tækis í valkostunum.",
                 "data": {
@@ -15,6 +23,40 @@
                 "data_description": {
                     "address": "Öll DX5 II tæki sem Home Assistant nær til núna um Bluetooth, með Bluetooth-vistfangi þeirra."
                 }
+            },
+            "bluetooth_confirm": {
+                "title": "Staðfesta TOPPING DX5 II",
+                "description": "Viltu bæta við DX5 II með Bluetooth-vistfangið {address}? Lokaðu TOPPING-forritinu fyrst. Home Assistant les aðeins stöðu tækisins þar til þú kveikir á stýringu tækis í valkostunum."
+            },
+            "bluetooth_confirm_usb": {
+                "title": "Staðfesta TOPPING DX5 II",
+                "description": "DX5 II er þegar uppsett um USB. Ef þetta er sami DAC skaltu ekki bæta honum við aftur: seinni færslan hefði sín eigin hljóðstyrksmörk. Veldu frekar „Endurstilla“ í valmynd færslunnar sem er fyrir til að bæta Bluetooth við þar. Haltu aðeins áfram ef DX5 II með Bluetooth-vistfangið {address} er annar DAC. Lokaðu TOPPING-forritinu fyrst. Home Assistant les aðeins stöðu tækisins þar til þú kveikir á stýringu tækis í valkostunum."
+            },
+            "usb_device": {
+                "title": "Setja upp DX5 II um USB",
+                "description": "Tengdu DX5 II með USB-snúru við tölvuna sem keyrir Home Assistant og kveiktu á því. Ekkert annað DX5 II má vera tengt við þessa tölvu. Home Assistant les aðeins stöðu tækisins þar til þú kveikir á stýringu tækis í valkostunum."
+            },
+            "add_usb": {
+                "title": "Bæta USB við þetta DX5 II",
+                "description": "Tengdu þetta DX5 II með USB-snúru við tölvuna sem keyrir Home Assistant. Haltu aðeins áfram ef þetta er sami DAC og Home Assistant nær þegar sambandi við um Bluetooth. Annars gæti Home Assistant breytt hljóðstyrk rangs DAC. Áður en USB er bætt við eru stillingarnar um báðar tengingar bornar saman. Valkosturinn „Tenging“ er síðan stilltur á „Sjálfvirkt“: Home Assistant notar helst USB, en notar Bluetooth meðan USB er ekki tiltækt. Þetta krefst tengihamsins „Viðvarandi tenging“."
+            },
+            "add_bluetooth": {
+                "title": "Bæta Bluetooth við þetta DX5 II",
+                "description": "Lokaðu TOPPING-forritinu fyrst. Haltu aðeins áfram ef þú velur sama DAC og Home Assistant nær þegar sambandi við um USB. Annars gæti Home Assistant breytt hljóðstyrk rangs DAC. Áður en Bluetooth er bætt við eru stillingarnar um báðar tengingar bornar saman. Valkosturinn „Tenging“ er síðan stilltur á „Sjálfvirkt“: Home Assistant notar helst USB, en notar Bluetooth meðan USB er ekki tiltækt.",
+                "data": {
+                    "address": "Tæki"
+                },
+                "data_description": {
+                    "address": "Öll DX5 II tæki sem Home Assistant nær til núna um Bluetooth, með Bluetooth-vistfangi þeirra."
+                }
+            },
+            "remove_usb": {
+                "title": "Fjarlægja USB af þessu DX5 II",
+                "description": "Eftir það nær Home Assistant aðeins sambandi við þetta DX5 II um Bluetooth. Einingarnar og hljóðstyrksmörkin haldast óbreytt og engri stillingu tækisins er breytt. Þú getur bætt USB við aftur hvenær sem er."
+            },
+            "remove_bluetooth": {
+                "title": "Fjarlægja Bluetooth af þessu DX5 II",
+                "description": "Eftir það nær Home Assistant aðeins sambandi við þetta DX5 II um USB. Einingarnar og hljóðstyrksmörkin haldast óbreytt og engri stillingu tækisins er breytt. Þú getur bætt Bluetooth við aftur hvenær sem er."
             }
         },
         "error": {
@@ -25,14 +67,27 @@
             "response_timeout": "Tækið svaraði ekki í tæka tíð. Ef það hefur verið án rafmagns skaltu tengjast því einu sinni með TOPPING-forritinu. Lokaðu svo forritinu, athugaðu hvort tækið er innan drægis og reyndu aftur.",
             "unsupported_fragmentation": "Tækið sendi svar sem þessi samþætting skilur ekki. Ef þetta gerist aftur skaltu tilkynna það og láta villuleitarskrá fylgja.",
             "invalid_response": "Tækið sendi ógilda stöðu. Reyndu aftur. Ef þetta gerist aftur skaltu tilkynna það og láta villuleitarskrá fylgja.",
-            "cleanup_failed": "Ekki tókst að loka Bluetooth-tengingunni. Bíddu í eina mínútu og reyndu aftur. Ef það hjálpar ekki skaltu endurræsa Bluetooth-milliþjóninn."
+            "cleanup_failed": "Ekki tókst að loka Bluetooth-tengingunni. Bíddu í eina mínútu og reyndu aftur. Ef það hjálpar ekki skaltu endurræsa Bluetooth-milliþjóninn.",
+            "usb_not_found": "Ekkert DX5 II fannst á USB. Athugaðu hvort kveikt er á því og hvort USB-snúran úr því liggur í tölvuna sem keyrir Home Assistant.",
+            "usb_several": "Fleiri en eitt DX5 II er tengt um USB og því er ekki ljóst við hvert þú átt. Aftengdu hin og reyndu aftur.",
+            "usb_no_access": "DX5 II fannst á USB, en Home Assistant hefur ekki leyfi til að nota það. Skjölun TOPPING Control segir hvernig á að veita aðgang. Reyndu svo aftur.",
+            "usb_failed": "DX5 II fannst á USB, en ekki tókst að lesa stöðu þess. Taktu USB-snúruna úr sambandi, stingdu henni aftur í samband og reyndu aftur. Ef þetta gerist aftur skaltu tilkynna það og láta villuleitarskrá fylgja.",
+            "settings_differ": "Stillingarnar um Bluetooth og um USB eru ekki þær sömu, svo þetta gætu verið tveir mismunandi DAC. Engu var bætt við. Ef þú ert viss um að þetta sé sami DAC skaltu ekki breyta neinu á honum í smástund og reyna aftur."
         },
         "abort": {
             "no_adapters": "Ekkert Bluetooth-millistykki sem ræður við virkar tengingar er tiltækt.",
             "no_devices": "Ekkert DX5 II fannst. Athugaðu hvort kveikt er á því og það innan drægis, og hvort TOPPING-forritið er lokað.",
             "already_configured": "Þetta tæki er þegar uppsett.",
             "incompatible_device": "Tækið er ekki DX5 II.",
-            "no_connectable_path": "Ekkert Bluetooth-millistykki og enginn Bluetooth-milliþjónn innan drægis getur tengst þessu tæki."
+            "no_connectable_path": "Ekkert Bluetooth-millistykki og enginn Bluetooth-milliþjónn innan drægis getur tengst þessu tæki.",
+            "usb_other_entry": "Þetta DX5 II á þegar sína eigin færslu fyrir USB og því var engu bætt við. Tvær færslur eru aldrei sameinaðar. Til að nota báðar tengingar fyrir einn DAC skaltu eyða hinni færslunni, sem eyðir líka valkostum hennar, og bæta svo USB við aftur hér.",
+            "bluetooth_other_entry": "Þetta DX5 II á þegar sína eigin færslu fyrir Bluetooth og því var engu bætt við. Tvær færslur eru aldrei sameinaðar. Til að nota báðar tengingar fyrir einn DAC skaltu eyða hinni færslunni, sem eyðir líka valkostum hennar, og bæta svo Bluetooth við aftur hér.",
+            "usb_added": "USB var bætt við. Valkosturinn „Tenging“ er nú stilltur á „Sjálfvirkt“.",
+            "bluetooth_added": "Bluetooth var bætt við. Valkosturinn „Tenging“ er nú stilltur á „Sjálfvirkt“.",
+            "usb_removed": "USB var fjarlægt. Home Assistant notar nú aðeins Bluetooth fyrir þetta DX5 II.",
+            "bluetooth_removed": "Bluetooth var fjarlægt. Home Assistant notar nú aðeins USB fyrir þetta DX5 II.",
+            "entry_removed": "Þessari færslu var eytt í millitíðinni og því var engu breytt.",
+            "connection_changed": "Tengingum þessarar færslu var breytt í öðrum glugga í millitíðinni og því var engu breytt hér. Veldu „Endurstilla“ aftur."
         }
     },
     "options": {
@@ -42,6 +97,7 @@
                 "description": "Hljóðstyrksmörk gilda aðeins um breytingar sem eru gerðar frá Home Assistant.",
                 "data": {
                     "monitoring_enabled": "Vöktun virk",
+                    "connection": "Tenging",
                     "connection_mode": "Tengihamur",
                     "polling_mode": "Tími milli fyrirspurna",
                     "control_enabled": "Stýring tækis",
@@ -57,6 +113,7 @@
                 },
                 "data_description": {
                     "monitoring_enabled": "Ef slökkt er á þessu er Bluetooth-tengingin laus, til dæmis fyrir TOPPING-forritið, og engar einingar eru tiltækar.",
+                    "connection": "„Sjálfvirkt“ notar helst USB, en notar Bluetooth meðan USB er ekki tiltækt. „Sjálfvirkt“ og „Aðeins USB“ krefjast tengihamsins „Viðvarandi tenging“. Með „Ný tenging í hvert sinn“ notar „Sjálfvirkt“ aðeins Bluetooth.",
                     "connection_mode": "„Viðvarandi tenging“ sýnir flestar breytingar strax og bregst hraðar við, en TOPPING-forritið gæti þá ekki náð að tengjast. „Ný tenging í hvert sinn“ tengist aðeins til að lesa stöðuna eða gera breytingu.",
                     "polling_mode": "Hversu oft Home Assistant les heildarstöðu tækisins.",
                     "control_enabled": "Leyfir Home Assistant að breyta stillingum tækisins. Ef slökkt er á þessu les Home Assistant aðeins stöðuna.",
@@ -72,9 +129,19 @@
                 }
             }
         },
-        "error": {"invalid_volume_limit": "Sláðu inn gildi frá -99 til 0 dB í 0,5 dB þrepum."}
+        "error": {
+            "invalid_volume_limit": "Sláðu inn gildi frá -99 til 0 dB í 0,5 dB þrepum.",
+            "usb_needs_persistent": "„Aðeins USB“ krefst tengihamsins „Viðvarandi tenging“."
+        }
     },
     "selector": {
+        "connection": {
+            "options": {
+                "auto": "Sjálfvirkt",
+                "bluetooth": "Aðeins Bluetooth",
+                "usb": "Aðeins USB"
+            }
+        },
         "connection_mode": {
             "options": {
                 "fresh": "Ný tenging í hvert sinn",
@@ -608,6 +675,13 @@
                     "unsupported_setting": "Óstudd stilling"
                 }
             },
+            "connection": {
+                "name": "Tenging í notkun",
+                "state": {
+                    "bluetooth": "Bluetooth",
+                    "usb": "USB"
+                }
+            },
             "aptx_enable_raw": {
                 "name": "Virkjun aptX",
                 "state": {
@@ -1018,6 +1092,10 @@
         "adapter_permissions": {
             "title": "Home Assistant þarf fleiri heimildir fyrir Bluetooth",
             "description": "Án heimildanna NET_ADMIN og NET_RAW getur tengingin við DAC-tækið um eigið Bluetooth-millistykki Home Assistant mistekist eða rofnað eftir um það bil 50 sekúndur. Ef Home Assistant keyrir í gámi (container) skaltu veita gáminum þessar heimildir og ræsa hann aftur. ESPHome Bluetooth-milliþjónn virkar án þeirra."
+        },
+        "usb_no_access": {
+            "title": "Home Assistant hefur ekki leyfi til að nota USB-tengingu {name}",
+            "description": "DAC er tengdur um USB, en Home Assistant hefur ekki aðgang að honum. Ef Home Assistant keyrir í gámi (container) skaltu veita gáminum aðgang að USB-tækinu og ræsa hann aftur. Ef þú settir Home Assistant upp á Linux upp á eigin spýtur skaltu veita notanda þess aðgang með udev-reglu. Með Home Assistant OS skaltu tilkynna þetta, því það hefur ekki verið prófað. Skjölunin lýsir hverju skrefi. Þessi skilaboð hverfa þegar aðgangurinn virkar eða DAC er ekki lengur tengdur um USB."
         }
     }
 }

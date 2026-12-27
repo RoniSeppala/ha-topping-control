@@ -2,11 +2,19 @@
     "config": {
         "flow_title": "{name}",
         "step": {
-            "bluetooth_confirm": {
-                "title": "Patvirtinkite TOPPING DX5 II",
-                "description": "Pridėti DX5 II, kurio Bluetooth adresas yra {address}? Pirmiausia uždarykite TOPPING programėlę. Home Assistant tik skaito prietaiso būseną, kol parinktyse neįjungsite prietaiso valdymo."
-            },
             "user": {
+                "title": "Nustatykite TOPPING DX5 II",
+                "description": "Kaip Home Assistant pasiekia DX5 II? Jei šis DX5 II jau nustatytas, nepridėkite jo dar kartą. Vietoj to jo įrašo meniu pasirinkite „Perkonfigūruoti“ ir pridėkite kitą ryšį.",
+                "menu_options": {
+                    "bluetooth_device": "Bluetooth",
+                    "usb_device": "USB"
+                },
+                "menu_option_descriptions": {
+                    "bluetooth_device": "Per Bluetooth adapterį arba ESPHome tarpinį serverį",
+                    "usb_device": "Kabeliu į kompiuterį, kuriame veikia Home Assistant"
+                }
+            },
+            "bluetooth_device": {
                 "title": "Pasirinkite TOPPING DX5 II",
                 "description": "Pirmiausia uždarykite TOPPING programėlę. Home Assistant tik skaito prietaiso būseną, kol parinktyse neįjungsite prietaiso valdymo.",
                 "data": {
@@ -15,6 +23,40 @@
                 "data_description": {
                     "address": "Visi DX5 II, kuriuos Home Assistant dabar gali pasiekti per Bluetooth, su jų Bluetooth adresais."
                 }
+            },
+            "bluetooth_confirm": {
+                "title": "Patvirtinkite TOPPING DX5 II",
+                "description": "Pridėti DX5 II, kurio Bluetooth adresas yra {address}? Pirmiausia uždarykite TOPPING programėlę. Home Assistant tik skaito prietaiso būseną, kol parinktyse neįjungsite prietaiso valdymo."
+            },
+            "bluetooth_confirm_usb": {
+                "title": "Patvirtinkite TOPPING DX5 II",
+                "description": "Vienas DX5 II jau nustatytas per USB. Jei tai tas pats DAC, nepridėkite jo dar kartą: antrasis įrašas turėtų savo garsumo ribas. Vietoj to esamo įrašo meniu pasirinkite „Perkonfigūruoti“ ir ten pridėkite Bluetooth. Tęskite tik tada, jei DX5 II, kurio Bluetooth adresas yra {address}, yra kitas DAC. Pirmiausia uždarykite TOPPING programėlę. Home Assistant tik skaito prietaiso būseną, kol parinktyse neįjungsite prietaiso valdymo."
+            },
+            "usb_device": {
+                "title": "DX5 II nustatymas per USB",
+                "description": "Prijunkite DX5 II USB kabeliu prie kompiuterio, kuriame veikia Home Assistant, ir įjunkite jį. Prie šio kompiuterio negali būti prijungtas joks kitas DX5 II. Home Assistant tik skaito prietaiso būseną, kol parinktyse neįjungsite prietaiso valdymo."
+            },
+            "add_usb": {
+                "title": "Pridėti USB šiam DX5 II",
+                "description": "Prijunkite šį DX5 II USB kabeliu prie kompiuterio, kuriame veikia Home Assistant. Tęskite tik tada, jei tai tas pats DAC, kurį Home Assistant jau pasiekia per Bluetooth. Kitaip Home Assistant galėtų pakeisti ne to DAC garsumą. Prieš pridedant USB, palyginami abiem ryšiais nuskaityti nustatymai. Tada parinktis „Ryšys“ nustatoma į „Automatinis“: Home Assistant pirmenybę teikia USB ir naudoja Bluetooth, kol USB nepasiekiamas. Tam reikia ryšio režimo „Nuolatinis ryšys“."
+            },
+            "add_bluetooth": {
+                "title": "Pridėti Bluetooth šiam DX5 II",
+                "description": "Pirmiausia uždarykite TOPPING programėlę. Tęskite tik tada, jei pasirinksite tą patį DAC, kurį Home Assistant jau pasiekia per USB. Kitaip Home Assistant galėtų pakeisti ne to DAC garsumą. Prieš pridedant Bluetooth, palyginami abiem ryšiais nuskaityti nustatymai. Tada parinktis „Ryšys“ nustatoma į „Automatinis“: Home Assistant pirmenybę teikia USB ir naudoja Bluetooth, kol USB nepasiekiamas.",
+                "data": {
+                    "address": "Prietaisas"
+                },
+                "data_description": {
+                    "address": "Visi DX5 II, kuriuos Home Assistant dabar gali pasiekti per Bluetooth, su jų Bluetooth adresais."
+                }
+            },
+            "remove_usb": {
+                "title": "Pašalinti USB iš šio DX5 II",
+                "description": "Tada Home Assistant šį DX5 II pasieks tik per Bluetooth. Subjektai ir garsumo ribos lieka tokie, kokie yra, ir joks prietaiso nustatymas nekeičiamas. USB bet kada galite pridėti vėl."
+            },
+            "remove_bluetooth": {
+                "title": "Pašalinti Bluetooth iš šio DX5 II",
+                "description": "Tada Home Assistant šį DX5 II pasieks tik per USB. Subjektai ir garsumo ribos lieka tokie, kokie yra, ir joks prietaiso nustatymas nekeičiamas. Bluetooth bet kada galite pridėti vėl."
             }
         },
         "error": {
@@ -25,14 +67,27 @@
             "response_timeout": "Prietaisas laiku neatsakė. Jei jis buvo atjungtas nuo elektros, vieną kartą prisijunkite prie jo TOPPING programėle. Tada uždarykite programėlę, patikrinkite, ar prietaisas yra veikimo zonoje, ir bandykite dar kartą.",
             "unsupported_fragmentation": "Prietaisas atsiuntė atsakymą, kurio ši integracija nesupranta. Jei tai pasikartos, praneškite apie tai ir pridėkite derinimo žurnalą.",
             "invalid_response": "Prietaisas atsiuntė netinkamą būseną. Bandykite dar kartą. Jei tai pasikartos, praneškite apie tai ir pridėkite derinimo žurnalą.",
-            "cleanup_failed": "Nepavyko uždaryti Bluetooth ryšio. Palaukite minutę ir bandykite dar kartą. Jei tai nepadeda, paleiskite Bluetooth tarpinį serverį iš naujo."
+            "cleanup_failed": "Nepavyko uždaryti Bluetooth ryšio. Palaukite minutę ir bandykite dar kartą. Jei tai nepadeda, paleiskite Bluetooth tarpinį serverį iš naujo.",
+            "usb_not_found": "Per USB nerasta jokio DX5 II. Patikrinkite, ar jis įjungtas ir ar jo USB kabelis prijungtas prie kompiuterio, kuriame veikia Home Assistant.",
+            "usb_several": "Per USB prijungtas daugiau nei vienas DX5 II, todėl neaišku, kurį turite omenyje. Atjunkite kitus ir bandykite dar kartą.",
+            "usb_no_access": "DX5 II rastas per USB, bet Home Assistant neleidžiama jo naudoti. TOPPING Control dokumentacijoje aprašyta, kaip suteikti prieigą. Tada bandykite dar kartą.",
+            "usb_failed": "DX5 II rastas per USB, bet nepavyko nuskaityti jo būsenos. Atjunkite jo USB kabelį, vėl prijunkite ir bandykite dar kartą. Jei tai pasikartos, praneškite apie tai ir pridėkite derinimo žurnalą.",
+            "settings_differ": "Nustatymai per Bluetooth ir per USB nesutampa, todėl tai gali būti du skirtingi DAC. Nieko nepridėta. Jei esate tikri, kad tai tas pats DAC, trumpam nieko jame nekeiskite ir bandykite dar kartą."
         },
         "abort": {
             "no_adapters": "Nėra Bluetooth adapterio, galinčio užmegzti aktyvų ryšį.",
             "no_devices": "DX5 II nerastas. Patikrinkite, ar jis įjungtas ir yra veikimo zonoje ir ar TOPPING programėlė uždaryta.",
             "already_configured": "Šis prietaisas jau sukonfigūruotas.",
             "incompatible_device": "Prietaisas nėra DX5 II.",
-            "no_connectable_path": "Joks veikimo zonoje esantis Bluetooth tarpinis serveris ar adapteris negali prisijungti prie šio prietaiso."
+            "no_connectable_path": "Joks veikimo zonoje esantis Bluetooth tarpinis serveris ar adapteris negali prisijungti prie šio prietaiso.",
+            "usb_other_entry": "Šis DX5 II jau turi atskirą USB įrašą, todėl nieko nepridėta. Du įrašai niekada nesujungiami. Norėdami vienam DAC naudoti abu ryšius, ištrinkite kitą įrašą (kartu ištrinamos ir jo parinktys), tada čia vėl pridėkite USB.",
+            "bluetooth_other_entry": "Šis DX5 II jau turi atskirą Bluetooth įrašą, todėl nieko nepridėta. Du įrašai niekada nesujungiami. Norėdami vienam DAC naudoti abu ryšius, ištrinkite kitą įrašą (kartu ištrinamos ir jo parinktys), tada čia vėl pridėkite Bluetooth.",
+            "usb_added": "USB pridėtas. Parinktis „Ryšys“ dabar nustatyta į „Automatinis“.",
+            "bluetooth_added": "Bluetooth pridėtas. Parinktis „Ryšys“ dabar nustatyta į „Automatinis“.",
+            "usb_removed": "USB pašalintas. Dabar Home Assistant šiam DX5 II naudoja tik Bluetooth.",
+            "bluetooth_removed": "Bluetooth pašalintas. Dabar Home Assistant šiam DX5 II naudoja tik USB.",
+            "entry_removed": "Šis įrašas tuo tarpu buvo ištrintas, todėl niekas nepakeista.",
+            "connection_changed": "Šio įrašo ryšiai tuo tarpu buvo pakeisti kitame lange, todėl čia niekas nepakeista. Dar kartą pasirinkite „Perkonfigūruoti“."
         }
     },
     "options": {
@@ -42,6 +97,7 @@
                 "description": "Garsumo ribos taikomos tik pakeitimams, atliekamiems iš Home Assistant.",
                 "data": {
                     "monitoring_enabled": "Stebėjimas įjungtas",
+                    "connection": "Ryšys",
                     "connection_mode": "Ryšio režimas",
                     "polling_mode": "Apklausos intervalas",
                     "control_enabled": "Prietaiso valdymas",
@@ -57,6 +113,7 @@
                 },
                 "data_description": {
                     "monitoring_enabled": "Jei ši parinktis išjungta, Bluetooth ryšys yra laisvas, pavyzdžiui, TOPPING programėlei, o visi subjektai yra nepasiekiami.",
+                    "connection": "„Automatinis“ pirmenybę teikia USB ir naudoja Bluetooth, kol USB nepasiekiamas. Parinktims „Automatinis“ ir „Tik USB“ reikia ryšio režimo „Nuolatinis ryšys“. Pasirinkus „Kaskart naujas ryšys“, „Automatinis“ naudoja tik Bluetooth.",
                     "connection_mode": "Pasirinkus „Nuolatinis ryšys“, dauguma pakeitimų rodomi iš karto ir reaguojama greičiau, tačiau TOPPING programėlei gali nepavykti prisijungti. Pasirinkus „Kaskart naujas ryšys“, prisijungiama tik būsenai nuskaityti arba pakeitimui atlikti.",
                     "polling_mode": "Kaip dažnai Home Assistant nuskaito visą prietaiso būseną.",
                     "control_enabled": "Leidžia Home Assistant keisti prietaiso nustatymus. Jei ši parinktis išjungta, Home Assistant tik skaito būseną.",
@@ -72,9 +129,19 @@
                 }
             }
         },
-        "error": {"invalid_volume_limit": "Įveskite reikšmę nuo -99 iki 0 dB, 0,5 dB žingsniais."}
+        "error": {
+            "invalid_volume_limit": "Įveskite reikšmę nuo -99 iki 0 dB, 0,5 dB žingsniais.",
+            "usb_needs_persistent": "„Tik USB“ reikia ryšio režimo „Nuolatinis ryšys“."
+        }
     },
     "selector": {
+        "connection": {
+            "options": {
+                "auto": "Automatinis",
+                "bluetooth": "Tik Bluetooth",
+                "usb": "Tik USB"
+            }
+        },
         "connection_mode": {
             "options": {
                 "fresh": "Kaskart naujas ryšys",
@@ -608,6 +675,13 @@
                     "unsupported_setting": "Nepalaikomas nustatymas"
                 }
             },
+            "connection": {
+                "name": "Naudojamas ryšys",
+                "state": {
+                    "bluetooth": "Bluetooth",
+                    "usb": "USB"
+                }
+            },
             "aptx_enable_raw": {
                 "name": "aptX įjungimas",
                 "state": {
@@ -1018,6 +1092,10 @@
         "adapter_permissions": {
             "title": "Home Assistant reikia daugiau leidimų naudoti Bluetooth",
             "description": "Be leidimų NET_ADMIN ir NET_RAW ryšio su DAC per paties Home Assistant Bluetooth adapterį gali nepavykti užmegzti arba jis gali nutrūkti maždaug po 50 sekundžių. Jei Home Assistant veikia konteineryje, suteikite šiuos leidimus konteineriui ir paleiskite jį iš naujo. ESPHome Bluetooth tarpinis serveris veikia ir be jų."
+        },
+        "usb_no_access": {
+            "title": "Home Assistant neleidžiama naudoti {name} USB ryšio",
+            "description": "DAC prijungtas per USB, bet Home Assistant neturi prie jo prieigos. Jei Home Assistant veikia konteineryje, suteikite konteineriui prieigą prie USB prietaiso ir paleiskite jį iš naujo. Jei Home Assistant į Linux įdiegėte patys, suteikite prieigą jo naudotojui udev taisykle. Jei naudojate Home Assistant OS, praneškite apie tai, nes tai nebuvo išbandyta. Dokumentacijoje aprašytas kiekvienas žingsnis. Šis pranešimas dingsta, kai prieiga veikia arba DAC nebėra prijungtas per USB."
         }
     }
 }

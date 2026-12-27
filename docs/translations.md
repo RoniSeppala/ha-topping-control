@@ -61,6 +61,9 @@ A wrong word here can make somebody's headphones much louder than expected. Comp
 | Text | What must stay clear |
 | --- | --- |
 | Volume limits (`max_volume_…`, the description of the options, `noLimit`) | It is the highest permitted level. The limits apply **only** to changes made from Home Assistant, not to the knob or the remote control. *High gain* has its own limits |
+| `add_usb`, `add_bluetooth` | Continue **only** if it is the same DAC. Otherwise, the volume of the **wrong** DAC **could** be changed |
+| `bluetooth_confirm_usb` | The same DAC (the same unit) must **not** be added again, because a second entry has its own volume limits. Continue **only** if it is another DAC |
+| `settings_differ`, `usb_other_entry`, `bluetooth_other_entry` | Nothing was added. *Can be two different DACs* is possible, not certain. The user deletes the **other** entry, and its options are lost |
 | `loud_changes`, its description and its choices | Which changes can recall a louder level, and what protects the user. *Only while muted*, *within the volume limits* and *without protection* must not sound alike. *Without protection* must sound like a warning |
 | `-12.5 dB instead of -90 dB` | Both numbers with their minus signs. -12.5 dB is the **louder** one. Use the decimal separator of your language |
 | *High gain*, *Low*, *High* | *High* is louder. Do not turn it into *good* or *much* |
@@ -110,6 +113,7 @@ Write *Bluetooth* as Home Assistant does in your language: 蓝牙 in simplified 
 | Cleanup | Closing the Bluetooth connection properly |
 | Convolution | The mathematical method behind the crossfeed C presets. Keep the technical term |
 | Confirm, confirmation | The device reports that it has made a change |
+| Connection (option and sensor) | How Home Assistant reaches the device: over Bluetooth or USB. Not the *connection mode* |
 | Control (*Volume control*, *Device control*) | Operating the device: German *Steuerung*, French *commande*. Not checking or supervising it |
 | Crossfeed | Mixes a little of each channel into the other, for a more natural sound with headphones |
 | Curve | The graph of the PEQ: how much it changes each frequency |
@@ -117,6 +121,7 @@ Write *Bluetooth* as Home Assistant does in your language: 蓝牙 in simplified 
 | Dial | The round control on a card, which looks like a knob |
 | Dim, dim screen | The display becomes darker or turns off after a while |
 | Enabled choices | The values that the user has left available on the device. Not the value that is in use |
+| Entry | The configuration entry of the integration. Use the word of Home Assistant. Not an input |
 | Expired | Too much time has passed, so it is no longer done |
 | Fast or slow roll-off, linear or minimum phase, apodizing, ripple, dispersion | Properties of digital audio filters. Use the technical terms of your language if they are common, otherwise the English ones |
 | Filter | The digital audio filter of the DAC. Not a search filter |

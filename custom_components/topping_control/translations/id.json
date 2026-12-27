@@ -2,11 +2,19 @@
     "config": {
         "flow_title": "{name}",
         "step": {
-            "bluetooth_confirm": {
-                "title": "Konfirmasikan TOPPING DX5 II",
-                "description": "Tambahkan DX5 II dengan alamat Bluetooth {address}? Tutup aplikasi TOPPING terlebih dahulu. Home Assistant hanya membaca status perangkat sampai Anda mengaktifkan kontrol perangkat di opsi."
-            },
             "user": {
+                "title": "Siapkan TOPPING DX5 II",
+                "description": "Bagaimana Home Assistant menjangkau DX5 II? Jika DX5 II ini sudah disiapkan, jangan tambahkan lagi. Sebagai gantinya, pilih “Konfigurasi ulang” di menu entrinya untuk menambahkan koneksi yang lain.",
+                "menu_options": {
+                    "bluetooth_device": "Bluetooth",
+                    "usb_device": "USB"
+                },
+                "menu_option_descriptions": {
+                    "bluetooth_device": "Melalui adaptor Bluetooth atau proksi ESPHome",
+                    "usb_device": "Dengan kabel ke komputer yang menjalankan Home Assistant"
+                }
+            },
+            "bluetooth_device": {
                 "title": "Pilih TOPPING DX5 II",
                 "description": "Tutup aplikasi TOPPING terlebih dahulu. Home Assistant hanya membaca status perangkat sampai Anda mengaktifkan kontrol perangkat di opsi.",
                 "data": {
@@ -15,6 +23,40 @@
                 "data_description": {
                     "address": "Semua DX5 II yang saat ini dapat dijangkau Home Assistant melalui Bluetooth, beserta alamat Bluetooth-nya."
                 }
+            },
+            "bluetooth_confirm": {
+                "title": "Konfirmasikan TOPPING DX5 II",
+                "description": "Tambahkan DX5 II dengan alamat Bluetooth {address}? Tutup aplikasi TOPPING terlebih dahulu. Home Assistant hanya membaca status perangkat sampai Anda mengaktifkan kontrol perangkat di opsi."
+            },
+            "bluetooth_confirm_usb": {
+                "title": "Konfirmasikan TOPPING DX5 II",
+                "description": "Sebuah DX5 II sudah disiapkan melalui USB. Jika ini DAC yang sama, jangan tambahkan lagi: entri kedua akan memiliki batas volume sendiri. Sebagai gantinya, pilih “Konfigurasi ulang” di menu entri yang sudah ada untuk menambahkan Bluetooth di sana. Lanjutkan hanya jika DX5 II dengan alamat Bluetooth {address} adalah DAC lain. Tutup aplikasi TOPPING terlebih dahulu. Home Assistant hanya membaca status perangkat sampai Anda mengaktifkan kontrol perangkat di opsi."
+            },
+            "usb_device": {
+                "title": "Siapkan DX5 II melalui USB",
+                "description": "Hubungkan DX5 II dengan kabel USB ke komputer yang menjalankan Home Assistant, lalu nyalakan. Tidak boleh ada DX5 II lain yang terhubung ke komputer ini. Home Assistant hanya membaca status perangkat sampai Anda mengaktifkan kontrol perangkat di opsi."
+            },
+            "add_usb": {
+                "title": "Tambahkan USB ke DX5 II ini",
+                "description": "Hubungkan DX5 II ini dengan kabel USB ke komputer yang menjalankan Home Assistant. Lanjutkan hanya jika ini DAC yang sama dengan yang sudah dijangkau Home Assistant melalui Bluetooth. Jika tidak, Home Assistant bisa mengubah volume DAC yang salah. Sebelum USB ditambahkan, pengaturan melalui kedua koneksi dibandingkan. Opsi “Koneksi” lalu disetel ke “Otomatis”: Home Assistant mengutamakan USB, dan memakai Bluetooth selama USB tidak tersedia. Ini memerlukan mode koneksi “Koneksi persisten”."
+            },
+            "add_bluetooth": {
+                "title": "Tambahkan Bluetooth ke DX5 II ini",
+                "description": "Tutup aplikasi TOPPING terlebih dahulu. Lanjutkan hanya jika Anda memilih DAC yang sama dengan yang sudah dijangkau Home Assistant melalui USB. Jika tidak, Home Assistant bisa mengubah volume DAC yang salah. Sebelum Bluetooth ditambahkan, pengaturan melalui kedua koneksi dibandingkan. Opsi “Koneksi” lalu disetel ke “Otomatis”: Home Assistant mengutamakan USB, dan memakai Bluetooth selama USB tidak tersedia.",
+                "data": {
+                    "address": "Perangkat"
+                },
+                "data_description": {
+                    "address": "Semua DX5 II yang saat ini dapat dijangkau Home Assistant melalui Bluetooth, beserta alamat Bluetooth-nya."
+                }
+            },
+            "remove_usb": {
+                "title": "Hapus USB dari DX5 II ini",
+                "description": "Home Assistant kemudian menjangkau DX5 II ini hanya melalui Bluetooth. Entitas dan batas volume tetap seperti semula, dan tidak ada pengaturan perangkat yang diubah. Anda dapat menambahkan USB lagi kapan saja."
+            },
+            "remove_bluetooth": {
+                "title": "Hapus Bluetooth dari DX5 II ini",
+                "description": "Home Assistant kemudian menjangkau DX5 II ini hanya melalui USB. Entitas dan batas volume tetap seperti semula, dan tidak ada pengaturan perangkat yang diubah. Anda dapat menambahkan Bluetooth lagi kapan saja."
             }
         },
         "error": {
@@ -25,14 +67,27 @@
             "response_timeout": "Perangkat tidak menjawab tepat waktu. Jika aliran listriknya sempat terputus, hubungkan sekali dengan aplikasi TOPPING. Lalu tutup aplikasi, pastikan perangkat berada dalam jangkauan, dan coba lagi.",
             "unsupported_fragmentation": "Perangkat mengirim jawaban yang tidak dipahami integrasi ini. Jika ini terjadi lagi, laporkan dengan log debug.",
             "invalid_response": "Perangkat mengirim status yang tidak valid. Coba lagi. Jika ini terjadi lagi, laporkan dengan log debug.",
-            "cleanup_failed": "Koneksi Bluetooth tidak dapat ditutup. Tunggu satu menit, lalu coba lagi. Jika tidak membantu, mulai ulang proksi Bluetooth."
+            "cleanup_failed": "Koneksi Bluetooth tidak dapat ditutup. Tunggu satu menit, lalu coba lagi. Jika tidak membantu, mulai ulang proksi Bluetooth.",
+            "usb_not_found": "Tidak ada DX5 II yang ditemukan di USB. Pastikan perangkat menyala, dan kabel USB-nya tersambung ke komputer yang menjalankan Home Assistant.",
+            "usb_several": "Lebih dari satu DX5 II terhubung melalui USB, sehingga tidak jelas mana yang Anda maksud. Lepaskan yang lain dan coba lagi.",
+            "usb_no_access": "DX5 II ditemukan di USB, tetapi Home Assistant tidak diizinkan memakainya. Dokumentasi TOPPING Control menjelaskan cara memberinya akses. Lalu coba lagi.",
+            "usb_failed": "DX5 II ditemukan di USB, tetapi statusnya tidak dapat dibaca. Cabut kabel USB-nya, pasang kembali, lalu coba lagi. Jika ini terjadi lagi, laporkan dengan menyertakan log debug.",
+            "settings_differ": "Pengaturan melalui Bluetooth dan melalui USB tidak sama, jadi ini bisa saja dua DAC yang berbeda. Tidak ada yang ditambahkan. Jika Anda yakin ini DAC yang sama, jangan ubah apa pun padanya untuk sementara, lalu coba lagi."
         },
         "abort": {
             "no_adapters": "Tidak ada adaptor Bluetooth yang mampu membuat koneksi aktif.",
             "no_devices": "DX5 II tidak ditemukan. Pastikan perangkat menyala dan berada dalam jangkauan, dan aplikasi TOPPING ditutup.",
             "already_configured": "Perangkat ini sudah dikonfigurasi.",
             "incompatible_device": "Perangkat ini bukan DX5 II.",
-            "no_connectable_path": "Tidak ada proksi atau adaptor Bluetooth dalam jangkauan yang dapat terhubung ke perangkat ini."
+            "no_connectable_path": "Tidak ada proksi atau adaptor Bluetooth dalam jangkauan yang dapat terhubung ke perangkat ini.",
+            "usb_other_entry": "DX5 II ini sudah memiliki entri tersendiri untuk USB, sehingga tidak ada yang ditambahkan. Dua entri tidak pernah digabungkan. Untuk memakai kedua koneksi pada satu DAC, hapus entri yang lain (opsinya juga ikut terhapus), lalu tambahkan lagi USB di sini.",
+            "bluetooth_other_entry": "DX5 II ini sudah memiliki entri tersendiri untuk Bluetooth, sehingga tidak ada yang ditambahkan. Dua entri tidak pernah digabungkan. Untuk memakai kedua koneksi pada satu DAC, hapus entri yang lain (opsinya juga ikut terhapus), lalu tambahkan lagi Bluetooth di sini.",
+            "usb_added": "USB telah ditambahkan. Opsi “Koneksi” sekarang disetel ke “Otomatis”.",
+            "bluetooth_added": "Bluetooth telah ditambahkan. Opsi “Koneksi” sekarang disetel ke “Otomatis”.",
+            "usb_removed": "USB telah dihapus. Home Assistant sekarang hanya memakai Bluetooth untuk DX5 II ini.",
+            "bluetooth_removed": "Bluetooth telah dihapus. Home Assistant sekarang hanya memakai USB untuk DX5 II ini.",
+            "entry_removed": "Entri ini sudah dihapus sementara itu, sehingga tidak ada yang diubah.",
+            "connection_changed": "Koneksi entri ini sudah diubah di jendela lain sementara itu, sehingga tidak ada yang diubah di sini. Pilih “Konfigurasi ulang” lagi."
         }
     },
     "options": {
@@ -42,6 +97,7 @@
                 "description": "Batas volume hanya berlaku untuk perubahan yang dilakukan dari Home Assistant.",
                 "data": {
                     "monitoring_enabled": "Pemantauan diaktifkan",
+                    "connection": "Koneksi",
                     "connection_mode": "Mode koneksi",
                     "polling_mode": "Interval polling",
                     "control_enabled": "Kontrol perangkat",
@@ -57,6 +113,7 @@
                 },
                 "data_description": {
                     "monitoring_enabled": "Jika ini dinonaktifkan, koneksi Bluetooth bebas, misalnya untuk aplikasi TOPPING, dan semua entitas tidak tersedia.",
+                    "connection": "“Otomatis” mengutamakan USB, dan memakai Bluetooth selama USB tidak tersedia. “Otomatis” dan “Hanya USB” memerlukan mode koneksi “Koneksi persisten”. Dengan “Koneksi baru setiap kali”, “Otomatis” hanya memakai Bluetooth.",
                     "connection_mode": "“Koneksi persisten” langsung menampilkan sebagian besar perubahan dan bereaksi lebih cepat, tetapi aplikasi TOPPING mungkin tidak dapat terhubung. “Koneksi baru setiap kali” hanya terhubung untuk membaca status atau melakukan perubahan.",
                     "polling_mode": "Seberapa sering Home Assistant membaca status lengkap perangkat.",
                     "control_enabled": "Mengizinkan Home Assistant mengubah pengaturan perangkat. Jika ini dinonaktifkan, Home Assistant hanya membaca status.",
@@ -72,9 +129,19 @@
                 }
             }
         },
-        "error": {"invalid_volume_limit": "Masukkan nilai dari -99 hingga 0 dB dengan langkah 0,5."}
+        "error": {
+            "invalid_volume_limit": "Masukkan nilai dari -99 hingga 0 dB dengan langkah 0,5.",
+            "usb_needs_persistent": "“Hanya USB” memerlukan mode koneksi “Koneksi persisten”."
+        }
     },
     "selector": {
+        "connection": {
+            "options": {
+                "auto": "Otomatis",
+                "bluetooth": "Hanya Bluetooth",
+                "usb": "Hanya USB"
+            }
+        },
         "connection_mode": {
             "options": {
                 "fresh": "Koneksi baru setiap kali",
@@ -608,6 +675,13 @@
                     "unsupported_setting": "Pengaturan tidak didukung"
                 }
             },
+            "connection": {
+                "name": "Koneksi yang digunakan",
+                "state": {
+                    "bluetooth": "Bluetooth",
+                    "usb": "USB"
+                }
+            },
             "aptx_enable_raw": {
                 "name": "Pengaktifan aptX",
                 "state": {
@@ -1018,6 +1092,10 @@
         "adapter_permissions": {
             "title": "Home Assistant memerlukan lebih banyak izin untuk Bluetooth",
             "description": "Tanpa izin NET_ADMIN dan NET_RAW, koneksi ke DAC melalui adaptor Bluetooth milik Home Assistant sendiri mungkin gagal atau terputus setelah sekitar 50 detik. Jika Home Assistant berjalan dalam kontainer, berikan izin ini kepada kontainer tersebut dan mulai lagi. Proksi Bluetooth ESPHome berfungsi tanpa izin tersebut."
+        },
+        "usb_no_access": {
+            "title": "Home Assistant tidak diizinkan memakai koneksi USB {name}",
+            "description": "DAC terhubung melalui USB, tetapi Home Assistant tidak memiliki akses ke perangkat itu. Jika Home Assistant berjalan dalam kontainer, berikan kontainer tersebut akses ke perangkat USB dan mulai lagi. Jika Anda memasang Home Assistant sendiri di Linux, berikan akses kepada penggunanya dengan aturan udev. Jika memakai Home Assistant OS, harap laporkan, karena hal ini belum diuji. Dokumentasi menjelaskan setiap langkahnya. Pesan ini hilang saat akses sudah berfungsi atau DAC tidak lagi terhubung melalui USB."
         }
     }
 }

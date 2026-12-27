@@ -2,7 +2,7 @@
 
 Use this when: working on USB support ([#234](https://github.com/RoniSeppala/ha-topping-control/issues/234), [#276](https://github.com/RoniSeppala/ha-topping-control/issues/276), [#277](https://github.com/RoniSeppala/ha-topping-control/issues/277)). Evidence labels: **verified (hardware)**, **verified (simulated)**, **recorded**, **inferred**, **unknown**. Facts that were only read in a source are labelled **read, not tested**.
 
-**No entry uses USB yet.** The connection exists and is tested with a simulated device, but the integration cannot be set up with it, and nothing chooses it ([#277](https://github.com/RoniSeppala/ha-topping-control/issues/277)). What the device sends is in [usb-protocol.md](usb-protocol.md).
+An entry can use USB alone or together with Bluetooth. How a user sets that up is in [usage.md](usage.md#connection-over-usb). It is tested with a simulated device only: no real DAC has been used over USB in Home Assistant yet. What the device sends is in [usb-protocol.md](usb-protocol.md).
 
 ## Goal
 
@@ -15,8 +15,9 @@ The DX5 II can be read and controlled over USB, next to Bluetooth. One DAC stays
 | `usb_protocol.py` | Reports to status and events, and changes to frames, without Home Assistant and without a device | Exists |
 | `usb_link.py` | Finds and opens the DAC, reads and writes | Exists |
 | Shared session in `transport.py` | Everything that protects volume and mute. It exists once, for both connections | Exists |
-| `persistent.py` | Chooses the connection | Planned |
-| `coordinator.py` | Does not know which connection is used, except to show it | Planned |
+| `connection.py`, `persistent.py` | Which connections an entry has, and which one is used now | Exists |
+| `coordinator.py` | Does not know which connection is used, except to show it | Exists |
+| `config_flow.py` | Adds and removes a connection | Exists |
 
 ## Rules for USB
 

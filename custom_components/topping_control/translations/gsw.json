@@ -2,11 +2,19 @@
     "config": {
         "flow_title": "{name}",
         "step": {
-            "bluetooth_confirm": {
-                "title": "TOPPING DX5 II bestätige",
-                "description": "Der DX5 II mit der Bluetooth-Adrässe {address} derzuefüege? Tue zersch d TOPPING-App zue. Home Assistant list nume der Status vom Grät, bis du i de Optione d Grätstüürig aktiviersch."
-            },
             "user": {
+                "title": "E TOPPING DX5 II yrichte",
+                "description": "Wie erreicht Home Assistant der DX5 II? We dä DX5 II scho ygrichtet isch, füeg ne nid no einisch derzue. Wähl statt däm im Menü vo sym Iitrag «Nöi konfiguriere», für di anderi Verbindig derzuez’füege.",
+                "menu_options": {
+                    "bluetooth_device": "Bluetooth",
+                    "usb_device": "USB"
+                },
+                "menu_option_descriptions": {
+                    "bluetooth_device": "Über e Bluetooth-Adapter oder e ESPHome-Proxy",
+                    "usb_device": "Mit emne Kabel a Computer, wo Home Assistant drufe louft"
+                }
+            },
+            "bluetooth_device": {
                 "title": "TOPPING DX5 II uswähle",
                 "description": "Tue zersch d TOPPING-App zue. Home Assistant list nume der Status vom Grät, bis du i de Optione d Grätstüürig aktiviersch.",
                 "data": {
@@ -15,6 +23,40 @@
                 "data_description": {
                     "address": "Aui DX5 II, wo Home Assistant grad über Bluetooth cha erreiche, mit ihrer Bluetooth-Adrässe."
                 }
+            },
+            "bluetooth_confirm": {
+                "title": "TOPPING DX5 II bestätige",
+                "description": "Der DX5 II mit der Bluetooth-Adrässe {address} derzuefüege? Tue zersch d TOPPING-App zue. Home Assistant list nume der Status vom Grät, bis du i de Optione d Grätstüürig aktiviersch."
+            },
+            "bluetooth_confirm_usb": {
+                "title": "TOPPING DX5 II bestätige",
+                "description": "Es DX5 II isch scho über USB ygrichtet. We das der glych DAC isch, füeg ne nid no einisch derzue: der zwöit Iitrag hätti syni eigete Lutsterchigränze. Wähl statt däm im Menü vom vorhandene Iitrag «Nöi konfiguriere», für Bluetooth dert derzuez’füege. Mach nume witer, we der DX5 II mit der Bluetooth-Adrässe {address} en andere DAC isch. Tue zersch d TOPPING-App zue. Home Assistant list nume der Status vom Grät, bis du i de Optione d Grätstüürig aktiviersch."
+            },
+            "usb_device": {
+                "title": "Der DX5 II über USB yrichte",
+                "description": "Verbind der DX5 II mit emne USB-Kabel mit em Computer, wo Home Assistant drufe louft, und schaut ne y. Kei andere DX5 II darf mit däm Computer verbunde sy. Home Assistant list nume der Status vom Grät, bis du i de Optione d Grätstüürig aktiviersch."
+            },
+            "add_usb": {
+                "title": "USB zu däm DX5 II derzuefüege",
+                "description": "Verbind dä DX5 II mit emne USB-Kabel mit em Computer, wo Home Assistant drufe louft. Mach nume witer, we’s der glych DAC isch, wo Home Assistant scho über Bluetooth erreicht. Süsch chönnt Home Assistant d Lutsterchi vom fautsche DAC ändere. Bevor USB derzuegfüegt wird, wärde d Yystellige über beidi Verbindige vergliche. D Option «Verbindig» wird de uf «Automatisch» gsetzt: Home Assistant nimmt lieber USB und bruucht Bluetooth, solang USB nid verfüegbar isch. Derfür bruucht’s der Verbindigsmodus «Duurhafti Verbindig»."
+            },
+            "add_bluetooth": {
+                "title": "Bluetooth zu däm DX5 II derzuefüege",
+                "description": "Tue zersch d TOPPING-App zue. Mach nume witer, we du der glych DAC uswählsch, wo Home Assistant scho über USB erreicht. Süsch chönnt Home Assistant d Lutsterchi vom fautsche DAC ändere. Bevor Bluetooth derzuegfüegt wird, wärde d Yystellige über beidi Verbindige vergliche. D Option «Verbindig» wird de uf «Automatisch» gsetzt: Home Assistant nimmt lieber USB und bruucht Bluetooth, solang USB nid verfüegbar isch.",
+                "data": {
+                    "address": "Grät"
+                },
+                "data_description": {
+                    "address": "Aui DX5 II, wo Home Assistant grad über Bluetooth cha erreiche, mit ihrer Bluetooth-Adrässe."
+                }
+            },
+            "remove_usb": {
+                "title": "USB vo däm DX5 II entferne",
+                "description": "Home Assistant erreicht dä DX5 II de nume no über Bluetooth. D Entitäte und d Lutsterchigränze blybe, wie si sy, und kei Yystellig vom Grät wird gänderet. Du chasch USB jederzyt wider derzuefüege."
+            },
+            "remove_bluetooth": {
+                "title": "Bluetooth vo däm DX5 II entferne",
+                "description": "Home Assistant erreicht dä DX5 II de nume no über USB. D Entitäte und d Lutsterchigränze blybe, wie si sy, und kei Yystellig vom Grät wird gänderet. Du chasch Bluetooth jederzyt wider derzuefüege."
             }
         },
         "error": {
@@ -25,14 +67,27 @@
             "response_timeout": "Ds Grät het nid rächtzytig gantwortet. We’s ke Strom het gha, verbind di einisch mit der TOPPING-App. Tue de d App zue, lueg, öb ds Grät ir Reichwyti isch, und probier’s no einisch.",
             "unsupported_fragmentation": "Ds Grät het en Antwort gschickt, wo di Integration nid versteit. We das wider passiert, mäud’s mit em ne Debug-Log.",
             "invalid_response": "Ds Grät het e ungüutige Status gschickt. Probier’s no einisch. We das wider passiert, mäud’s mit em ne Debug-Log.",
-            "cleanup_failed": "D Bluetooth-Verbindig het nid chönne zuegmacht wärde. Wart e Minute und probier’s no einisch. We das nid hiuft, start der Bluetooth-Proxy nöi."
+            "cleanup_failed": "D Bluetooth-Verbindig het nid chönne zuegmacht wärde. Wart e Minute und probier’s no einisch. We das nid hiuft, start der Bluetooth-Proxy nöi.",
+            "usb_not_found": "Über USB isch kei DX5 II gfunde worde. Lueg, öb er yygschaute isch und öb sys USB-Kabel zum Computer füert, wo Home Assistant drufe louft.",
+            "usb_several": "Meh aus ei DX5 II isch über USB verbunde, drum isch nid klar, wele du meinsch. Häng di andere ab und probier’s no einisch.",
+            "usb_no_access": "Der DX5 II isch über USB gfunde worde, aber Home Assistant darf ne nid bruuche. D Dokumentation vo TOPPING Control erklärt, wie du der Zuegriff gisch. Probier’s de no einisch.",
+            "usb_failed": "Der DX5 II isch über USB gfunde worde, aber sy Status het nid chönne gläse wärde. Zieh sys USB-Kabel us, steck’s wider y und probier’s no einisch. We das wider passiert, mäud’s mit em ne Debug-Log.",
+            "settings_differ": "D Yystellige über Bluetooth und über USB sy nid glych, drum chöi das zwee verschideni DACs sy. Es isch nüt derzuegfüegt worde. We du sicher bisch, dass es der glych DAC isch, änder es Momäntli nüt dranne und probier’s no einisch."
         },
         "abort": {
             "no_adapters": "Es isch ke Bluetooth-Adapter verfüegbar, wo aktivi Verbindige ungerstützt.",
             "no_devices": "Es isch ke DX5 II gfunde worde. Lueg, öb er yygschaute und ir Reichwyti isch und öb d TOPPING-App zue isch.",
             "already_configured": "Das Grät isch scho konfiguriert.",
             "incompatible_device": "Ds Grät isch ke DX5 II.",
-            "no_connectable_path": "Ke Bluetooth-Proxy oder -Adapter ir Reichwyti cha sech mit däm Grät verbinde."
+            "no_connectable_path": "Ke Bluetooth-Proxy oder -Adapter ir Reichwyti cha sech mit däm Grät verbinde.",
+            "usb_other_entry": "Dä DX5 II het scho en eigete Iitrag für USB, drum isch nüt derzuegfüegt worde. Zwee Iiträg wärde nie zämegfüegt. Für beidi Verbindige für ei DAC z bruuche, lösch der ander Iitrag, womit o syni Optione glösche wärde, und füeg de USB hie no einisch derzue.",
+            "bluetooth_other_entry": "Dä DX5 II het scho en eigete Iitrag für Bluetooth, drum isch nüt derzuegfüegt worde. Zwee Iiträg wärde nie zämegfüegt. Für beidi Verbindige für ei DAC z bruuche, lösch der ander Iitrag, womit o syni Optione glösche wärde, und füeg de Bluetooth hie no einisch derzue.",
+            "usb_added": "USB isch derzuegfüegt worde. D Option «Verbindig» steit jitz uf «Automatisch».",
+            "bluetooth_added": "Bluetooth isch derzuegfüegt worde. D Option «Verbindig» steit jitz uf «Automatisch».",
+            "usb_removed": "USB isch entfernt worde. Home Assistant bruucht für dä DX5 II jitz nume no Bluetooth.",
+            "bluetooth_removed": "Bluetooth isch entfernt worde. Home Assistant bruucht für dä DX5 II jitz nume no USB.",
+            "entry_removed": "Dä Iitrag isch ir Zwüschezyt glösche worde, drum isch nüt gänderet worde.",
+            "connection_changed": "D Verbindige vo däm Iitrag sy ir Zwüschezyt imne andere Fänschter gänderet worde, drum isch hie nüt gänderet worde. Wähl no einisch «Nöi konfiguriere»."
         }
     },
     "options": {
@@ -42,6 +97,7 @@
                 "description": "D Lutsterchigränze gäute nume für Änderige, wo vo Home Assistant us gmacht wärde.",
                 "data": {
                     "monitoring_enabled": "Überwachig aktiviert",
+                    "connection": "Verbindig",
                     "connection_mode": "Verbindigsmodus",
                     "polling_mode": "Abfragintervau",
                     "control_enabled": "Grätstüürig",
@@ -57,6 +113,7 @@
                 },
                 "data_description": {
                     "monitoring_enabled": "We die Option usgschautet isch, isch d Bluetooth-Verbindig frei, zum Bischpiu für d TOPPING-App, und aui Entitäte si nid verfüegbar.",
+                    "connection": "«Automatisch» nimmt lieber USB und bruucht Bluetooth, solang USB nid verfüegbar isch. «Automatisch» und «Nume USB» bruuche der Verbindigsmodus «Duurhafti Verbindig». Mit «Jedes Mau nöii Verbindig» bruucht «Automatisch» nume Bluetooth.",
                     "connection_mode": "«Duurhafti Verbindig» zeigt di meischte Änderige sofort aa und reagiert schnäuer, aber d TOPPING-App cha sech de villecht nid verbinde. «Jedes Mau nöii Verbindig» verbindet sech nume, für der Status z läse oder öppis z ändere.",
                     "polling_mode": "Wie mängisch Home Assistant der vouständig Status vom Grät list.",
                     "control_enabled": "Erloubt Home Assistant, d Yystellige vom Grät z ändere. We die Option usgschautet isch, list Home Assistant nume der Status.",
@@ -72,9 +129,19 @@
                 }
             }
         },
-        "error": {"invalid_volume_limit": "Gib e Wärt vo -99 bis 0 dB i Schritte vo 0,5 yy."}
+        "error": {
+            "invalid_volume_limit": "Gib e Wärt vo -99 bis 0 dB i Schritte vo 0,5 yy.",
+            "usb_needs_persistent": "«Nume USB» bruucht der Verbindigsmodus «Duurhafti Verbindig»."
+        }
     },
     "selector": {
+        "connection": {
+            "options": {
+                "auto": "Automatisch",
+                "bluetooth": "Nume Bluetooth",
+                "usb": "Nume USB"
+            }
+        },
         "connection_mode": {
             "options": {
                 "fresh": "Jedes Mau nöii Verbindig",
@@ -608,6 +675,13 @@
                     "unsupported_setting": "Nid ungerstützti Yystellig"
                 }
             },
+            "connection": {
+                "name": "Bruuchti Verbindig",
+                "state": {
+                    "bluetooth": "Bluetooth",
+                    "usb": "USB"
+                }
+            },
             "aptx_enable_raw": {
                 "name": "aptX aktiviert",
                 "state": {
@@ -1018,6 +1092,10 @@
         "adapter_permissions": {
             "title": "Home Assistant bruucht meh Berächtigunge für Bluetooth",
             "description": "Ohni d Berächtigunge NET_ADMIN und NET_RAW cha d Verbindig zum DAC über der eiget Bluetooth-Adapter vo Home Assistant fählschla oder nach öppe 50 Sekunde abbräche. We Home Assistant i mene Container louft, gib em Container die Berächtigunge und start ne nöi. E Bluetooth-Proxy mit ESPHome funktioniert ohni se."
+        },
+        "usb_no_access": {
+            "title": "Home Assistant darf d USB-Verbindig vo {name} nid bruuche",
+            "description": "Der DAC isch über USB verbunde, aber Home Assistant het kei Zuegriff druf. We Home Assistant i mene Container louft, gib em Container Zuegriff uf ds USB-Grät und start ne nöi. We du Home Assistant säuber uf Linux installiert hesch, gib sym Benutzer mit ere udev-Regle Zuegriff. Bi Home Assistant OS mäud’s bitte, wiu das no nid teschtet worden isch. D Dokumentation beschrybt jede Schritt. Die Mäudig verschwindet, we der Zuegriff funktioniert oder der DAC nümme über USB verbunde isch."
         }
     }
 }

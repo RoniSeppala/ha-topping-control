@@ -52,7 +52,7 @@ from .control import (
 )
 from .errors import ErrorText, translated
 from .input_level import InputLevelHub
-from .issues import async_note_answer, async_note_failure
+from .issues import async_note_answer, async_note_failure, async_note_usb_access
 from .media import MediaControl
 from .peq import PeqState, PeqTracker
 from .peq_edit import (
@@ -103,6 +103,7 @@ from .transport import (
     BLUETOOTH,
     BLUETOOTH_RESTART_DELAY,
     POWER_TRANSITION_TIMEOUT,
+    USB,
     Capabilities,
     CommunicationError,
     ControlRejected,
@@ -1396,13 +1397,21 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         """Count a failed attempt of either connection mode for Repairs."""
         assert self.config_entry is not None
         if not self._stopping:
-            async_note_failure(self.hass, self.config_entry, error)
+            usb = self.target.kind == USB
+            async_note_failure(self.hass, self.config_entry, error, usb=usb)
 
     def note_answer(self) -> None:
         """Record that the device sent a status."""
         assert self.config_entry is not None
         self.last_success = datetime.now(UTC)
         async_note_answer(self.hass, self.config_entry.entry_id)
+        if self.target.kind == USB:
+            self.note_usb_solved()
+
+    def note_usb_solved(self) -> None:
+        """USB works, or there is no device on it that needs access."""
+        assert self.config_entry is not None
+        async_note_usb_access(self.hass, self.config_entry, permitted=True)
 
     def _accept_status(self, status: DeviceStatus) -> None:
         """Record a full status read and settle what depended on it."""

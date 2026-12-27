@@ -2,11 +2,19 @@
     "config": {
         "flow_title": "{name}",
         "step": {
-            "bluetooth_confirm": {
-                "title": "Bekræft TOPPING DX5 II",
-                "description": "Vil du tilføje DX5 II med Bluetooth-adressen {address}? Luk først TOPPING-appen. Home Assistant læser kun enhedens status, indtil du slår ”Styring af enheden” til i indstillingerne."
-            },
             "user": {
+                "title": "Opsæt en TOPPING DX5 II",
+                "description": "Hvordan får Home Assistant forbindelse til DX5 II? Hvis denne DX5 II allerede er konfigureret, så tilføj den ikke igen. Vælg i stedet ”Genkonfigurér” i menuen for dens post for at tilføje den anden forbindelse.",
+                "menu_options": {
+                    "bluetooth_device": "Bluetooth",
+                    "usb_device": "USB"
+                },
+                "menu_option_descriptions": {
+                    "bluetooth_device": "Gennem en Bluetooth-adapter eller en ESPHome-proxy",
+                    "usb_device": "Med et kabel til den computer, der kører Home Assistant"
+                }
+            },
+            "bluetooth_device": {
                 "title": "Vælg en TOPPING DX5 II",
                 "description": "Luk først TOPPING-appen. Home Assistant læser kun enhedens status, indtil du slår ”Styring af enheden” til i indstillingerne.",
                 "data": {
@@ -15,6 +23,40 @@
                 "data_description": {
                     "address": "Alle DX5 II, som Home Assistant kan nå via Bluetooth lige nu, med deres Bluetooth-adresse."
                 }
+            },
+            "bluetooth_confirm": {
+                "title": "Bekræft TOPPING DX5 II",
+                "description": "Vil du tilføje DX5 II med Bluetooth-adressen {address}? Luk først TOPPING-appen. Home Assistant læser kun enhedens status, indtil du slår ”Styring af enheden” til i indstillingerne."
+            },
+            "bluetooth_confirm_usb": {
+                "title": "Bekræft TOPPING DX5 II",
+                "description": "En DX5 II er allerede konfigureret over USB. Hvis det er den samme DAC, så tilføj den ikke igen: den anden post ville få sine egne lydstyrkegrænser. Vælg i stedet ”Genkonfigurér” i menuen for den eksisterende post for at tilføje Bluetooth der. Fortsæt kun, hvis DX5 II med Bluetooth-adressen {address} er en anden DAC. Luk først TOPPING-appen. Home Assistant læser kun enhedens status, indtil du slår ”Styring af enheden” til i indstillingerne."
+            },
+            "usb_device": {
+                "title": "Opsæt DX5 II over USB",
+                "description": "Forbind DX5 II med et USB-kabel til den computer, der kører Home Assistant, og tænd den. Ingen anden DX5 II må være forbundet til denne computer. Home Assistant læser kun enhedens status, indtil du slår styring af enheden til i indstillingerne."
+            },
+            "add_usb": {
+                "title": "Tilføj USB til denne DX5 II",
+                "description": "Forbind denne DX5 II med et USB-kabel til den computer, der kører Home Assistant. Fortsæt kun, hvis det er den samme DAC, som Home Assistant allerede har forbindelse til over Bluetooth. Ellers kan Home Assistant komme til at ændre lydstyrken på den forkerte DAC. Før USB tilføjes, sammenlignes indstillingerne over begge forbindelser. Indstillingen ”Forbindelse” sættes derefter til ”Automatisk”: Home Assistant foretrækker USB og bruger Bluetooth, mens USB ikke er tilgængelig. Dette kræver forbindelsestilstanden ”Vedvarende forbindelse”."
+            },
+            "add_bluetooth": {
+                "title": "Tilføj Bluetooth til denne DX5 II",
+                "description": "Luk først TOPPING-appen. Fortsæt kun, hvis du vælger den samme DAC, som Home Assistant allerede har forbindelse til over USB. Ellers kan Home Assistant komme til at ændre lydstyrken på den forkerte DAC. Før Bluetooth tilføjes, sammenlignes indstillingerne over begge forbindelser. Indstillingen ”Forbindelse” sættes derefter til ”Automatisk”: Home Assistant foretrækker USB og bruger Bluetooth, mens USB ikke er tilgængelig.",
+                "data": {
+                    "address": "Enhed"
+                },
+                "data_description": {
+                    "address": "Alle DX5 II, som Home Assistant kan nå via Bluetooth lige nu, med deres Bluetooth-adresse."
+                }
+            },
+            "remove_usb": {
+                "title": "Fjern USB fra denne DX5 II",
+                "description": "Home Assistant har derefter kun forbindelse til denne DX5 II over Bluetooth. Entiteterne og lydstyrkegrænserne forbliver, som de er, og ingen indstilling på enheden ændres. Du kan når som helst tilføje USB igen."
+            },
+            "remove_bluetooth": {
+                "title": "Fjern Bluetooth fra denne DX5 II",
+                "description": "Home Assistant har derefter kun forbindelse til denne DX5 II over USB. Entiteterne og lydstyrkegrænserne forbliver, som de er, og ingen indstilling på enheden ændres. Du kan når som helst tilføje Bluetooth igen."
             }
         },
         "error": {
@@ -25,14 +67,27 @@
             "response_timeout": "Enheden svarede ikke i tide. Hvis den har været uden strøm, skal du oprette forbindelse til den én gang med TOPPING-appen. Luk derefter appen, kontrollér, at enheden er inden for rækkevidde, og prøv igen.",
             "unsupported_fragmentation": "Enheden sendte et svar, som denne integration ikke forstår. Hvis det sker igen, så rapportér det med en fejlfindingslog.",
             "invalid_response": "Enheden sendte en ugyldig status. Prøv igen. Hvis det sker igen, så rapportér det med en fejlfindingslog.",
-            "cleanup_failed": "Bluetooth-forbindelsen kunne ikke lukkes. Vent et minut, og prøv igen. Hvis det ikke hjælper, så genstart Bluetooth-proxyen."
+            "cleanup_failed": "Bluetooth-forbindelsen kunne ikke lukkes. Vent et minut, og prøv igen. Hvis det ikke hjælper, så genstart Bluetooth-proxyen.",
+            "usb_not_found": "Der blev ikke fundet nogen DX5 II på USB. Kontrollér, at den er tændt, og at dens USB-kabel går til den computer, der kører Home Assistant.",
+            "usb_several": "Der er forbundet mere end én DX5 II over USB, så det er ikke klart, hvilken du mener. Afbryd de andre og prøv igen.",
+            "usb_no_access": "DX5 II blev fundet på USB, men Home Assistant har ikke tilladelse til at bruge den. Dokumentationen til TOPPING Control beskriver, hvordan du giver adgang. Prøv derefter igen.",
+            "usb_failed": "DX5 II blev fundet på USB, men dens status kunne ikke læses. Træk dens USB-kabel ud, sæt det i igen og prøv igen. Hvis det sker igen, så rapportér det med en fejlfindingslog.",
+            "settings_differ": "Indstillingerne over Bluetooth og over USB er ikke de samme, så det kan være to forskellige DAC’er. Intet blev tilføjet. Hvis du er sikker på, at det er den samme DAC, så lad være med at ændre noget på den et øjeblik og prøv igen."
         },
         "abort": {
             "no_adapters": "Der er ingen tilgængelig Bluetooth-adapter, som kan oprette aktive forbindelser.",
             "no_devices": "Der blev ikke fundet nogen DX5 II. Kontrollér, at den er tændt og inden for rækkevidde, og at TOPPING-appen er lukket.",
             "already_configured": "Enheden er allerede konfigureret.",
             "incompatible_device": "Enheden er ikke en DX5 II.",
-            "no_connectable_path": "Ingen Bluetooth-proxy eller -adapter inden for rækkevidde kan oprette forbindelse til denne enhed."
+            "no_connectable_path": "Ingen Bluetooth-proxy eller -adapter inden for rækkevidde kan oprette forbindelse til denne enhed.",
+            "usb_other_entry": "Denne DX5 II har allerede sin egen post for USB, så intet blev tilføjet. To poster bliver aldrig slået sammen. For at bruge begge forbindelser til én DAC skal du slette den anden post, hvilket også sletter dens indstillinger, og derefter tilføje USB her igen.",
+            "bluetooth_other_entry": "Denne DX5 II har allerede sin egen post for Bluetooth, så intet blev tilføjet. To poster bliver aldrig slået sammen. For at bruge begge forbindelser til én DAC skal du slette den anden post, hvilket også sletter dens indstillinger, og derefter tilføje Bluetooth her igen.",
+            "usb_added": "USB blev tilføjet. Indstillingen ”Forbindelse” er nu sat til ”Automatisk”.",
+            "bluetooth_added": "Bluetooth blev tilføjet. Indstillingen ”Forbindelse” er nu sat til ”Automatisk”.",
+            "usb_removed": "USB blev fjernet. Home Assistant bruger nu kun Bluetooth til denne DX5 II.",
+            "bluetooth_removed": "Bluetooth blev fjernet. Home Assistant bruger nu kun USB til denne DX5 II.",
+            "entry_removed": "Denne post er blevet slettet i mellemtiden, så intet blev ændret.",
+            "connection_changed": "Forbindelserne for denne post er blevet ændret i et andet vindue i mellemtiden, så intet blev ændret her. Vælg ”Genkonfigurér” igen."
         }
     },
     "options": {
@@ -42,6 +97,7 @@
                 "description": "Lydstyrkegrænserne gælder kun for ændringer, der foretages fra Home Assistant.",
                 "data": {
                     "monitoring_enabled": "Overvågning aktiveret",
+                    "connection": "Forbindelse",
                     "connection_mode": "Forbindelsestilstand",
                     "polling_mode": "Opdateringsinterval",
                     "control_enabled": "Styring af enheden",
@@ -57,6 +113,7 @@
                 },
                 "data_description": {
                     "monitoring_enabled": "Hvis dette er slået fra, er Bluetooth-forbindelsen fri, for eksempel til TOPPING-appen, og alle entiteter er utilgængelige.",
+                    "connection": "”Automatisk” foretrækker USB og bruger Bluetooth, mens USB ikke er tilgængelig. ”Automatisk” og ”Kun USB” kræver forbindelsestilstanden ”Vedvarende forbindelse”. Med ”Ny forbindelse hver gang” bruger ”Automatisk” kun Bluetooth.",
                     "connection_mode": "”Vedvarende forbindelse” viser de fleste ændringer med det samme og reagerer hurtigere, men TOPPING-appen kan måske ikke oprette forbindelse. ”Ny forbindelse hver gang” opretter kun forbindelse for at læse status eller foretage en ændring.",
                     "polling_mode": "Hvor ofte Home Assistant læser enhedens fulde status.",
                     "control_enabled": "Giver Home Assistant lov til at ændre enhedens indstillinger. Hvis dette er slået fra, læser Home Assistant kun status.",
@@ -72,9 +129,19 @@
                 }
             }
         },
-        "error": {"invalid_volume_limit": "Angiv en værdi fra -99 til 0 dB i trin på 0,5."}
+        "error": {
+            "invalid_volume_limit": "Angiv en værdi fra -99 til 0 dB i trin på 0,5.",
+            "usb_needs_persistent": "”Kun USB” kræver forbindelsestilstanden ”Vedvarende forbindelse”."
+        }
     },
     "selector": {
+        "connection": {
+            "options": {
+                "auto": "Automatisk",
+                "bluetooth": "Kun Bluetooth",
+                "usb": "Kun USB"
+            }
+        },
         "connection_mode": {
             "options": {
                 "fresh": "Ny forbindelse hver gang",
@@ -608,6 +675,13 @@
                     "unsupported_setting": "Indstillingen understøttes ikke"
                 }
             },
+            "connection": {
+                "name": "Forbindelse i brug",
+                "state": {
+                    "bluetooth": "Bluetooth",
+                    "usb": "USB"
+                }
+            },
             "aptx_enable_raw": {
                 "name": "aptX aktiveret",
                 "state": {
@@ -1018,6 +1092,10 @@
         "adapter_permissions": {
             "title": "Home Assistant har brug for flere tilladelser til Bluetooth",
             "description": "Uden tilladelserne NET_ADMIN og NET_RAW kan forbindelsen til DAC’en via Home Assistants egen Bluetooth-adapter mislykkes eller blive afbrudt efter cirka 50 sekunder. Hvis Home Assistant kører i en container, skal du give containeren disse tilladelser og starte den igen. En ESPHome Bluetooth-proxy fungerer uden dem."
+        },
+        "usb_no_access": {
+            "title": "Home Assistant har ikke tilladelse til at bruge USB-forbindelsen til {name}",
+            "description": "DAC’en er forbundet over USB, men Home Assistant har ikke adgang til den. Hvis Home Assistant kører i en container, skal du give containeren adgang til USB-enheden og starte den igen. Hvis du selv har installeret Home Assistant på Linux, så giv dens bruger adgang med en udev-regel. Med Home Assistant OS bedes du rapportere det, fordi dette ikke er blevet testet. Dokumentationen beskriver hvert trin. Denne meddelelse forsvinder, når adgangen virker, eller DAC’en ikke længere er forbundet over USB."
         }
     }
 }

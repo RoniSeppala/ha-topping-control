@@ -8,13 +8,16 @@ from homeassistant.components.diagnostics import REDACTED, async_redact_data
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 
+from .const import CONF_USB
 from .coordinator import ToppingConfigEntry, ToppingCoordinator
+from .transport import USB
 
 TO_REDACT = frozenset(
     {
         CONF_ADDRESS,
         "ble_address",
         "bt_address",
+        CONF_USB,
         "device_name",
         "entry_id",
         "id",
@@ -30,8 +33,8 @@ TO_REDACT = frozenset(
 )
 
 
-def _address_tokens(candidates: list[object]) -> tuple[str, ...]:
-    """Build lowercase forms of configured device addresses for residual checks."""
+def _identifier_tokens(candidates: list[object]) -> tuple[str, ...]:
+    """Build lowercase forms of the configured identifiers for residual checks."""
     tokens: set[str] = set()
     for candidate in candidates:
         if isinstance(candidate, str) and candidate:
@@ -92,6 +95,9 @@ async def async_get_config_entry_diagnostics(
             "address": coordinator.address,
             "monitoring_enabled": coordinator.monitoring_enabled,
             "persistent": coordinator.persistent,
+            "connection": coordinator.target.kind,
+            "connection_switches": coordinator.switches,
+            "usb_linked": CONF_USB in entry.data,
             "control_enabled": coordinator.control_enabled,
             "update_interval_seconds": (
                 coordinator.update_interval.total_seconds()
@@ -132,10 +138,13 @@ async def async_get_config_entry_diagnostics(
         "status": _prepare_raw_status(dict(status.raw)) if status is not None else None,
     }
 
-    tokens = _address_tokens(
+    tokens = _identifier_tokens(
         [
             entry.data.get(CONF_ADDRESS),
+            entry.data.get(CONF_USB),
             entry.unique_id,
+            # Also without its prefix, if the entry data lacks the fingerprint.
+            (entry.unique_id or "").removeprefix(f"{USB}:"),
             coordinator.address if coordinator is not None else None,
         ]
     )

@@ -154,6 +154,8 @@ async def test_the_options_form_shows_translated_texts_for_stored_values(
     hass: HomeAssistant, setup_control: SetupControl
 ) -> None:
     entry = await setup_control(ControlDevice().configure)
+    # Only then there is a choice between the connections.
+    hass.config_entries.async_update_entry(entry, data={**entry.data, "usb": "ab" * 32})
     flow = await hass.config_entries.options.async_init(entry.entry_id)
     schema: Any = flow["data_schema"]
     offered = {
@@ -163,6 +165,7 @@ async def test_the_options_form_shows_translated_texts_for_stored_values(
     }
     # Existing installations have stored these values.
     assert {key: config["options"] for key, config in offered.items()} == {
+        "connection": ["auto", "bluetooth", "usb"],
         CONF_CONNECTION_MODE: ["fresh", "persistent"],
         CONF_POLLING_MODE: ["15_seconds", "30_seconds", "60_seconds"],
         CONF_LOUD_CHANGES: ["muted", "limits", "any"],

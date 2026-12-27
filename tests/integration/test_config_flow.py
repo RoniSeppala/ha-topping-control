@@ -10,6 +10,7 @@ import pytest
 from bleak.exc import BleakError
 from homeassistant import config_entries, loader
 from homeassistant.components import bluetooth
+from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -46,6 +47,18 @@ def keep_connected(gatt: SimulatedGatt) -> None:
     gatt.persistent = True
     gatt.pre_request = UNSOLICITED
     gatt.response = UNSOLICITED + WIRE
+
+
+async def choose_bluetooth(hass: HomeAssistant) -> ConfigFlowResult:
+    """Start a flow by hand, and choose Bluetooth in its menu."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    assert result["type"] is FlowResultType.MENU
+    assert result["menu_options"] == ["bluetooth_device", "usb_device"]
+    return await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "bluetooth_device"}
+    )
 
 
 async def test_integration_discovery(hass: HomeAssistant) -> None:
@@ -177,9 +190,7 @@ async def test_confirm_after_temporary_name(
         result = await hass.config_entries.flow.async_configure(flows[0]["flow_id"])
         selection = {}
     else:
-        result = await hass.config_entries.flow.async_init(
-            DOMAIN, context={"source": config_entries.SOURCE_USER}
-        )
+        result = await choose_bluetooth(hass)
         selection = {CONF_ADDRESS: ADDRESS}
     assert result["type"] is FlowResultType.FORM
     # The DAC is turned off and on, which shows its Bluetooth chip's name first.
@@ -207,9 +218,7 @@ async def test_temporary_name_alone_is_not_offered(
     # Other products with this Bluetooth chip can have the same name.
     advertise(hass, name="QCC5125")
     advertise(hass, name="DX5 II")
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": config_entries.SOURCE_USER}
-    )
+    result = await choose_bluetooth(hass)
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "no_devices"
     simulation.connect.assert_not_called()
@@ -225,9 +234,7 @@ async def test_bluetooth_dependency_alignment(hass: HomeAssistant) -> None:
 async def test_no_adapters(hass: HomeAssistant, simulation: Simulation) -> None:
     simulation.unregister.pop("local")()
     simulation.unregister.pop("proxy")()
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": config_entries.SOURCE_USER}
-    )
+    result = await choose_bluetooth(hass)
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "no_adapters"
     translations = await async_get_translations(hass, "en", "config", {DOMAIN})
@@ -240,9 +247,7 @@ async def test_no_connectable_candidates(
 ) -> None:
     advertise(hass, name="DX5 II", connectable=False)
     advertise(hass, SECOND, name="DX5 III")
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": config_entries.SOURCE_USER}
-    )
+    result = await choose_bluetooth(hass)
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "no_devices"
     assert not simulation.clients
@@ -252,9 +257,7 @@ async def test_selection(hass: HomeAssistant, simulation: Simulation) -> None:
     advertise(hass)
     advertise(hass, ADDRESS.lower(), source="proxy")
     advertise(hass, SECOND.lower(), name="DX5-2")
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": config_entries.SOURCE_USER}
-    )
+    result = await choose_bluetooth(hass)
     assert result["type"] is FlowResultType.FORM
     assert not simulation.clients
     schema = result["data_schema"]
@@ -285,9 +288,7 @@ async def test_duplicate_entry(hass: HomeAssistant, simulation: Simulation) -> N
         domain=DOMAIN, unique_id=ADDRESS, data={CONF_ADDRESS: ADDRESS}
     )
     entry.add_to_hass(hass)
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": config_entries.SOURCE_USER}
-    )
+    result = await choose_bluetooth(hass)
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_ADDRESS: ADDRESS}
     )
@@ -301,9 +302,7 @@ async def test_incompatible_device(hass: HomeAssistant, simulation: Simulation) 
     simulation.configure = lambda gatt: setattr(
         gatt.client.services.get_service, "return_value", None
     )
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": config_entries.SOURCE_USER}
-    )
+    result = await choose_bluetooth(hass)
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_ADDRESS: ADDRESS}
     )
@@ -328,12 +327,8 @@ async def test_concurrent_selection_and_cancellation(
         gatt.client.write_gatt_char.side_effect = wait_for_status
 
     simulation.configure = configure
-    first = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": config_entries.SOURCE_USER}
-    )
-    second = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": config_entries.SOURCE_USER}
-    )
+    first = await choose_bluetooth(hass)
+    second = await choose_bluetooth(hass)
     task = asyncio.create_task(
         hass.config_entries.flow.async_configure(
             first["flow_id"], {CONF_ADDRESS: ADDRESS}
@@ -429,9 +424,7 @@ async def test_selection_failure(
     hass: HomeAssistant, simulation: Simulation, missing: bool
 ) -> None:
     advertise(hass)
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": config_entries.SOURCE_USER}
-    )
+    result = await choose_bluetooth(hass)
     if missing:
         with patch(
             "homeassistant.components.bluetooth.async_discovered_service_info",
@@ -489,9 +482,7 @@ async def test_validation_diagnostics(
         result = await hass.config_entries.flow.async_configure(flows[0]["flow_id"])
         selection = {}
     else:
-        result = await hass.config_entries.flow.async_init(
-            DOMAIN, context={"source": config_entries.SOURCE_USER}
-        )
+        result = await choose_bluetooth(hass)
         selection = {CONF_ADDRESS: ADDRESS}
     assert result["type"] is FlowResultType.FORM
 
@@ -544,9 +535,7 @@ async def test_an_abandoned_validation_releases_the_connection(
 ) -> None:
     """Without an entry, no later attempt would end the connection of the DAC."""
     advertise(hass)
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": config_entries.SOURCE_USER}
-    )
+    result = await choose_bluetooth(hass)
     simulation.configure = lambda gatt: setattr(
         gatt.client.disconnect, "side_effect", BleakError("busy")
     )

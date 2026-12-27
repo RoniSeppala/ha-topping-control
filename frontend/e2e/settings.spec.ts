@@ -127,16 +127,20 @@ test("shows the options in every language", async ({ page }) => {
     );
 });
 
+const DEVICE = [
+    { name: "address", required: true, type: "select", options: [[ADDRESS, "TOPPING DX5 II"]] },
+];
+
 for (const [step, schema] of Object.entries({
-    user: [
-        {
-            name: "address",
-            required: true,
-            type: "select",
-            options: [[ADDRESS, "TOPPING DX5 II"]],
-        },
-    ],
+    user: null,
+    bluetooth_device: DEVICE,
     bluetooth_confirm: [],
+    bluetooth_confirm_usb: [],
+    usb_device: [],
+    add_usb: [],
+    add_bluetooth: DEVICE,
+    remove_usb: [],
+    remove_bluetooth: [],
 })) {
     test(`shows the setup in every language: ${step}`, async ({ page }) => {
         // Without a Bluetooth adapter, the integration offers no form. The answer is
@@ -144,11 +148,12 @@ for (const [step, schema] of Object.entries({
         await page.route("**/api/config/config_entries/flow", (route) =>
             route.fulfill({
                 json: {
-                    type: "form",
+                    type: schema ? "form" : "menu",
                     flow_id: "invented",
                     handler: "topping_control",
                     step_id: step,
                     data_schema: schema,
+                    menu_options: ["bluetooth_device", "usb_device"],
                     errors: { base: "response_timeout" },
                     description_placeholders: { address: ADDRESS },
                     last_step: null,
@@ -161,7 +166,7 @@ for (const [step, schema] of Object.entries({
             "integration_page.add_device",
             `setup-${step}`,
             "config",
-            new RegExp(`^step\\.${step}\\.|^error\\.response_timeout$`),
+            new RegExp(`^step\\.${step}\\.${schema ? "|^error\\.response_timeout$" : ""}`),
         );
     });
 }
