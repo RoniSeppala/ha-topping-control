@@ -31,10 +31,37 @@ The GATT client of BlueZ, which Home Assistant normally uses for a local adapter
 
 - **Path:** Home Assistant still chooses between adapters and proxies, counts connection slots and disconnects when an adapter is removed. Only the client for a local adapter is replaced. An ESPHome proxy avoids both problems, and its connections do not change.
 - **Interval:** a maximum of 125 ms is loaded before the connection, instead of 7.5 ms, so the kernel accepts the request of the device.
+- **Faster replies:** a persistent connection asks for a [shorter interval](#shorter-connection-interval) once it is open.
 - **Requests of the device:** the device is a GATT client as well. It asks for the MTU and the services of Home Assistant while Home Assistant asks for its own. The kernel client does not expect that, so the integration answers: MTU 263, which a whole [PEQ profile](control-protocol.md#peq-profiles-add-and-rename-pr-251) needs, and "request not supported" for everything else.
 - **Discovery:** only the control service is read. Reading all services took about 6 seconds, because each request takes about 250 to 550 ms. Connecting can also wait up to about 10 seconds for a running scan to end.
 - **Pairing:** never requested.
 - **Fallback:** Home Assistant does not use this client itself yet, and its interface is not declared stable. If it is missing or Home Assistant lacks the permissions `NET_ADMIN` and `NET_RAW`, the connection goes through BlueZ as before, and the log says why. The same happens if a part of it that the integration needs to connect was renamed, removed or changed: the attempt ends before anything is written to the device, and the next one goes through BlueZ. Missing permissions also appear under **Repairs** in Home Assistant. The integration tests use the real library with a simulated kernel, so run them for every Home Assistant update.
+
+### Shorter connection interval
+
+On a persistent connection through a local adapter, the integration asks the kernel once for an interval of 30 to 50 ms with a latency of 0, 5 seconds after the connection is ready ([#272](https://github.com/RoniSeppala/ha-topping-control/issues/272)). A latency of 4 lets the device skip four of five chances to listen, so it may hear a command only after about half a second.
+
+| `recorded`, 27 December 2026 | As the device asks | Shorter |
+| --- | --- | --- |
+| Interval and latency | 105 ms, 4 | 45 ms, 0 |
+| Reply to a command | 0.21 to 0.74 s, mostly 0.63 s | 0.09 to 0.31 s |
+| Full status | about 1.35 s | about 1.35 s |
+
+**Conditions:** one DX5 II with firmware V2.63, one adapter and Linux 7.3, with a script that used the same kernel client, not with Home Assistant. The connection was watched for 68 seconds after the change and did not drop. The supervision timeout was 4 seconds there. The integration keeps the 10 seconds from before the connection, so that a short disturbance ends no connection.
+
+- **The device can still ask for its own interval.** This matters because a refused request ends the connection. Linux compares the request with the maximum that it stored for the connection when it was made, here 125 ms (`hci_le_remote_conn_param_req_evt` in [`hci_event.c`](https://github.com/torvalds/linux/blob/v7.3/net/bluetooth/hci_event.c), set in `hci_le_create_conn_sync`, and in `hci_conn.c` in old versions). Loading other values later does not change it (`load_conn_param` in [`mgmt.c`](https://github.com/torvalds/linux/blob/v7.3/net/bluetooth/mgmt.c)). Requests over L2CAP are not compared with it at all (`l2cap_conn_param_update_req`). Linux before 6.8 did not compare it, but later releases of the 5.10, 5.15, 6.1 and 6.6 series do. This was read in the source of these series and of 6.12, 6.18, 7.0 and 7.3. That it holds with the device is `inferred`.
+- **Once per connection.** If the device asks again, for example after standby, its interval applies until the next connection, and replies are as slow as before. The integration does not notice this and does not ask again, so the two cannot compete. Whether the device ever asks again is `unknown`.
+- **Fixed wait.** The device usually asks about 0.2 seconds after connecting. The kernel reports this, but `habluetooth` drops the report, so the integration waits instead of watching for it.
+- **Older kernels:** Linux changes an open connection since 6.11 (`conn_update_sync` in `mgmt.c`). Older versions, including the 5.10 to 6.6 series, only store the values, and the next connection loads its own first. Everything then works as before.
+- **Failure:** without the permissions, the function or the kernel socket, the connection stays as it is, and the integration writes one line to the debug log. If the kernel refuses the values later, only `habluetooth` logs it.
+- **Several Bluetooth devices:** if another device connects through the same adapter for the first time in the seconds before the request, Linux can drop the stored values of the DAC (`hci_conn_params_clear_disabled`). The request then only stores them again, and the replies stay slow until the next connection (`inferred`). This does not affect the stability.
+- **Fresh connections** do not ask, because they end after a few seconds.
+- **ESPHome proxies do not change.** Home Assistant could ask them as well: `habluetooth` 7.2.1 and `bleak-esphome` 4.0.0 have `set_connection_params` for an open connection, and it needs a proxy whose ESPHome version reports `CONNECTION_PARAMS_SETTING`. It is not used, because it is `unknown` how a proxy treats a later request of the device, and nothing was measured.
+- **Cost:** the adapter uses more radio time for the connection, which other Bluetooth devices share. This was not measured.
+
+Not tested: this in Home Assistant with the real device, hours on one connection, standby and wake, other adapters and other kernels.
+
+`habluetooth` also loads values directly after connecting, for which the integration uses the wide range of 30 to 125 ms with a latency of 0. By the source, Linux 6.11 and newer then already replace the interval of the device (`inferred`), so replies in Home Assistant may be faster than in the first column even without the shorter interval.
 
 ## Connection lifecycle and polling
 

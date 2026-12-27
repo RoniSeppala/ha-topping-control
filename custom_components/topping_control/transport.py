@@ -110,6 +110,9 @@ FOLLOW_UP_TIMEOUT = 3
 SCENE_SETTLE = 4.5
 RECALL_SETTLE = 1.5
 UNSUBSCRIBE_TIMEOUT = 5
+# The device asks for its own connection interval about 0.2 s after connecting. The
+# library does not report that, so the shorter interval waits for longer than it takes.
+SHORTEN_DELAY = 5
 DISCONNECT_TIMEOUT = 10
 # The device needed about 11 s to answer a new connection after an aptX change.
 BLUETOOTH_RESTART_DELAY = 15
@@ -742,6 +745,7 @@ class PersistentSession(_Transaction):
         # Answers to the device are written between the requests, never during one.
         self._write_lock = asyncio.Lock()
         self._answer: asyncio.Task[None] | None = None
+        self._shorten_timer: asyncio.TimerHandle | None = None
 
     def track_peq(self, peq: PeqTracker) -> None:
         """Report to a tracker, and recognise late replies to its earlier queries."""
@@ -766,6 +770,9 @@ class PersistentSession(_Transaction):
             self._partial_done = None
         if self._answer is not None:
             self._answer.cancel()
+        if self._shorten_timer is not None:
+            self._shorten_timer.cancel()
+            self._shorten_timer = None
         self.failure = failure
         self.lost.set_result(None)
         self._on_lost()
@@ -942,6 +949,12 @@ class PersistentSession(_Transaction):
             hass, address, self._on_disconnect, self._on_notification, self.lost
         )
         self.check_live()
+        if self.purpose == "persistent":
+            # Once per connection, so that it cannot compete with the device.
+            assert self.client is not None
+            self._shorten_timer = self._loop.call_later(
+                SHORTEN_DELAY, local_adapter.shorten_interval, self.client
+            )
 
     async def read_status(self) -> DeviceStatus:
         """Retrieve a complete status correlated to this request."""
