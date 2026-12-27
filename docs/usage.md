@@ -448,8 +448,8 @@ The option **Media control** adds the buttons **Play/Pause**, **Next track** and
 
 The DAC has no known command for a media key, but the buttons A and B of its remote control can have a media function. Choose one of them in the option. For each press, Home Assistant gives this button the media function, presses it over Bluetooth, and then restores its original function.
 
-- **The original function is kept.** You can still use the button on the remote for it. During a press, usually for 1 to 2 seconds, that button on the real remote also controls the player.
-- **The key arrives after about a second.** Quick presses are sent one after the other, up to ten at a time. Each further one took about 0.6 seconds in our test. If one could not be sent within 20 seconds, it is dropped.
+- **The original function is kept.** You can still use the button on the remote for it. During a press, usually for less than 2 seconds, that button on the real remote also controls the player.
+- **The key usually arrives after about 0.2 seconds** through a local Bluetooth adapter on a new Linux, and after about a second otherwise. Quick presses are sent one after the other, up to ten at a time. Each further one takes 0.1 to 0.6 seconds. If one could not be sent within 20 seconds, it is dropped.
 - **If the button always has a media function anyway,** for example Play/Pause, Home Assistant still assigns it before that key. The last status could be older than a change in the menu of the DAC, and the press would then run another function. Nothing has to be restored afterwards.
 - **If the connection is lost during a press,** the function is restored at the next connection, also after a restart of Home Assistant. If you gave the button another function in the meantime, that one stays. If **Device control** is off, nothing is sent until you turn it on again.
 - **If you delete the entry while the DAC cannot be reached,** the button can keep the media function. Select its function again on the DAC, in the TOPPING app or with **Remote button A function** or **Remote button B function**.
@@ -458,7 +458,7 @@ The DAC has no known command for a media key, but the buttons A and B of its rem
 - **Mute** goes first, and other changes wait until the function is restored. **Press remote button A** and **B** and the scenes are refused during that time. While a change waits, further presses can be refused after ten keys, so that the change gets its turn.
 - With the option **Off**, the three buttons are removed.
 
-The keys were tested with one DX5 II over a local Bluetooth adapter, by looking at the keys that the computer received. VLC on Linux reacted to all three. Other players and an ESPHome proxy were not tested.
+Tested with one DX5 II over a local Bluetooth adapter, in a test installation of Home Assistant: all three keys with the buttons A and B, quick and mixed presses, and a button that always has Play/Pause. The computer received every key once, and the original function was always restored, also after Home Assistant was killed during a press. VLC on Linux reacted to all three keys. Not tested: other players, an ESPHome proxy, the keys on the dashboard cards with the real device, a connection that is lost during a press, and everyday use.
 
 ## Device control
 

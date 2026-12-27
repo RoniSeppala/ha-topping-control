@@ -60,14 +60,20 @@ test("shows the keys for the player only while the option is on", async ({ page 
             const group = card.getByRole("group", { name: "Media control", exact: true });
             for (const width of [1280, 320]) {
                 await page.setViewportSize({ width, height: 1600 });
-                const boxes = [];
                 for (const key of KEYS) {
                     const button = group.getByRole("button", { name: key, exact: true });
                     await expect(button).toBeEnabled();
                     await expect(button).toHaveAttribute("title", key);
                     await expect(button.locator("ha-icon")).toBeVisible();
-                    boxes.push((await button.boundingBox()) as { x: number; y: number; height: number });
                 }
+                // Together, because the card can still move after the change of the width.
+                const boxes = await group.getByRole("button").evaluateAll((buttons) =>
+                    buttons.map((button) => {
+                        const { x, y, height } = button.getBoundingClientRect();
+                        return { x, y, height };
+                    }),
+                );
+                expect(boxes).toHaveLength(KEYS.length);
                 // Always one row, also where A, B, C1 and C2 have two.
                 expect(new Set(boxes.map(({ y }) => Math.round(y))).size).toBe(1);
                 expect(boxes.map(({ x }) => x)).toEqual(boxes.map(({ x }) => x).sort((a, b) => a - b));
