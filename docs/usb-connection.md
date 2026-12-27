@@ -62,7 +62,7 @@ The DX5 II can be read and controlled over USB, next to Bluetooth. One DAC stays
 
 ## Access to the device
 
-Linux shows the control interface as `/dev/hidraw<N>`. Everything in this section was **read on 28 December 2026, not tested**, unless it says otherwise.
+Linux shows the control interface as `/dev/hidraw<N>`. Everything in this section was **read on 27 December 2026, not tested**, unless it says otherwise.
 
 | Where Home Assistant runs | Can it open the device? |
 | --- | --- |
