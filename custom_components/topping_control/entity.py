@@ -18,7 +18,9 @@ class ToppingEntity(CoordinatorEntity[ToppingCoordinator]):
         self._attr_translation_key = key
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, coordinator.identity)},
-            connections={(CONNECTION_BLUETOOTH, coordinator.address)},
+            connections=set()
+            if coordinator.address is None
+            else {(CONNECTION_BLUETOOTH, coordinator.address)},
             manufacturer="TOPPING",
             model="DX5 II",
             name="TOPPING DX5 II",

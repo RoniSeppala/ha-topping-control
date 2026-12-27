@@ -17,6 +17,12 @@ CONNECTION_PERSISTENT = "persistent"
 # For entries that never stored a mode. New ones start in persistent mode.
 DEFAULT_CONNECTION_MODE = CONNECTION_FRESH
 
+# In the data: the keyed fingerprint of the DAC on USB, if that connection was added.
+CONF_USB = "usb"
+# Which connection is used: automatic, or one kind of target.
+CONF_CONNECTION = "connection"
+CONNECTION_AUTO = "auto"
+
 CONF_CONTROL_ENABLED = "control_enabled"
 DEFAULT_CONTROL_ENABLED = False
 

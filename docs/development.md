@@ -89,6 +89,7 @@ Tests use the official plugin's temporary Home Assistant configuration directory
 | `tests/integration/test_transport.py` | GATT transactions, fragments, failures, 100 transactions with recovery |
 | `tests/integration/test_connection.py` | The checks, uncertain results and refusals of the shared session with a minimal connection that is not Bluetooth, and what entities do when a connection cannot do something |
 | `tests/integration/test_usb_link.py` | The USB connection with simulated devices and files: search, identity, reading, changes, lost cable, blocked writes, cancellation at every stage, no thread or open file left, no serial number anywhere |
+| `tests/integration/test_failover.py` | One simulated device behind USB and Bluetooth with one record of everything written: loss of either connection at every step, no repeated change, never two connections at once, return to the preferred connection, choice of the connection |
 | `tests/integration/test_local_adapter.py` | Connections through a local adapter: requests of the device, connection interval, choice of the path, fallback, cancellation |
 | `tests/integration/test_lifecycle.py` | Entities, registries, polling intervals, pause, reload, backoff, cleanup |
 | `tests/integration/test_persistent.py` | Persistent subscriptions, events, reconciliation, standby and wake, recovery |

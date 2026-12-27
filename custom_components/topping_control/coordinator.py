@@ -21,6 +21,7 @@ from homeassistant.helpers.update_coordinator import (
 )
 from homeassistant.util.hass_dict import HassKey
 
+from .connection import async_settle_others, entry_targets, linked_targets
 from .const import (
     CONF_CONNECTION_MODE,
     CONF_CONTROL_ENABLED,
@@ -99,6 +100,7 @@ from .protocol import (
     verify_control,
 )
 from .transport import (
+    BLUETOOTH,
     BLUETOOTH_RESTART_DELAY,
     POWER_TRANSITION_TIMEOUT,
     Capabilities,
@@ -111,7 +113,6 @@ from .transport import (
     async_get_status,
     async_retry_cleanup,
     async_set_control,
-    bluetooth_target,
     capabilities_of,
     queries_peq,
 )
@@ -253,9 +254,10 @@ class WaitingRequest:
 class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
     """Poll one device and retain its last validated status on failure."""
 
-    def __init__(
-        self, hass: HomeAssistant, entry: ToppingConfigEntry, address: str
-    ) -> None:
+    def __init__(self, hass: HomeAssistant, entry: ToppingConfigEntry) -> None:
+        # Every connection of the device, and those that may be used, by preference.
+        self.linked = linked_targets(entry)
+        self.targets = entry_targets(entry)
         self._options = dict(entry.options)
         self.control_enabled = entry.options.get(
             CONF_CONTROL_ENABLED, DEFAULT_CONTROL_ENABLED
@@ -267,6 +269,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         self.persistent = (
             entry.options.get(CONF_CONNECTION_MODE, DEFAULT_CONNECTION_MODE)
             == CONNECTION_PERSISTENT
+            # Fresh connections exist only over Bluetooth.
+            or any(target.kind != BLUETOOTH for target in self.targets)
         )
         super().__init__(
             hass,
@@ -281,9 +285,12 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         )
         self.last_update_success = self.monitoring_enabled
         # Names the device in everything that is kept, whichever connection is used.
-        self.identity = entry.unique_id or address
-        # Only for what concerns Bluetooth.
-        self.address = address
+        assert entry.unique_id is not None
+        self.identity = entry.unique_id
+        # Only for what concerns Bluetooth, also while USB is used.
+        self.address = next(
+            (target.key for target in self.linked if target.kind == BLUETOOTH), None
+        )
         self.last_success: datetime | None = None
         self._failures = 0
         self._active: asyncio.Task[Any] | None = None
@@ -387,8 +394,15 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
     def target(self) -> Target:
         """The present connection, which only the persistent mode can choose."""
         if self._persistent_monitor is None:
-            return bluetooth_target(self.address)
+            return self.targets[0]
         return self._persistent_monitor.target
+
+    @property
+    def switches(self) -> int:
+        """How often another connection took over since the entry was set up."""
+        if self._persistent_monitor is None:
+            return 0
+        return self._persistent_monitor.switches
 
     @property
     def capabilities(self) -> Capabilities:
@@ -995,6 +1009,28 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             or self._waiting
             or self.media.holds
         )
+
+    @property
+    def idle(self) -> bool:
+        """Whether no change runs or waits, and none has an unknown result."""
+        return not (
+            self._busy
+            or self.media.wanted
+            or self.identity in self.hass.data.get(_PENDING, {})
+        )
+
+    def drop_requests(self) -> None:
+        """Give up everything that waits, also mute, before another connection opens.
+
+        The loss of the last one has already revoked a volume that was not sent.
+        """
+        self._drop_waiting()
+        for waiting in self._waiting:
+            waiting.error = translated(
+                HomeAssistantError, ErrorText("control_unavailable")
+            )
+        self._waiting.clear()
+        self.wake_waiting()
 
     def wake_waiting(self) -> None:
         self._turn.set()
@@ -1761,6 +1797,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 status = await self._persistent_monitor.start()
             else:
                 async with self._operation:
+                    await async_settle_others(self.hass, self.linked, self.target)
                     status = await async_get_status(
                         self.hass,
                         self.target,
@@ -1823,7 +1860,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 # the enclosing Core setup task's on-unload callbacks.
                 await self._active_finished.wait()
             await super().async_shutdown()
-            await async_retry_cleanup(self.hass, self.target)
+            for target in self.linked:
+                await async_retry_cleanup(self.hass, target)
             self.last_update_success = False
             self.async_update_listeners()
             _LOGGER.debug("Coordinator shutdown complete")

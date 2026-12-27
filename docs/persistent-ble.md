@@ -84,6 +84,23 @@ Persistent monitoring is implemented as a connection mode next to fresh connecti
 
 The production decoder replays every recorded notification window. Simulated GATT and Home Assistant tests exercise persistent subscriptions, repeated reads, unsolicited events, connection recovery and cleanup. All application writes are audited against the independent 74-byte command `278` fixture. Physical testing is required to establish behaviour through Home Assistant with the actual local adapter or ESPHome proxy. Follow the [supervised acceptance test](hardware-testing.md#persistent-mode-acceptance-test) with the audio outputs and triggers isolated.
 
+### Two connections to one device
+
+An entry can have a Bluetooth address, a USB fingerprint, or both. Everything here is **verified (simulated)** in `tests/integration/test_failover.py`, with one simulated device behind both connections. Losing a real connection has not been tested.
+
+| Option `connection` | Used connections |
+| --- | --- |
+| `auto` | Both, USB preferred. With fresh connections, Bluetooth only, because only an open connection can notice that it is lost |
+| `bluetooth` (default with an address) | Bluetooth only. USB is never looked for |
+| `usb` (default without an address) | USB only, always persistent |
+
+- **One at a time:** the next connection opens only when the last one is closed and its cleanup is complete. If the cleanup fails, nothing opens until a retry succeeds. Unloading and removing the entry settle both.
+- **Loss:** the other connection is tried at once. If that fails too, each connection has its own backoff, and the one that is due first is next. A device that is not on USB costs no attempt, and the integration looks for it every 2 seconds. Only opening the device shows whether it is this DAC, so another DX5 II on USB is tried once, and again only when something is connected again.
+- **Changes:** a change that was interrupted is never sent again, and waiting changes are dropped. An uncertain result stays uncertain until a full status shows it. If a change was sent and then lost, the first status of the next connection is read only when that change has had time to take effect.
+- **First a status:** nothing is sent on a new connection before its first full status. What only the last connection could report is not shown any more.
+- **Return to USB:** after USB was present without a break for 60 seconds, and only while no change runs, waits or has an uncertain result. If the return fails, or USB is lost again within 60 seconds, the next return waits at least 5 minutes, then twice as long each time, up to 1 hour. A return that lasts 60 seconds resets this.
+- **Limits and permissions** belong to the entry, so they are the same on both connections.
+
 ### PEQ profiles
 
 Adding and renaming a PEQ profile works in the same way on the open connection and on a fresh one. All statements here are **verified (simulated)**. The commands themselves are [verified with hardware](control-protocol.md#peq-profiles-add-and-rename-pr-251).
