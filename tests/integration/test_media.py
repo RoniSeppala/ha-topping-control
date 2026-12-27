@@ -297,9 +297,41 @@ async def test_every_original_function(
     assert device.keys == [function]
     assert device.settings[A[3]] == original
     if original == function:
-        assert device.media == [(384, 0)]
+        # Assigned all the same, because the status may be older than a change.
+        assert device.media == [(380, function), (384, 0)]
     else:
         assert device.media == [(380, function), (384, 0), (380, original)]
+    assert record(hass_storage, entry) is None
+
+
+@pytest.mark.parametrize("count", [1, 5])
+@pytest.mark.parametrize("earlier", [False, True])
+async def test_a_silent_change_of_a_permanent_media_function(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    device: MediaDevice,
+    setup_media: Any,
+    count: int,
+    earlier: bool,
+) -> None:
+    """A change in the menu without an event must not make a press run gain."""
+    device.settings[A[3]] = PLAY
+    entry = await setup_media()
+    control = entry.runtime_data.media
+    if earlier:
+        # What one run has confirmed does not count in the next one.
+        await control.async_press(PLAY)
+        await idle(entry)
+        device.media.clear()
+        device.keys.clear()
+    device.settings[A[3]] = 9
+    tasks = await later(*(control.async_press(PLAY) for _ in range(count)))
+    await asyncio.gather(*tasks)
+    await idle(entry)
+    assert device.other_functions == []
+    assert device.keys == [PLAY] * count
+    assert device.media == [(380, PLAY), *[(384, 0)] * count]
+    assert device.settings["headphone_gain"] == 1
     assert record(hass_storage, entry) is None
 
 

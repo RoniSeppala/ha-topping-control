@@ -130,7 +130,8 @@ class MediaControl:
         self._stored: Borrowed | None = None
         # The functions that the device really has, unlike those that are shown.
         self._actual: dict[int, int] = {}
-        # Buttons whose function was reported or acknowledged since the work began.
+        # Buttons whose present function the device has acknowledged since the work began.
+        # A status is not enough, because a change in the menu may send no event.
         self._confirmed: set[int] = set()
         self._task: asyncio.Task[None] | None = None
         self._running = False
@@ -203,12 +204,12 @@ class MediaControl:
         """Record the real functions from a status that the device has just sent."""
         for button, name in BUTTON_FUNCTIONS.items():
             value = status.raw.get(name)
+            if self._actual.get(button) != value:
+                self._confirmed.discard(button)
             if type(value) is int:
                 self._actual[button] = value
-                self._confirmed.add(button)
             else:
                 self._actual.pop(button, None)
-                self._confirmed.discard(button)
 
     def lost(self) -> None:
         """Require a new status after the end of a connection."""
@@ -265,6 +266,7 @@ class MediaControl:
         if self._running:
             return
         self._running = True
+        self._confirmed.clear()
         self._task = self._hass.async_create_background_task(
             self._run(), "topping_control media keys"
         )
@@ -400,9 +402,11 @@ class MediaControl:
                 function = press.function
             assert button is not None
             actual = self._actual.get(button)
-            # Without a new assignment, only a status shows that the function is right.
-            only_press = press is not None and actual == function
-            if not monitor.settled or (only_press and button not in self._confirmed):
+            # Otherwise the function is assigned first, also if the last status shows it.
+            only_press = (
+                press is not None and actual == function and button in self._confirmed
+            )
+            if not monitor.settled:
                 if reads == MAX_READS:
                     raise CommunicationError(
                         "reconciliation_pending", "control", "state_mismatch"
@@ -414,7 +418,12 @@ class MediaControl:
             if actual is None:
                 self.drop_presses(ErrorText("control_unavailable"))
                 return
-            if press is not None and not only_press:
+            if (
+                press is not None
+                and not only_press
+                # A button that has the function anyway needs nothing put back.
+                and (self._record is not None or actual != function)
+            ):
                 record = self._borrowing(button, actual, function)
                 if record != self._stored:
                     await self._save(record)

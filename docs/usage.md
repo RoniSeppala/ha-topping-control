@@ -450,10 +450,10 @@ The DAC has no known command for a media key, but the buttons A and B of its rem
 
 - **The original function is kept.** You can still use the button on the remote for it. During a press, usually for 1 to 2 seconds, that button on the real remote also controls the player.
 - **The key arrives after about a second.** Quick presses are sent one after the other, up to ten at a time. Each further one took about 0.6 seconds in our test. If one could not be sent within 20 seconds, it is dropped.
-- **If the button always has a media function anyway,** for example Play/Pause, that key needs no change of the function and is a little faster.
+- **If the button always has a media function anyway,** for example Play/Pause, Home Assistant still assigns it before that key. The last status could be older than a change in the menu of the DAC, and the press would then run another function. Nothing has to be restored afterwards.
 - **If the connection is lost during a press,** the function is restored at the next connection, also after a restart of Home Assistant. If you gave the button another function in the meantime, that one stays. If **Device control** is off, nothing is sent until you turn it on again.
 - **If you delete the entry while the DAC cannot be reached,** the button can keep the media function. Select its function again on the DAC, in the TOPPING app or with **Remote button A function** or **Remote button B function**.
-- **If you change the function of the button on the DAC itself,** wait about a minute before you press a media button. If the DAC does not report the change at once, a press before the next status would restore the function from before your change.
+- **If you change the function of the button on the DAC itself,** wait about a minute before you press a media button. If the DAC does not report the change at once, a press before the next status would bring back the function from before your change. The press itself still sends only the media key.
 - **A press is never repeated.** If the DAC did not confirm it, the error says that the player may or may not have received the key.
 - **Mute** goes first, and other changes wait until the function is restored. **Press remote button A** and **B** and the scenes are refused during that time. While a change waits, further presses can be refused after ten keys, so that the change gets its turn.
 - With the option **Off**, the three buttons are removed.
