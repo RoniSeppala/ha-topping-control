@@ -212,6 +212,16 @@
         "export_peq_profile": {
             "name": "Exportera PEQ-profil",
             "description": "Returnerar den aktiva PEQ-profilen som text, i formatet för AutoEq och Equalizer APO. Ingenting skickas till enheten."
+        },
+        "save_scene": {
+            "name": "Spara scen",
+            "description": "Sparar de nuvarande inställningarna på DX5 II, inklusive volymen, som scen C1 eller C2. Detta skriver över scenen som är sparad i enheten och kan inte ångras. Tystning sparas inte. Kräver enhetsstyrning.",
+            "fields": {
+                "scene": {
+                    "name": "Scen",
+                    "description": "Scenen som ska skrivas över."
+                }
+            }
         }
     },
     "entity": {
@@ -901,6 +911,7 @@
         "loud_change": {"message": "Den här ändringen kan hämta en högre ljudnivå: tysta enheten först, eller ställ in i integrationens alternativ när sådana ändringar är tillåtna"},
         "maybe_added": {"message": "PEQ-profilen kan ha lagts till, så kontrollera profilerna innan du försöker igen: {error}"},
         "maybe_renamed": {"message": "PEQ-profilen kanske redan har det nya namnet, så kontrollera den innan du försöker igen: {error}"},
+        "maybe_saved": {"message": "Det är osäkert om scenen har skrivits över eller inte. Spara den igen om du vill vara säker: {error}"},
         "maybe_still_muted": {"message": "Enheten kan fortfarande vara tystad: {error}"},
         "missing_address": {"message": "Den konfigurerade enhetsadressen saknas"},
         "missing_service": {"message": "Tjänsten för styrning saknas ({code})"},

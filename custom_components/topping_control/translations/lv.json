@@ -212,6 +212,16 @@
         "export_peq_profile": {
             "name": "Eksportēt PEQ profilu",
             "description": "Atgriež aktīvo PEQ profilu kā tekstu AutoEq un Equalizer APO formātā. Uz ierīci nekas netiek sūtīts."
+        },
+        "save_scene": {
+            "name": "Saglabāt ainu",
+            "description": "Saglabā pašreizējos DX5 II iestatījumus, arī skaļumu, kā ainu C1 vai C2. Tas pārraksta ierīcē saglabāto ainu, un to nevar atsaukt. Apklusināšana netiek saglabāta. Jābūt iespējotai ierīces vadībai.",
+            "fields": {
+                "scene": {
+                    "name": "Aina",
+                    "description": "Aina, kas jāpārraksta."
+                }
+            }
         }
     },
     "entity": {
@@ -901,6 +911,7 @@
         "loud_change": {"message": "Šīs izmaiņas var ielādēt skaļāku līmeni: vispirms apklusiniet ierīci vai integrācijas opcijās mainiet, kad šādas izmaiņas ir atļautas"},
         "maybe_added": {"message": "PEQ profils, iespējams, ir pievienots, tāpēc pirms atkārtota mēģinājuma pārbaudiet profilus: {error}"},
         "maybe_renamed": {"message": "PEQ profilam, iespējams, jau ir jaunais nosaukums, tāpēc pirms atkārtota mēģinājuma to pārbaudiet: {error}"},
+        "maybe_saved": {"message": "Iespējams, ka aina ir pārrakstīta, bet iespējams, ka nav. Ja vēlaties būt drošs, saglabājiet to vēlreiz: {error}"},
         "maybe_still_muted": {"message": "Ierīce, iespējams, joprojām ir apklusināta: {error}"},
         "missing_address": {"message": "Trūkst konfigurētās ierīces adreses"},
         "missing_service": {"message": "Trūkst vadības pakalpojuma ({code})"},

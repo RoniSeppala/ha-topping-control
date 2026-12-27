@@ -22,6 +22,7 @@ from .protocol import (
     PEQ_FIELDS,
     PROFILE_COMMANDS,
     ROUTING_FIELDS,
+    SAVE_COMMANDS,
     DeviceStatus,
     ProtocolError,
     StatusEvent,
@@ -465,6 +466,10 @@ class PersistentMonitor:
                         self._pending_control_baseline = None
                         self._schedule_event_refresh()
                     raise
+            elif command in SAVE_COMMANDS:
+                after = await session.save_scene(
+                    command, authorised, policy, mark_submitted
+                )
             elif recall is not None:
                 try:
                     after = await session.recall(
@@ -496,13 +501,15 @@ class PersistentMonitor:
             if command == CMD_MUTE and was_submitted:
                 self._pending_control_baseline = after
                 self._schedule_post_control_refresh()
-            elif command != CMD_MUTE:
+            elif command != CMD_MUTE and command not in SAVE_COMMANDS:
                 self._settle_control()
             return after
         finally:
             self._controlling = self._control_reconciling = False
-            if self._event_during_control and not was_submitted:
-                # Nothing was written, so no later status shows this event either.
+            if self._event_during_control and (
+                not was_submitted or command in SAVE_COMMANDS
+            ):
+                # No status was read after this event, which nothing else shows.
                 self._control_dirty = True
                 self._pending_control_baseline = None
                 self._schedule_event_refresh()

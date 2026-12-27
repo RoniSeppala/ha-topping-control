@@ -380,6 +380,35 @@ The response has `slot`, `name` and `text` for each entity, for example `profile
 - Everything is read back and compared, which takes a few seconds. If the connection ends in between, or the result is different, you get an error that says what is known, and nothing is repeated. **Look at the profiles before you try again.** Otherwise you could get the same profile twice.
 - **The connection must carry long messages** (an MTU of 263). If it cannot, adding is refused before anything is sent, and everything else still works. The Bluetooth adapter of the computer should be able to do it. Neither that nor an ESPHome proxy has been tested with a real device.
 
+### Save a scene
+
+The action **Save scene** (`topping_control.save_scene`) saves the present settings of the device as scene C1 or C2. It needs **Device control**. There is no button for it, and the cards do not offer it, so that nobody overwrites a scene by accident.
+
+**This overwrites the scene that is stored in the device, and cannot be undone.** Home Assistant cannot show what a scene contains, so note its settings first if you want to keep them.
+
+This automation saves scene C1 when a helper of the type button is pressed:
+
+```yaml
+triggers:
+    - trigger: state
+      entity_id: input_button.save_listening_scene
+actions:
+    - action: topping_control.save_scene
+      target:
+          device_id: "{{ device_id('button.topping_dx5_ii_recall_scene_c1') }}"
+      data:
+          scene: c1
+```
+
+- `scene` is `c1` or `c2`. It is required and has no default.
+- **Use the device as the target.** An error then tells you if the scene cannot be saved, for example in standby. If the target is only the button of a scene, Home Assistant skips it without an error while that button is unavailable. The button that you choose does not decide which scene is saved. While monitoring is paused, Home Assistant skips the device too.
+- A scene stores the volume, input, output, enabled inputs and outputs, volume memory, display brightness and the selected PEQ slot. Other settings were not tested. The device stores what is set at that moment, also if Home Assistant does not show it yet.
+- **Mute is not stored.** A scene that you save while the device is muted plays at its stored volume when you recall it while the device is not muted.
+- Saving changes no setting and makes nothing louder, so it needs no volume limit. The [rules for louder levels](#changes-that-can-recall-a-louder-level) apply when you recall the scene.
+- The device must be awake and in PRE mode, and no other change may be running. Otherwise the action is refused and nothing is sent.
+- If the connection breaks at the wrong moment, the error says that the scene may or may not have been overwritten. Nothing is repeated. Save the scene again to be sure.
+- The commands were tested on a DX5 II, but the action has not been used with the device in Home Assistant yet.
+
 ### Control state
 
 **Control state** says why the controls are unavailable. It keeps a value while the device cannot be reached, and is unavailable only while monitoring is turned off.
@@ -402,7 +431,7 @@ The response has `slot`, `name` and `text` for each entity, for example `profile
 - You can request more changes while one is still running. They are sent one after the other, in the order of your requests. If you change the same setting several times in a row, only the newest value is sent.
 - **Mute** goes before every waiting change, and cancels waiting changes that would end it: volume, unmute and wake. **Standby** cancels all other waiting changes.
 - If a change fails, the ones behind it are not sent, because they may rely on it. Home Assistant shows an error for each of them.
-- **Scenes and remote buttons** do not wait. While another change is running they are refused, and while they run every other change except mute is refused. Try again a moment later.
+- **Scenes and remote buttons**, and [saving a scene](#save-a-scene), do not wait. While another change is running they are refused, and while they run every other change except mute is refused. Try again a moment later.
 - A change that is running while the entry reloads or stops fails with “Device entry is stopping”. It may already have been sent, so check the value afterwards. Nothing is repeated.
 - A request that has not been sent within 10 seconds expires. In fresh mode it has 30 seconds, because connecting takes longer. One that waits for another change is dropped after 30 seconds, or 40 seconds for mute, and 20 seconds later in fresh mode. Nothing is sent afterwards. Mute also cancels an unmute, a wake or a press of a remote button with the function Mute that has not been sent yet. Changes that can recall a louder level have 30 seconds in total, and can leave the device muted if they do not finish.
 - Changes can also be made on the device at the same time. If something relevant changed there, a request that could make the sound louder is refused, and you can repeat it after checking the new status.
@@ -475,7 +504,7 @@ Except for **Power control**, all controls need the device to be awake. If a rul
 - **PEQ slot** offers only the slots that exist. The PEQ range always has EQ1 to EQ10.
 - [Changing a filter or the preamp](#change-the-peq) needs a limit for every active output and the present volume within it, like the other PEQ controls. Mute stays as it is.
 
-**Scenes** store most settings, and more than the TOPPING app says: also volume memory and the enabled inputs and outputs. Recalling one takes about five seconds. Save scenes on the device or in the app.
+**Scenes** store most settings, and more than the TOPPING app says: also volume memory and the enabled inputs and outputs. Recalling one takes about five seconds. Mute is not part of a scene, and recalling one does not change it. [Save a scene](#save-a-scene) with an action, on the device or in the app.
 
 **Press remote button A** and **B** follow the rules of the function assigned to the button. If the function was changed on the device and Home Assistant does not show it yet, the press is refused. If it is unknown, the button is unavailable.
 

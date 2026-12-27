@@ -212,6 +212,16 @@
         "export_peq_profile": {
             "name": "Eksportuoti PEQ profilį",
             "description": "Grąžina aktyvų PEQ profilį kaip tekstą AutoEq ir Equalizer APO formatu. Į prietaisą niekas nesiunčiama."
+        },
+        "save_scene": {
+            "name": "Išsaugoti sceną",
+            "description": "Išsaugo dabartinius DX5 II nustatymus, įskaitant garsumą, kaip sceną C1 arba C2. Taip perrašoma prietaise išsaugota scena ir to atšaukti negalima. Nutildymas neišsaugomas. Turi būti įjungtas prietaiso valdymas.",
+            "fields": {
+                "scene": {
+                    "name": "Scena",
+                    "description": "Scena, kurią reikia perrašyti."
+                }
+            }
         }
     },
     "entity": {
@@ -901,6 +911,7 @@
         "loud_change": {"message": "Šis pakeitimas gali atkurti didesnį garso lygį: pirmiausia nutildykite prietaisą arba integracijos parinktyse pakeiskite, kada tokie pakeitimai leidžiami"},
         "maybe_added": {"message": "PEQ profilis galėjo būti pridėtas, todėl prieš bandydami dar kartą patikrinkite profilius: {error}"},
         "maybe_renamed": {"message": "PEQ profilis jau gali turėti naują pavadinimą, todėl prieš bandydami dar kartą jį patikrinkite: {error}"},
+        "maybe_saved": {"message": "Scena galėjo būti perrašyta, o galėjo ir likti neperrašyta. Jei norite būti tikri, išsaugokite ją dar kartą: {error}"},
         "maybe_still_muted": {"message": "Prietaisas gali vis dar būti nutildytas: {error}"},
         "missing_address": {"message": "Trūksta sukonfigūruoto prietaiso adreso"},
         "missing_service": {"message": "Trūksta valdymo paslaugos ({code})"},

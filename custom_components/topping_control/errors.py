@@ -53,6 +53,10 @@ MESSAGES = {
         "The PEQ profile may already have the new name, so check it before you try "
         "again: {error}"
     ),
+    "maybe_saved": (
+        "The scene may or may not have been overwritten. Save it again if you want to "
+        "be sure: {error}"
+    ),
     "maybe_still_muted": "The device may still be muted: {error}",
     "stays_muted": "The device stays muted: {error}",
     # Requests.

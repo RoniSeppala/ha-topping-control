@@ -403,6 +403,9 @@
         },
         "export_peq_profile": {
             "service": "mdi:export"
+        },
+        "save_scene": {
+            "service": "mdi:content-save"
         }
     }
 }

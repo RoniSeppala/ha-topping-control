@@ -212,6 +212,16 @@
         "export_peq_profile": {
             "name": "Ekspordi PEQ profiil",
             "description": "Tagastab aktiivse PEQ profiili tekstina, AutoEq ja Equalizer APO vormingus. Seadmele ei saadeta midagi."
+        },
+        "save_scene": {
+            "name": "Salvesta stseen",
+            "description": "Salvestab DX5 II praegused seaded, sealhulgas helitugevuse, stseenina C1 või C2. See kirjutab seadmesse salvestatud stseeni üle ja seda ei saa tagasi võtta. Vaigistust ei salvestata. Vajab seadme juhtimist.",
+            "fields": {
+                "scene": {
+                    "name": "Stseen",
+                    "description": "Ülekirjutatav stseen."
+                }
+            }
         }
     },
     "entity": {
@@ -901,6 +911,7 @@
         "loud_change": {"message": "See muudatus võib taastada valjema taseme: vaigista esmalt seade või muuda sidumise seadetes, millal valjud muudatused on lubatud"},
         "maybe_added": {"message": "PEQ profiil võis olla lisatud, seega kontrolli profiile enne, kui uuesti proovid: {error}"},
         "maybe_renamed": {"message": "PEQ profiilil võib juba olla uus nimi, seega kontrolli seda enne, kui uuesti proovid: {error}"},
+        "maybe_saved": {"message": "Stseen võidi üle kirjutada, aga ei pruugitud. Kui soovid kindel olla, salvesta see uuesti: {error}"},
         "maybe_still_muted": {"message": "Seade võib olla endiselt vaigistatud: {error}"},
         "missing_address": {"message": "Häälestatud seadme aadress puudub"},
         "missing_service": {"message": "Juhtimisteenus puudub ({code})"},

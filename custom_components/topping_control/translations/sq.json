@@ -212,6 +212,16 @@
         "export_peq_profile": {
             "name": "Eksporto profilin PEQ",
             "description": "Kthen profilin aktiv PEQ si tekst, në formatin e AutoEq dhe Equalizer APO. Asgjë nuk dërgohet te pajisja."
+        },
+        "save_scene": {
+            "name": "Ruaj skenën",
+            "description": "Ruan cilësimet e tanishme të DX5 II, përfshirë volumin, si skenën C1 ose C2. Kjo mbishkruan skenën e ruajtur në pajisje dhe nuk mund të zhbëhet. Heshtja nuk ruhet. Kërkon kontrollin e pajisjes.",
+            "fields": {
+                "scene": {
+                    "name": "Skenë",
+                    "description": "Skena që do të mbishkruhet."
+                }
+            }
         }
     },
     "entity": {
@@ -901,6 +911,7 @@
         "loud_change": {"message": "Ky ndryshim mund të rikthejë një nivel më të lartë zëri: kaloni më parë pajisjen në heshtje, ose ndryshoni te opsionet e integrimit se kur lejohen ndryshimet që mund të rikthejnë një nivel më të lartë zëri"},
         "maybe_added": {"message": "Profili PEQ mund të jetë shtuar, prandaj kontrolloni profilet para se të provoni përsëri: {error}"},
         "maybe_renamed": {"message": "Profili PEQ mund ta ketë tashmë emrin e ri, prandaj kontrollojeni para se të provoni përsëri: {error}"},
+        "maybe_saved": {"message": "Skena mund të jetë mbishkruar ose jo. Ruajeni përsëri nëse doni të jeni të sigurt: {error}"},
         "maybe_still_muted": {"message": "Pajisja mund të jetë ende në heshtje: {error}"},
         "missing_address": {"message": "Mungon adresa e pajisjes së konfiguruar"},
         "missing_service": {"message": "Mungon shërbimi i kontrollit ({code})"},

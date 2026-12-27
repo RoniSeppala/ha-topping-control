@@ -212,6 +212,16 @@
         "export_peq_profile": {
             "name": "PEQ-profiel exporteren",
             "description": "Geeft het actieve PEQ-profiel terug als tekst, in het formaat van AutoEq en Equalizer APO. Er wordt niets naar het apparaat gestuurd."
+        },
+        "save_scene": {
+            "name": "Scène opslaan",
+            "description": "Slaat de huidige instellingen van de DX5 II, inclusief het volume, op als scène C1 of C2. Dit overschrijft de scène die in het apparaat is opgeslagen en kan niet ongedaan worden gemaakt. Dempen wordt niet opgeslagen. Hiervoor is apparaatbediening nodig.",
+            "fields": {
+                "scene": {
+                    "name": "Scène",
+                    "description": "De scène die wordt overschreven."
+                }
+            }
         }
     },
     "entity": {
@@ -901,6 +911,7 @@
         "loud_change": {"message": "Deze wijziging kan een luider niveau oproepen: demp eerst het apparaat, of wijzig in de opties van de integratie wanneer zulke wijzigingen zijn toegestaan"},
         "maybe_added": {"message": "Het PEQ-profiel is mogelijk toegevoegd, controleer dus de profielen voordat je het opnieuw probeert: {error}"},
         "maybe_renamed": {"message": "Het PEQ-profiel heeft mogelijk al de nieuwe naam, controleer het dus voordat je het opnieuw probeert: {error}"},
+        "maybe_saved": {"message": "De scène is mogelijk wel of niet overschreven. Sla hem opnieuw op als je het zeker wilt weten: {error}"},
         "maybe_still_muted": {"message": "Het apparaat is mogelijk nog gedempt: {error}"},
         "missing_address": {"message": "Adres van geconfigureerd apparaat ontbreekt"},
         "missing_service": {"message": "Service voor bediening ontbreekt ({code})"},

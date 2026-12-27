@@ -212,6 +212,16 @@
         "export_peq_profile": {
             "name": "PEQ-profyl eksportearje",
             "description": "Jout it aktive PEQ-profyl werom as tekst, yn it formaat fan AutoEq en Equalizer APO. Der wurdt neat nei it apparaat stjoerd."
+        },
+        "save_scene": {
+            "name": "Sêne bewarje",
+            "description": "Bewarret de hjoeddeiske ynstellingen fan de DX5 II, ynklusyf it folume, as sêne C1 of C2. Dit oerskriuwt de sêne dy’t yn it apparaat opslein is en kin net ûngedien makke wurde. Dôvjen wurdt net bewarre. Dêr is apparaatbetsjinning foar nedich.",
+            "fields": {
+                "scene": {
+                    "name": "Sêne",
+                    "description": "De sêne dy’t oerskreaun wurde moat."
+                }
+            }
         }
     },
     "entity": {
@@ -901,6 +911,7 @@
         "loud_change": {"message": "Dizze feroaring kin in lûder nivo oproppe: dôvje earst it apparaat, of feroarje yn de opsjes fan de yntegraasje wannear’t sokke feroarings tastien binne"},
         "maybe_added": {"message": "It PEQ-profyl is mooglik tafoege, kontrolearje dus de profilen foardat jo it opnij besykje: {error}"},
         "maybe_renamed": {"message": "It PEQ-profyl hat mooglik de nije namme al, kontrolearje it dus foardat jo it opnij besykje: {error}"},
+        "maybe_saved": {"message": "De sêne is mooglik oerskreaun, mar mooglik ek net. Bewarje him opnij as jo der wis fan wêze wolle: {error}"},
         "maybe_still_muted": {"message": "It lûd fan it apparaat is mooglik noch dôve: {error}"},
         "missing_address": {"message": "Adres fan konfigurearre apparaat ûntbrekt"},
         "missing_service": {"message": "Tsjinst foar betsjinning ûntbrekt ({code})"},

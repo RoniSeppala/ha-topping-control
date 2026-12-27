@@ -212,6 +212,16 @@
         "export_peq_profile": {
             "name": "PEQ-profil exportálása",
             "description": "Szövegként adja vissza az aktív PEQ-profilt, az AutoEq és az Equalizer APO formátumában. Az eszközre semmi sem kerül elküldésre."
+        },
+        "save_scene": {
+            "name": "Jelenet mentése",
+            "description": "A DX5 II jelenlegi beállításait, a hangerőt is beleértve, C1 vagy C2 jelenetként menti. Ez felülírja az eszközben tárolt jelenetet, és nem vonható vissza. A némítást nem menti. Eszközvezérlés szükséges hozzá.",
+            "fields": {
+                "scene": {
+                    "name": "Jelenet",
+                    "description": "A felülírandó jelenet."
+                }
+            }
         }
     },
     "entity": {
@@ -901,6 +911,7 @@
         "loud_change": {"message": "Ez a módosítás hangosabb szintet állíthat vissza: előbb némítsa el az eszközt, vagy módosítsa az integráció opcióiban, hogy mikor engedélyezettek a hangosabb szintet visszaállító módosítások"},
         "maybe_added": {"message": "Lehet, hogy a PEQ-profil hozzá lett adva, ezért ellenőrizze a profilokat, mielőtt újra próbálkozik: {error}"},
         "maybe_renamed": {"message": "Lehet, hogy a PEQ-profilnak már az új neve van, ezért ellenőrizze, mielőtt újra próbálkozik: {error}"},
+        "maybe_saved": {"message": "Lehet, hogy a jelenet felül lett írva, de az is lehet, hogy nem. Ha biztos akar lenni benne, mentse újra: {error}"},
         "maybe_still_muted": {"message": "Lehet, hogy az eszköz még némítva van: {error}"},
         "missing_address": {"message": "Hiányzik a konfigurált eszköz címe"},
         "missing_service": {"message": "Hiányzik a vezérlési szolgáltatás ({code})"},

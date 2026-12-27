@@ -212,6 +212,16 @@
         "export_peq_profile": {
             "name": "Vie PEQ-profiili",
             "description": "Palauttaa aktiivisen PEQ-profiilin tekstinä AutoEq- ja Equalizer APO -muodossa. Laitteelle ei lähetetä mitään."
+        },
+        "save_scene": {
+            "name": "Tallenna tilanne",
+            "description": "Tallentaa DX5 II:n nykyiset asetukset, myös äänenvoimakkuuden, tilanteeksi C1 tai C2. Tämä korvaa laitteeseen tallennetun tilanteen, eikä sitä voi kumota. Mykistystä ei tallenneta. Vaatii laitteen ohjauksen.",
+            "fields": {
+                "scene": {
+                    "name": "Tilanne",
+                    "description": "Korvattava tilanne."
+                }
+            }
         }
     },
     "entity": {
@@ -901,6 +911,7 @@
         "loud_change": {"message": "Tämä muutos voi palauttaa kovemman tason: mykistä laite ensin, tai muuta integraation asetuksissa sitä, milloin kovat muutokset sallitaan"},
         "maybe_added": {"message": "PEQ-profiili on voitu lisätä, joten tarkista profiilit ennen kuin yrität uudelleen: {error}"},
         "maybe_renamed": {"message": "PEQ-profiililla voi jo olla uusi nimi, joten tarkista se ennen kuin yrität uudelleen: {error}"},
+        "maybe_saved": {"message": "Tilanne on ehkä korvattu, ehkä ei. Tallenna se uudelleen, jos haluat olla varma: {error}"},
         "maybe_still_muted": {"message": "Laite voi olla yhä mykistetty: {error}"},
         "missing_address": {"message": "Määritetyn laitteen osoite puuttuu"},
         "missing_service": {"message": "Ohjauspalvelu puuttuu ({code})"},

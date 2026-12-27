@@ -212,6 +212,16 @@
         "export_peq_profile": {
             "name": "PEQ-Profil exportieren",
             "description": "Gibt das aktive PEQ-Profil als Text zurück, im Format von AutoEq und Equalizer APO. Es wird nichts an das Gerät gesendet."
+        },
+        "save_scene": {
+            "name": "Szene speichern",
+            "description": "Speichert die aktuellen Einstellungen des DX5 II, einschließlich der Lautstärke, als Szene C1 oder C2. Dabei wird die im Gerät gespeicherte Szene überschrieben, und das kann nicht rückgängig gemacht werden. Die Stummschaltung wird nicht gespeichert. Benötigt die Gerätesteuerung.",
+            "fields": {
+                "scene": {
+                    "name": "Szene",
+                    "description": "Die Szene, die überschrieben werden soll."
+                }
+            }
         }
     },
     "entity": {
@@ -901,6 +911,7 @@
         "loud_change": {"message": "Diese Änderung kann einen lauteren Pegel abrufen: Schalte zuerst das Gerät stumm, oder ändere in den Optionen der Integration, wann laute Änderungen erlaubt sind"},
         "maybe_added": {"message": "Das PEQ-Profil wurde möglicherweise hinzugefügt. Prüfe daher die Profile, bevor du es erneut versuchst: {error}"},
         "maybe_renamed": {"message": "Das PEQ-Profil hat möglicherweise schon den neuen Namen. Prüfe es daher, bevor du es erneut versuchst: {error}"},
+        "maybe_saved": {"message": "Die Szene wurde möglicherweise überschrieben, möglicherweise auch nicht. Speichere sie erneut, wenn du sicher sein willst: {error}"},
         "maybe_still_muted": {"message": "Das Gerät ist möglicherweise noch stummgeschaltet: {error}"},
         "missing_address": {"message": "Die Adresse des konfigurierten Geräts fehlt"},
         "missing_service": {"message": "Der Dienst für die Steuerung fehlt ({code})"},
