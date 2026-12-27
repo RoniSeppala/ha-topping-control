@@ -10,12 +10,12 @@ Use this when: working on USB support ([#234](https://github.com/RoniSeppala/ha-
 | --- | --- | --- |
 | USB ID | `152a:8750` | Verified (hardware) |
 | Control interface | Interface 2, HID. One input and one output report of 16 bytes, without a report number | Verified (hardware) |
-| Interface 3 | Also HID, was not used | Purpose unknown |
+| Interface 3 | HID, Consumer Control: [three media keys](#media-keys) | Verified (hardware), USB input |
 | Request for all settings | `22 33 10 01 01 71 0c 00 00 00 00 00 00 66 77 00` | Verified (hardware) |
 | Reply | 52 records of register `710c`, then a few other registers | Verified (hardware), 6 of 6 requests |
 | Checksum | CRC-16/Modbus over bytes 2 to 10, high byte first | Verified (hardware) for the reports of the device |
 | Values | The same as over Bluetooth, except for [two fields](#records-of-register-710c) | Verified (hardware) in one state of the device |
-| Changes | The device reports them by itself | Verified (hardware) for mute, display brightness and volume |
+| Changes | The device reports them by itself | Verified (hardware) for mute and display brightness. For volume, only [with the same value](#changes-that-the-device-reports) |
 | First reports after opening | Can be old changes, not the present state | Verified (hardware) |
 | Changing a setting | Not tested | Unknown |
 
@@ -85,7 +85,7 @@ The names are those of the [Bluetooth status](protocol.md#status-interpretation)
 
 ## Changes that the device reports
 
-While the interface is open, the device reports changes without a request, in the same format. Changes that were made over Bluetooth arrived about 0.05 to 0.6 s after the Bluetooth command was sent, at about the time of the Bluetooth reply. This was seen for volume (`7102`), mute (`7103`) and display brightness (`710a`). The time was not measured for other settings.
+While the interface is open, the device reports changes without a request, in the same format. Changes that were made over Bluetooth arrived about 0.05 to 0.6 s after the Bluetooth command was sent, at about the time of the Bluetooth reply. This was seen for mute (`7103`) and display brightness (`710a`). A volume report (`7102`) also arrived, after a volume command that ended the mute but had the same value as before, 180. Different volume values were seen only among the old changes below. The time was not measured for other settings.
 
 **After the interface is opened, old changes arrive first.** The first opening gave about 530 reports of changes that had been made over Bluetooth in the minutes before. Never take the first reports for the present state. Only a request gives that.
 
@@ -93,6 +93,18 @@ These old changes came from 34 registers. The names are those of toppingctl's [l
 
 - **Reported with more than one value:** power (`7101`), volume (`7102`), mute (`7103`), input (`7104`), output (`7105`), display brightness (`710a`), line mode (`710e`), sampling (`710f`), headphone gain (`7117`), input mode (`711a`), enabled inputs and outputs (`711b`, `711c`), volume memory (`7121`), function of remote button B (`7124`), enabled PEQ slots, PCM filters and crossfeed presets (`713f`, `7140`, `7141`), and record 1 of register `1114`, which that list does not name.
 - **Reported with one value only:** `7109`, `7111`, `7112`, `7113`, `7114`, `711f`, `712a`, `712b`, `712c`, `712d`, `7132`, `713a`, `713b`, `713c`, `713d` and `713e`. So a report does not mean that the value is different from before.
+
+## Media keys
+
+Interface 3 is a small media keyboard. Its descriptor has exactly three keys (**verified (hardware)**, 27 December 2026, V2.63, USB input). Remote button A was set to each function and pressed once over Bluetooth with command `384`. The computer then received the key, and `00` for its release:
+
+| Function of the button | Key | Usage | Report |
+| ---: | --- | --- | --- |
+| 13 | Play/pause | `CD` | `01` (bit 0) |
+| 14 | Previous track | `B6` | `04` (bit 2) |
+| 15 | Next track | `B5` | `02` (bit 1) |
+
+Not tested: button B with `386`, other inputs, and a music player that reacts. Details: [#270](https://github.com/RoniSeppala/ha-topping-control/issues/270).
 
 ## Together with Bluetooth and audio
 

@@ -39,6 +39,7 @@ The maintainer decided this order on 27 December 2026. v1.1.0 comes before the t
 
 - **Saving the scenes C1 and C2** from Home Assistant ([#262](https://github.com/RoniSeppala/ha-topping-control/issues/262)), if a recording shows the command clearly. It is the last setting of the app that was neither captured nor decided against.
 - **Home Assistant 2027.1** ([#263](https://github.com/RoniSeppala/ha-topping-control/issues/263)): it brings new versions of the Bluetooth libraries, and the code for direct adapters uses private parts of one of them.
+- **Media control** ([#270](https://github.com/RoniSeppala/ha-topping-control/issues/270)): play/pause, next and previous track through the DAC, if the evidence shows a good way.
 
 ## Phase 2: v1.2.0
 
