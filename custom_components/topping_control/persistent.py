@@ -18,6 +18,7 @@ from .protocol import (
     CMD_OUTPUT,
     CMD_PEQ_SLOT,
     CMD_STATUS,
+    CMD_USB_MODE,
     CMD_VOLUME,
     CONTROL_ARGUMENTS,
     PEQ_COMMANDS,
@@ -43,6 +44,8 @@ from .transport import (
     RESPONSE_TIMEOUT,
     SCENE_SETTLE,
     USB,
+    USB_ANSWER_DELAY,
+    USB_RESTART_DELAY,
     Capabilities,
     CommunicationError,
     ControlRejected,
@@ -109,6 +112,11 @@ class PersistentMonitor:
         # Since when it is there, or 0 if that was before the start.
         self._usb_since = 0.0
         self._look: asyncio.Task[object] | None = None
+        # Whether a new USB mode restarts the interface, until a status or the deadline.
+        self._usb_restarting = self._usb_back = False
+        self._usb_deadline = 0.0
+        # None if it is not known, and empty if there was nothing.
+        self._usb_before: object = None
         # From the return to the preferred connection until that one is stable.
         self._returning = False
         self._return_at = 0.0
@@ -605,6 +613,12 @@ class PersistentMonitor:
                 self._control_dirty = True
                 self._pending_control_baseline = None
                 self._schedule_event_refresh()
+            if was_submitted and command == CMD_USB_MODE and self.target.kind == USB:
+                # Also if its result is unknown.
+                self._usb_restarting = session.failure is not None
+                self._usb_back = False
+                self._usb_deadline = self._loop.time() + USB_RESTART_DELAY
+                self._usb_before = self._usb_seen or None
             self._operation.release()
 
     async def hold(self, work: Callable[[DeviceSession], Awaitable[None]]) -> None:
@@ -775,6 +789,7 @@ class PersistentMonitor:
                 self._full_status_at = now
             if not self._ready:
                 self._ready = True
+                self._usb_restarting = False
                 self._healthy_since = now
                 if self._last_ready not in (None, self.target):
                     self.switches += 1
@@ -881,6 +896,17 @@ class PersistentMonitor:
             # Never a reason to give up Bluetooth.
             _LOGGER.debug("Looking for USB failed: %s", type(error).__name__)
             return None
+        if self._usb_restarting and (presence or ()) != self._usb_before:
+            known = self._usb_before is not None
+            self._usb_before = presence or ()
+            if presence and known:
+                self._not_before[target] = now = self._loop.time()
+                if not self._usb_back:
+                    _LOGGER.debug("USB is back after the new USB mode")
+                    self._usb_back = True
+                    # The first attempt can be too early.
+                    self._usb_deadline = now + USB_ANSWER_DELAY
+                    self._hold_bluetooth(self._usb_deadline)
         if not presence:
             # What is connected next can be this DAC, even if it looks the same.
             self._usb_other = None
@@ -939,6 +965,17 @@ class PersistentMonitor:
     def _note_attempt_failed(self, ended_by: str | None, expected: bool) -> None:
         """Decide when the connection that has just ended may be tried again."""
         now = self._loop.time()
+        restarting = self._usb_restarting and now < self._usb_deadline
+        if restarting and self.target.kind == USB:
+            # Expected, so it counts neither as a failure nor as a failed return. Until
+            # the deadline, Bluetooth waits, and USB is tried as soon as it is back.
+            self._returning = False
+            due = self._usb_deadline
+            self._hold_bluetooth(due)
+            if self._usb_back:
+                due = now + (PRESENCE_INTERVAL if expected else BACKOFF[0])
+            self._not_before[self.target] = due
+            return
         delay: float
         if ended_by == "bluetooth_restart":
             # Expected, so it does not count as a failure.
@@ -956,6 +993,18 @@ class PersistentMonitor:
             self._return_wait = min(2 * self._return_wait, RETURN_WAITS[1])
         _LOGGER.debug("The %s connection may be tried in %ds", self.target.kind, delay)
 
+    def _check_usb_restart(self, present: list[Target]) -> None:
+        """Stop waiting for USB when it had enough time to come back."""
+        if not self._usb_restarting or self._loop.time() < self._usb_deadline:
+            return
+        self._usb_restarting = False
+        if all(target.kind != USB for target in present):
+            _LOGGER.warning(
+                "%s did not come back on USB after its USB mode was changed. If this "
+                "lasts, change the mode back on the device",
+                self.coordinator.name,
+            )
+
     async def _await_next_target(self) -> None:
         """Wait until a connection may be tried, and choose the one that is due first.
 
@@ -968,6 +1017,7 @@ class PersistentMonitor:
         try:
             while not self._stopping:
                 present = await self._present_targets()
+                self._check_usb_restart(present)
                 remaining: float = PRESENCE_INTERVAL
                 if present:
                     target = min(present, key=self._not_before.__getitem__)

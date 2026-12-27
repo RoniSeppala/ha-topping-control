@@ -1380,7 +1380,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         return None if pending is None else pending[3]
 
     def confirm_pending(self, status: DeviceStatus) -> bool:
-        """Settle an unconfirmed power or aptX command from a full status read.
+        """Settle an unconfirmed power, aptX or USB mode command from a full status read.
 
         The fence clears on confirmed target status with unchanged settings, or
         on any full status read taken after the fence window, so a changed
@@ -1594,7 +1594,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             if request.command == CMD_LINE_OUT and request.value == 1:
                 # The device may return to Preamp before a status shows DAC mode.
                 self.note_dac_mode()
-            if request.command in (CMD_POWER, CMD_APTX):
+            if request.command in (CMD_POWER, CMD_APTX, *self.capabilities.ended_by):
                 self.hass.data.setdefault(_PENDING, {})[self.identity] = (
                     before,
                     request.command,

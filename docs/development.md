@@ -92,6 +92,7 @@ Tests use the official plugin's temporary Home Assistant configuration directory
 | `tests/integration/test_usb_link.py` | The USB connection with simulated devices and files: search, identity, reading, changes, lost cable, blocked writes, cancellation at every stage, no thread or open file left, no serial number anywhere |
 | `tests/integration/test_failover.py` | One simulated device behind USB and Bluetooth with one record of everything written: loss of either connection at every step, no repeated change, never two connections at once, return to the preferred connection, choice of the connection |
 | `tests/integration/test_usb_peq.py` | PEQ and input level over USB: incomplete uploads, edits that the device only holds, reports that prove nothing, a second program, limits, lost connection, no profile name in the log |
+| `tests/integration/test_usb_mode.py` | A new USB mode, which restarts the interface: confirmed on the next connection, no switch to Bluetooth for a short restart, an interface that stays, never comes back or has another name, and a loss at every step. The device behaves as recorded |
 | `tests/integration/test_local_adapter.py` | Connections through a local adapter: requests of the device, connection interval, choice of the path, fallback, cancellation |
 | `tests/integration/test_lifecycle.py` | Entities, registries, polling intervals, pause, reload, backoff, cleanup |
 | `tests/integration/test_persistent.py` | Persistent subscriptions, events, reconciliation, standby and wake, recovery |

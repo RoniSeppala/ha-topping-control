@@ -34,6 +34,7 @@ from .protocol import (
     CMD_PEQ_PROFILE,
     CMD_PEQ_STATE,
     CMD_STATUS,
+    CMD_USB_MODE,
     PROFILE_COMMANDS,
     CommandAcknowledgement,
     DeviceStatus,
@@ -466,12 +467,14 @@ class UsbSession(DeviceSession):
     capabilities = Capabilities(
         commands=PEQ_CHANGES | COMMAND_REGISTERS.keys(),
         plain_replies=True,
+        ended_by=frozenset({CMD_USB_MODE}),
         unreported=frozenset(
             command
             for command, register in COMMAND_REGISTERS.items()
             if register in UNREPORTED
         ),
     )
+    restarting = "usb_restart"
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
@@ -491,6 +494,8 @@ class UsbSession(DeviceSession):
         self._repeated: asyncio.TimerHandle | None = None
         self._heartbeat: asyncio.TimerHandle | None = None
         self._heartbeat_at: float | None = None
+        # The interface is gone because of a change that is still to be completed.
+        self._restarted = False
 
     def check_live(self) -> None:
         """Hand on what still waits before anybody relies on the present state."""
@@ -515,7 +520,7 @@ class UsbSession(DeviceSession):
 
     @property
     def is_open(self) -> bool:
-        return self._link is not None and self._link.is_open
+        return self._link is not None and (self._link.is_open or self._restarted)
 
     @property
     def resolved(self) -> bool:
@@ -868,6 +873,17 @@ class UsbSession(DeviceSession):
 
     def _on_end(self, link: _Link, reason: str) -> None:
         if link is not self._link:
+            return
+        if (
+            reason == "disconnected"
+            and self._command in self.capabilities.ended_by
+            and self._response is not None
+        ):
+            # The change ends the session itself, and the device does not report it. The
+            # status on the next connection shows the result.
+            self._restarted = True
+            if self.awaiting_response:
+                self._response.set_result(CommandAcknowledgement(self._command, 1))
             return
         if self._first is not None:
             message = "transaction_failed"

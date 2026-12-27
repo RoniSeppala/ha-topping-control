@@ -497,7 +497,7 @@ actions:
 | Available | `available` | The device can be controlled. A single control can still be unavailable because of its own [rules](#rules-for-single-controls), for example **Volume control** while muted |
 | Turned off in the options | `disabled` | **Device control** is off |
 | No connection | `no_connection` | The last status read failed |
-| Waiting for confirmation | `confirming` | A standby, wake or aptX change is not confirmed yet |
+| Waiting for confirmation | `confirming` | A standby, wake or aptX change is not confirmed yet, or a new USB mode that was set over USB |
 | Standby | `standby` | Only **Power control** can be available |
 | Untested firmware | `unsupported_firmware` | Control has been tested only with firmware V2.63 and Bluetooth firmware 1.04. With other versions it stays off as a precaution, and it is not known whether it would work. Please [report](https://github.com/RoniSeppala/ha-topping-control/issues/new?template=device.yml) your version |
 | Unsupported setting | `unsupported_setting` | Another setting has a value with which control has not been tested. The attribute `detail` has the key of that setting, for example `headphone_gain` |
@@ -627,7 +627,7 @@ Except for **Power control**, all controls need the device to be awake. If a rul
 **Device setup.** Some of these affect more than the DX5 II:
 
 - **Power trigger** and **Trigger output** can switch connected equipment on or off.
-- **USB mode** interrupts USB audio, and the computer detects the device again.
+- **USB mode** interrupts USB audio, and the computer detects the device again. If Home Assistant uses USB for the DAC, the controls are unavailable until it has found the device again and read the new mode, which takes up to about 15 seconds. If USB does not come back, Home Assistant uses Bluetooth after about 20 seconds. Then set the other USB mode in Home Assistant, or without Bluetooth in the menu of the device. If **Power trigger** is on Signal, the device goes into standby after about a minute without USB, so wake it first. Keep a copy of your PEQ profiles before you change the USB mode ([Home Assistant can export them](#add-rename-import-and-export-peq-profiles)), because in one test they were back to the factory presets afterwards, for an unknown reason.
 - Turning **Remote control** off disables the infrared remote until you turn it on again here, in the app or on the device.
 - **aptX** restarts the device's Bluetooth. If Home Assistant uses Bluetooth, the controls are unavailable until a new connection confirms the change. This can take about a minute, and the connection can be lost once more in that time.
 - **Input switching** cannot be set to Auto Detect while muted, while volume memory follows the input, while it follows the output at high gain, or directly after DAC mode, because the device could then change to a louder stored volume by itself.

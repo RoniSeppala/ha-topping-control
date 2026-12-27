@@ -120,6 +120,10 @@ DISCONNECT_TIMEOUT = 10
 BLUETOOTH_UNSTABLE = 60
 # The device needed about 11 s to answer a new connection after an aptX change.
 BLUETOOTH_RESTART_DELAY = 15
+# How long the USB interface can stay away after a new USB mode. Recorded: up to 11.4 s.
+USB_RESTART_DELAY = 20
+# How long it then has for the first status. Recorded: about 2 s.
+USB_ANSWER_DELAY = 10
 # Delays between attempts to reconnect or to release a failed connection.
 BACKOFF = (5, 15, 30, 60, 120, 300)
 
@@ -594,6 +598,8 @@ class DeviceSession(_Transaction):
     """
 
     capabilities: ClassVar[Capabilities]
+    # Why the session ends after a command in `ended_by`.
+    restarting: ClassVar[str] = "bluetooth_restart"
 
     def __init__(
         self,
@@ -950,11 +956,12 @@ class DeviceSession(_Transaction):
                 )
             self._check_control_events(expected, command=command)
             if command in self.capabilities.ended_by:
-                # The device restarts its Bluetooth without closing this link, so
-                # only a new connection can confirm the change. It would not answer
-                # an unsubscription either, which the disconnection makes redundant.
+                # The device restarts this kind of connection. Bluetooth does so
+                # without closing this link, so only a new one can confirm the change.
+                # It would not answer an unsubscription either, which the disconnection
+                # makes redundant.
                 self.unsubscribe = False
-                self.invalidate("bluetooth_restart")
+                self.invalidate(self.restarting)
                 return expected
             if command == CMD_MUTE and not verify_on_session:
                 # Persistent mode reconciles full status in the background after ack.

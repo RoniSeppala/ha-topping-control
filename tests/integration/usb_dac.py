@@ -41,6 +41,8 @@ REGISTERS = {
     "output_type": 0x7105,
     "audio_bt_enable": 0x7106,
     "remote_enable": 0x7108,
+    # Not reported: the interface restarts at once, see restart().
+    "usb_mode": 0x7109,
     "brightness_type": 0x710A,
     # Only Bluetooth restarts.
     "aptx_enable": 0x7107,
@@ -237,6 +239,8 @@ class UsbDac:
         self.bluetooth_restart = 0.1
         self.timers: list[asyncio.TimerHandle] = []
         self.on_open: Callable[[], None] = lambda: None
+        # How long the interface is away after a new USB mode, or None if it stays.
+        self.restart_time: float | None = 0.05
         # Replaces the answer to a change or to a request for the settings.
         self.on_change: Callable[[str, int], None] = self.change
         self.on_request: Callable[[], None] = self.answer
@@ -311,6 +315,11 @@ class UsbDac:
             if value == 2 and old != value:
                 for name in CROSSFEED:
                     self.report_setting(name)
+            return
+        elif field == "usb_mode":
+            # Also with the value that it already has.
+            if self.restart_time is not None:
+                self.restart(self.restart_time)
             return
         for item in BEFORE.get(field, ()):
             if isinstance(item, str):
@@ -540,6 +549,11 @@ class UsbDac:
         self.ports.remove(self)
         for queue in self.programs.values():
             queue.put_nowait(None)
+
+    def restart(self, away: float) -> None:
+        """Leave USB and come back with the same name and numbers, as after a replug."""
+        self.unplug()
+        self.later(away, self.ports.plug, self)
 
     # The file
 

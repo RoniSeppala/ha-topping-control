@@ -144,7 +144,8 @@ SKIPPED: dict[str, tuple[str, ...]] = {
         "test_aptx_is_confirmed_on_a_new_connection_and_never_resent",
         "test_aptx_restart_is_neither_a_failure_nor_unsubscribed",
     ),
-    "Changes the USB mode too, whose register is not proven": (
+    "Changes the USB mode too, which ends the connection. test_usb_mode.py has the "
+    "tests, and test_usb_link.py tries every other setting": (
         "test_settings_are_confirmed_and_repeats_write_nothing",
         "test_settings_work_under_mute_but_not_in_standby",
     ),

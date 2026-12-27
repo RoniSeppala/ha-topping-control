@@ -106,6 +106,11 @@ The connection writes the heartbeat every 5 s, only while an entity shows the le
 - The integration returns to the preferred connection only when that one has been stable for a while and no change runs or waits.
 - **Directly after the DAC appears on USB**, Linux does not let it be opened for about 0.1 s. A refusal in the first 3 s is therefore no failure, and the next attempt follows after 2 s. A later one is a real problem with the access.
 - Entries that use a fresh connection for each request stay on Bluetooth and work as before.
+- **USB mode** (`7109`) ends the connection over which it is changed, because [the device restarts its USB interface](usb-protocol.md#usb-mode):
+    - The device does not report the change, so it counts as sent when the interface disappears. It is confirmed only by the first full status after that, and never sent again. Until then no other change is accepted, for at most 30 s after the change was sent if a status shows the old mode. One more status is then read.
+    - The restart is no failure. The interface is opened again as soon as Linux shows a new connection (`busnum` and `devnum`). The old one is not opened meanwhile, only after 20 s if it is still there. When the new one appears, it has 10 s to answer, and attempts that fail in that time do not count either. One that lasts longer is an ordinary failure.
+    - Bluetooth is used only if USB stays away or does not answer in that time. If it stays away, a warning in the log says so.
+    - **The device keeps its product ID and name.** If it had others after the change, it would not be found on USB and never opened (**verified (simulated)**). The entry would then use Bluetooth, or be unavailable with only USB, until the mode is changed back.
 
 ## Access to the device
 

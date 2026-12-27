@@ -765,6 +765,7 @@ LATER: dict[int, tuple[int, list[int]]] = {
     # aptX.
     0x7107: (268, [0, 1]),
     # USB mode.
+    0x7109: (272, [0, 1]),
     # Line mode.
     # Power trigger, 12 V.
 }

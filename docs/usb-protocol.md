@@ -193,6 +193,18 @@ The statuses in between end with `7138` = 0. In all other recordings, more than 
 - Input, volume, mute and all other settings were unchanged, with Auto Detect off and on.
 - After a change over Bluetooth (`272`), the interface goes after about 1 s.
 
+**Through Home Assistant over USB** (**verified (hardware)**, 28 December 2026, V2.63, on Linux):
+
+| New mode | Changes | Back and confirmed after |
+| --- | ---: | --- |
+| 1 (UAC 2.0) | 5 | 3.4 to 3.7 s |
+| 0 (UAC 1.0) | 6 | 13.5 to 13.9 s |
+
+- USB was kept each time, without a change to Bluetooth, also with 3 s between two changes. It also came back after each of 24 later changes.
+- In both modes, the kernel log shows the device on the bus again after about 1 s. In UAC 1.0, Linux needs about 10 s more until the HID interface exists.
+- **Once, USB did not come back** after a change to UAC 1.0. The cause is unknown, and the same short pause did not reproduce it. The integration warned after 20 s, used Bluetooth and showed the right mode. After about 1 minute without USB, the device went into standby by itself, with **Power trigger** on Signal. Waking it did not bring USB back. Setting UAC 2.0 over Bluetooth did, within 3 s.
+- **Recorded once:** after that standby and wake, the PEQ profiles of the device were the five factory presets. This was not reproduced, and the cause is unknown. It is not known either whether the USB mode has anything to do with it.
+
 #### Line mode
 
 | Change | Reports | Status after it |
