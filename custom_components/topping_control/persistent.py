@@ -9,7 +9,7 @@ from collections.abc import Awaitable, Callable
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
-from .connection import async_presence, async_settle_others
+from .connection import async_look_at_usb, async_settle_others
 from .control import depends_on_peq, is_baseline_fresh, recalls_peq
 from .protocol import (
     CMD_INPUT,
@@ -67,6 +67,8 @@ MAX_EVENT_DELAY = 2
 WAKE_SETTLE = 1.5
 # Between two looks at whether the DAC is on USB.
 PRESENCE_INTERVAL = 2
+# A look normally takes milliseconds. Nothing else waits longer for it.
+PRESENCE_TIMEOUT = 2
 # How long the preferred connection must be there without a break before a return.
 RETURN_AFTER = 60
 # How long to wait after a return that failed: at first, and at most.
@@ -98,6 +100,7 @@ class PersistentMonitor:
         # What was on USB at the last look, and when it was not this DAC.
         self._usb_seen: object = None
         self._usb_other: object = None
+        self._look: asyncio.Task[object] | None = None
         # From the return to the preferred connection until that one is stable.
         self._returning = False
         self._return_at = 0.0
@@ -203,6 +206,8 @@ class PersistentMonitor:
         if self._task is not None:
             self._task.cancel()
             await asyncio.gather(self._task, return_exceptions=True)
+        if self._look is not None:
+            self._look.cancel()
 
     def _note_stable(self) -> None:
         """Forget earlier failures of a connection that has lasted long enough."""
@@ -840,13 +845,37 @@ class PersistentMonitor:
 
     async def _look_for(self, target: Target) -> object:
         """Return a false value if an attempt to connect is of no use."""
-        presence = await async_presence(self.coordinator.hass, target)
-        if target.kind == USB:
-            self._usb_seen = presence
-            if presence == self._usb_other:
-                # Only opening it shows which DAC it is, so once is enough.
-                return None
+        if target.kind != USB:
+            # Only an attempt shows whether the device is there.
+            return True
+        try:
+            presence = await self._look_at_usb()
+        except Exception as error:
+            # Never a reason to give up Bluetooth.
+            _LOGGER.debug("Looking for USB failed: %s", type(error).__name__)
+            return None
+        if not presence:
+            # What is connected next can be this DAC, even if it looks the same.
+            self._usb_other = None
+        elif presence == self._usb_other:
+            # Only opening it shows which DAC it is, so once is enough.
+            return None
+        self._usb_seen = presence
         return presence
+
+    async def _look_at_usb(self) -> object:
+        """Look for a DAC on USB, but wait only a limited time."""
+        if self._look is not None and not self._look.done():
+            # It can occupy a thread, so another one must not be started.
+            raise TimeoutError
+        self._look = look = self.coordinator.hass.async_create_background_task(
+            async_look_at_usb(self.coordinator.hass),
+            "TOPPING Control look at USB",
+        )
+        await asyncio.wait((look,), timeout=PRESENCE_TIMEOUT)
+        if not look.done() or look.cancelled():
+            raise TimeoutError
+        return look.result()
 
     async def _present_targets(self) -> list[Target]:
         """Return the connections that are worth an attempt."""

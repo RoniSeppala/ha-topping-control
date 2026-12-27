@@ -75,15 +75,12 @@ def check_entry(entry: ConfigEntry) -> None:
         raise translated(ConfigEntryError, ErrorText("missing_address"))
 
 
-async def async_presence(hass: HomeAssistant, target: Target) -> object:
-    """Return a false value if there is nothing to connect to.
+async def async_look_at_usb(hass: HomeAssistant) -> object:
+    """Return what is on USB, or a false value if there is no DX5 II.
 
-    On USB it can still be another DAC. A different value means that something was
-    connected again, but a quick replug can also give the same one. For Bluetooth,
-    only an attempt to connect shows whether the device is there.
+    It can still be another DAC. A different value means that something was connected
+    again, but a quick replug can also give the same one.
     """
-    if target.kind != USB:
-        return True
     from .usb_link import async_devices  # type: ignore[import-not-found]
 
     return await async_devices(hass)

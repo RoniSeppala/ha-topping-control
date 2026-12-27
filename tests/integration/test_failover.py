@@ -39,6 +39,8 @@ from custom_components.topping_control.const import (
     DOMAIN,
 )
 from custom_components.topping_control.protocol import (
+    CMD_BUTTON_A,
+    CMD_BUTTON_A_FUNCTION,
     CMD_INPUT,
     CMD_MUTE,
     CMD_PEQ_STATE,
@@ -47,6 +49,7 @@ from custom_components.topping_control.protocol import (
     CMD_STATUS,
     CMD_VOLUME,
     CONTROL_ARGUMENTS,
+    KEY_NEXT_TRACK,
     CommandAcknowledgement,
     DeviceStatus,
     StatusEvent,
@@ -105,6 +108,9 @@ class Dac:
         self.plug = 1
         self.plugged = True
         self.looks = 0
+        # What the next look at USB raises, and whether looks never end.
+        self.look_error: Exception | None = None
+        self.look_hangs = False
         # What happens at the next command: the connection ends before it is written, or
         # after it, or there is no answer. "dropped" and "silent" do not reach the DAC.
         self.faults: dict[int, str] = {}
@@ -137,6 +143,11 @@ class Dac:
 
     async def devices(self, _: HomeAssistant) -> list[int]:
         self.looks += 1
+        if self.look_hangs:
+            await asyncio.Event().wait()
+        if self.look_error is not None:
+            error, self.look_error = self.look_error, None
+            raise error
         return [self.plug] if self.plugged else []
 
     async def hold(self, what: int | str) -> None:
@@ -316,10 +327,12 @@ def add_entry(
     return result
 
 
-async def start(hass: HomeAssistant, dac: Dac, kind: str = USB) -> ConfigEntry:
+async def start(
+    hass: HomeAssistant, dac: Dac, kind: str = USB, media_button: str = "off"
+) -> ConfigEntry:
     """Set up an entry that is connected in the given way and does not return."""
     dac.plugged = kind == USB
-    entry = add_entry(hass)
+    entry = add_entry(hass, media_button=media_button)
     assert await hass.config_entries.async_setup(entry.entry_id)
     dac.plugged = True
     assert dac.session.kind == kind
@@ -571,6 +584,37 @@ async def test_a_lost_change_is_not_sent_again(
     if change == "power" and fault in ("dropped", "silent"):
         # It could still take effect, so nothing else is possible for a while.
         assert hass.data[coordinator._PENDING].pop(ADDRESS)
+
+
+@KINDS
+@pytest.mark.parametrize("fault", ["lost", "dropped"])
+async def test_a_borrowed_button_is_put_back_on_the_other_connection(
+    hass: HomeAssistant, dac: Dac, kind: str, fault: str
+) -> None:
+    """The only thing that may be sent again, and only if a new status asks for it."""
+    dac.raw["remote_a_key_function"] = original = 0
+    entry = await start(hass, dac, kind, media_button="button_a")
+    dac.held = CMD_BUTTON_A
+    press = asyncio.ensure_future(entry.runtime_data.media.async_press(KEY_NEXT_TRACK))
+    await reached(dac.entered)
+    borrowed = dac.raw["remote_a_key_function"]
+    assert borrowed != original
+    dac.faults[CMD_BUTTON_A_FUNCTION] = fault
+    dac.release.set()
+    await asyncio.gather(press, return_exceptions=True)
+    await taken_over(entry, dac, OTHER[kind])
+    await wait_until(lambda: not entry.runtime_data.media.holds)
+    await asyncio.sleep(0.05)
+    assert dac.raw["remote_a_key_function"] == original
+    back = {"remote_a_key_function": original}
+    sent = [
+        (kind, CMD_BUTTON_A_FUNCTION, {"remote_a_key_function": borrowed}),
+        (kind, CMD_BUTTON_A, {}),
+        (kind, CMD_BUTTON_A_FUNCTION, back),
+    ]
+    if fault == "dropped":
+        sent.append((OTHER[kind], CMD_BUTTON_A_FUNCTION, back))
+    assert dac.changes == sent
 
 
 @KINDS
@@ -854,7 +898,10 @@ async def test_the_return_to_usb(
 async def test_a_cable_with_a_bad_contact(
     hass: HomeAssistant, dac: Dac, seen: bool
 ) -> None:
-    """Also if it is only gone between two looks."""
+    """Also if it is only gone between two looks, but then has a new number.
+
+    A break between two looks that changes nothing cannot be noticed.
+    """
     entry = await start(hass, dac, BLUETOOTH)
     for _ in range(15):
         dac.plug += 1
@@ -978,6 +1025,113 @@ async def test_another_dac_on_usb_is_tried_only_once(
     dac.refused.clear()
     dac.plug += 1
     await taken_over(entry, dac, USB)
+
+
+@pytest.mark.usefixtures("quick_return")
+async def test_the_right_dac_is_tried_after_another_one_was_removed(
+    hass: HomeAssistant, dac: Dac
+) -> None:
+    """The computer gives it the same name and number as the other one."""
+    entry = await start(hass, dac, BLUETOOTH)
+    dac.refused[USB] = "identity_mismatch"
+    await wait_until(lambda: len(dac.sessions) == 2)
+    await taken_over(entry, dac, BLUETOOTH)
+    monitor = entry.runtime_data.monitor
+    monitor._return_at = 0.0
+    monitor._not_before = dict.fromkeys(monitor._not_before, 0.0)
+    dac.plugged = False
+    looks = dac.looks
+    await wait_until(lambda: dac.looks > looks + 1)
+    dac.refused.clear()
+    dac.plugged = True
+    await taken_over(entry, dac, USB)
+
+
+# Looking for USB can fail too, which is never a reason to give up Bluetooth.
+
+
+@pytest.mark.usefixtures("quick_return")
+@pytest.mark.parametrize("moment", ["start", "healthy", "waiting"])
+async def test_an_error_while_looking_for_usb(
+    hass: HomeAssistant, dac: Dac, caplog: pytest.LogCaptureFixture, moment: str
+) -> None:
+    caplog.set_level("DEBUG", "custom_components.topping_control")
+    if moment == "start":
+        dac.look_error = RuntimeError("private")
+        entry = add_entry(hass)
+        assert await hass.config_entries.async_setup(entry.entry_id)
+    else:
+        entry = await start(hass, dac, BLUETOOTH)
+        dac.look_error = RuntimeError("private")
+        if moment == "waiting":
+            dac.session.invalidate("disconnected")
+    await wait_until(lambda: dac.look_error is None)
+    # It only means that USB was not seen, so everything goes on as usual.
+    await taken_over(entry, dac, USB)
+    assert dac.kinds == [BLUETOOTH, USB]
+    assert "RuntimeError" in caplog.text
+    assert "private" not in caplog.text
+
+
+async def test_a_look_for_usb_that_never_ends(hass: HomeAssistant, dac: Dac) -> None:
+    with patch.object(persistent, "PRESENCE_TIMEOUT", 0.02, create=True):
+        dac.look_hangs = True
+        entry = add_entry(hass)
+        async with asyncio.timeout(1):
+            assert await hass.config_entries.async_setup(entry.entry_id)
+        await asyncio.sleep(0.1)
+        dac.session.invalidate("disconnected")
+        await wait_until(lambda: len(dac.sessions) == 2)
+        await taken_over(entry, dac, BLUETOOTH)
+        # Each of them can occupy a thread, so there is never a second one.
+        assert dac.looks == 1
+        look = entry.runtime_data.monitor._look
+        async with asyncio.timeout(1):
+            assert await hass.config_entries.async_unload(entry.entry_id)
+        await settle()
+        assert look is not None and look.cancelled()
+    assert dac.kinds == [BLUETOOTH] * 2
+
+
+async def test_a_look_for_usb_that_is_cancelled(hass: HomeAssistant, dac: Dac) -> None:
+    """By something else than the end of the entry."""
+    entry = await start(hass, dac, BLUETOOTH)
+    monitor = entry.runtime_data.monitor
+    dac.look_hangs = True
+    await wait_until(lambda: monitor._look is not None and not monitor._look.done())
+    dac.look_hangs = False
+    assert monitor._look is not None
+    monitor._look.cancel()
+    await settle()
+    dac.session.invalidate("disconnected")
+    await wait_until(lambda: len(dac.sessions) == 2)
+    await wait_until(lambda: entry.runtime_data.last_update_success)
+
+
+async def test_usb_is_found_after_a_look_that_took_too_long(
+    hass: HomeAssistant, dac: Dac
+) -> None:
+    looked = asyncio.Event()
+
+    async def slow(_: HomeAssistant) -> list[int]:
+        await looked.wait()
+        return []
+
+    with (
+        patch.object(persistent, "PRESENCE_TIMEOUT", 0.02, create=True),
+        patch.object(persistent, "RETURN_AFTER", 0.05),
+    ):
+        with patch.object(
+            sys.modules["custom_components.topping_control.usb_link"],
+            "async_devices",
+            slow,
+        ):
+            entry = add_entry(hass)
+            async with asyncio.timeout(1):
+                assert await hass.config_entries.async_setup(entry.entry_id)
+        looked.set()
+        await taken_over(entry, dac, USB)
+    assert dac.kinds == [BLUETOOTH, USB]
 
 
 @pytest.mark.usefixtures("quick_return")
