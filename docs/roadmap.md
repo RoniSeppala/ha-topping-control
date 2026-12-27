@@ -46,7 +46,7 @@ The maintainer decided this order on 27 December 2026. v1.1.0 comes before the t
 
 ### Control over USB
 
-Planned as a part of this integration ([#234](https://github.com/RoniSeppala/ha-topping-control/issues/234)), as the maintainer decided on 26 December 2026. A DAC can be connected both ways, and only one integration can apply the same limits to both. The entities, cards and safety rules can be shared. It would reach models without Bluetooth control: TOPPING's [browser tool](https://www.toppingaudio.com/download/topping-home-web-web-control-center) lists the DX1 II, DX5 II, E50 II, DX9 Discrete and D900. Other projects have worked out the USB (HID) protocol, for example [toppingctl](https://github.com/gjcourt/toppingctl), which reports it confirmed on a DX5 II. We have not tested any of this.
+Planned as a part of this integration ([#234](https://github.com/RoniSeppala/ha-topping-control/issues/234)), as the maintainer decided on 26 December 2026. A DAC can be connected both ways, and only one integration can apply the same limits to both. The entities, cards and safety rules can be shared. It would reach models without Bluetooth control: TOPPING's [browser tool](https://www.toppingaudio.com/download/topping-home-web-web-control-center) lists the DX1 II, DX5 II, E50 II, DX9 Discrete and D900. Other projects have worked out the USB (HID) protocol, for example [toppingctl](https://github.com/gjcourt/toppingctl), which reports it confirmed on a DX5 II. We have [read the settings of one DX5 II this way](usb-protocol.md), and have not tested any change over USB.
 
 **Reading comes first.** Control over USB comes in a later version, with evidence of its own. It breaks nothing that exists, so it needs no new major version.
 

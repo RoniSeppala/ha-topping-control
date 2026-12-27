@@ -9,6 +9,7 @@ Read only what your task needs. Always start with [AGENTS.md](../AGENTS.md), the
 | [roadmap.md](roadmap.md) | Choosing or planning a task, or preparing a release: goals, order, decisions, finished work. The state of each release is in its [milestone](https://github.com/RoniSeppala/ha-topping-control/milestones) |
 | [protocol.md](protocol.md) | Parsing, framing or fixtures: the status protocol and its evidence |
 | [control-protocol.md](control-protocol.md) | Anything that changes the device: verified commands and values, safety constraints, evidence |
+| [usb-protocol.md](usb-protocol.md) | Reading the settings over USB: what one test on a DX5 II showed, and what is unknown. The integration does not use USB |
 | [persistent-ble.md](persistent-ble.md) | Polling, reconnection, standby and wake: evidence for persistent connections |
 | [usage.md](usage.md) | Entities, options, volume limits, control rules and user troubleshooting. Written for users, and the reference for this behaviour |
 | [cards.md](cards.md) | Pictures of the dashboard cards in two themes. Written for users |
