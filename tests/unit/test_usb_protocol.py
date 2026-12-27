@@ -10,17 +10,17 @@ import hashlib
 import hmac
 import json
 import random
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from custom_components.topping_control import usb_protocol
 from custom_components.topping_control.control import validate_setting_context
 from custom_components.topping_control.protocol import (
     CMD_CROSSFEED_CONVOLUTION,
     CMD_CROSSFEED_SIMPLE,
+    CONTROL_ARGUMENTS,
     DeviceStatus,
     ProtocolError,
     StatusEvent,
@@ -29,13 +29,16 @@ from custom_components.topping_control.protocol import (
 )
 from custom_components.topping_control.usb_protocol import (
     CHANGES,
+    COMMAND_REGISTERS,
     EMPTY_REPORT,
     STATUS_REQUEST,
+    UNREPORTED,
     WRITABLE,
     Evidence,
     Record,
     SupersededReply,
     UsbDecoder,
+    WriteReport,
     build_write,
     parse_report,
     serial_fingerprint,
@@ -48,12 +51,8 @@ REPLY = [bytes.fromhex(report) for _, report in EVIDENCE["reply_without_bluetoot
 RECORDED_CHANGES = [
     bytes.fromhex(report) for _, report in EVIDENCE["changes_over_bluetooth"]
 ]
-# The status of the same device over Bluetooth, without the two missing fields.
-STATUS = {
-    name: value
-    for name, value in EVIDENCE["bluetooth_status"].items()
-    if name not in ("convolution", "simple")
-}
+# The status of the same device over Bluetooth.
+STATUS = EVIDENCE["bluetooth_status"]
 KEY = b"an invented key"
 # Invented, with the length of the 12 records.
 SERIAL = b"INVENTED-0123456789".ljust(48, b"\0")
@@ -211,13 +210,39 @@ def test_the_recorded_reply_equals_the_bluetooth_status() -> None:
 
 
 @pytest.mark.parametrize(
-    ("kind", "command"), [(0, CMD_CROSSFEED_CONVOLUTION), (1, CMD_CROSSFEED_SIMPLE)]
+    ("index", "record", "name", "value"),
+    [
+        # As recorded after each choice.
+        *((43, 1, "convolution", 0), (43, 2, "convolution", 1)),
+        *((44, 1, "simple", 0), (44, 2, "simple", 1)),
+        *((44, 4, "simple", 2), (44, 8, "simple", 3)),
+    ],
 )
-def test_the_selected_presets_are_unknown(kind: int, command: int) -> None:
-    status = read(UsbDecoder(), replaced(setting(42, kind)))
-    assert not {"convolution", "simple"} & raw(status).keys()
+def test_a_selected_preset_is_the_only_bit(
+    index: int, record: int, name: str, value: int
+) -> None:
+    status = read(UsbDecoder(), replaced(setting(index, record)))
+    assert raw(status) == {**STATUS, name: value}
+
+
+@pytest.mark.parametrize(
+    ("index", "kind", "command", "name"),
+    [
+        (43, 0, CMD_CROSSFEED_CONVOLUTION, "convolution"),
+        (44, 1, CMD_CROSSFEED_SIMPLE, "simple"),
+    ],
+)
+@pytest.mark.parametrize("record", [0, 3, 5, 16, 2**31, 2**32 - 1])
+def test_an_unclear_preset_is_unknown(
+    index: int, kind: int, command: int, name: str, record: int
+) -> None:
+    """No bit, several bits, or an unknown one."""
+    status = read(UsbDecoder(), replaced(setting(42, kind), setting(index, record)))
+    expected = {**STATUS, "crossfeed_type": kind}
+    del expected[name]
+    assert raw(status) == expected
     assert isinstance(status, DeviceStatus)
-    # The existing check then refuses to change them.
+    # The existing check then refuses to change it.
     with pytest.raises(ProtocolError) as error:
         validate_setting_context(status, command)
     assert error.value.message.key == "unknown_setting"
@@ -484,19 +509,24 @@ EVENTS = {
     0x7104: ("input_type", 3),
     0x7105: ("output_type", 6),
     0x710A: ("brightness_type", 0),
+    # Only a reason for more caution, because the name is not verified.
+    0x710E: ("mode", 1),
+    0x7113: ("display_mode", 1),
     0x7117: ("headphone_gain", 1),
+    0x711E: ("step", 1),
+    0x711F: ("vu_meter_level", 1),
+    0x7121: ("volume_memory_mode", 1),
+    0x712B: ("crossfeed_type", 1),
+    0x712C: ("convolution", 1),
+    0x712D: ("simple", 3),
     0x713F: ("peq_options", 3),
     0x7140: ("pcm_options", 1),
     0x7141: ("crossfeed_options", 7),
 }
 
 
-def test_only_supported_registers_become_events() -> None:
-    assert {
-        register
-        for register, (_, evidence) in CHANGES.items()
-        if evidence is not Evidence.INFERRED
-    } == EVENTS.keys()
+def test_only_some_registers_become_events() -> None:
+    """For the others the whole status is read, because checks can depend on them."""
     decoder = ready()
     for register in range(0x7100, 0x7200):
         name, value = EVENTS.get(register, ("", 1))
@@ -506,7 +536,9 @@ def test_only_supported_registers_become_events() -> None:
             expected = None
         elif name:
             expected = StatusEvent(
-                name, value, register in (0x7105, 0x713F, 0x7140, 0x7141)
+                name,
+                value,
+                register in (0x7105, 0x710E, 0x711E, 0x7121, 0x713F, 0x7140, 0x7141),
             )
         assert decoder.feed(report(register, value)) == expected, hex(register)
 
@@ -614,26 +646,190 @@ def test_the_serial_number_never_appears() -> None:
 # Writing
 
 
-def test_nothing_can_be_written() -> None:
-    assert dict(WRITABLE) == {}
-    for register in (*range(0x7100, 0x7200), 0x1206, 0x9101, -1, 0x10000):
-        for value in (0, 1, 180):
-            with pytest.raises(ProtocolError):
-                build_write(register, value)
+BUTTONS = [*range(10), 11, 13, 14, 15]
+# Written by hand from docs/usb-protocol.md and docs/control-protocol.md, not taken
+# from the module: the Bluetooth command, and the values.
+WRITES: dict[int, tuple[int, Sequence[int]]] = {
+    0x7101: (256, [0, 1]),
+    0x7102: (258, range(199)),
+    0x7103: (260, [0, 1]),
+    0x7104: (262, [0, 1, 2, 3]),
+    0x7105: (264, [0, 1, 2, 3, 4, 5, 6]),
+    0x7108: (270, [0, 1]),
+    0x710A: (274, [0, 1, 2]),
+    0x710D: (284, [0, 1, 2, 3, 4, 5, 6, 7]),
+    0x7111: (302, [1]),
+    0x7112: (304, [1]),
+    0x7113: (344, [0, 1, 2]),
+    0x7114: (346, [0, 1, 2, 3, 4, 5, 6, 7, 8]),
+    0x7115: (348, [0, 2]),
+    0x7116: (350, range(-95, 96, 5)),
+    0x7117: (354, [0, 1]),
+    0x7118: (356, BUTTONS),
+    0x7119: (358, [0, 1, 2, 3]),
+    0x711A: (362, [0, 1]),
+    0x711B: (364, range(1, 16)),
+    0x711C: (366, range(1, 128)),
+    0x711D: (368, [0, 1]),
+    0x711E: (370, [0, 1]),
+    0x711F: (372, [0, 1]),
+    0x7120: (374, [0, 1, 2, 3]),
+    0x7121: (376, [0, 1, 2]),
+    0x7122: (378, [0, 1, 2]),
+    0x7123: (380, BUTTONS),
+    0x7124: (382, BUTTONS),
+    0x7125: (384, [1]),
+    0x7126: (386, [1]),
+    0x7128: (390, [0, 1]),
+    0x7129: (392, [0, 1, 2]),
+    0x712B: (396, [0, 1, 2]),
+    0x712C: (398, [0, 1]),
+    0x712D: (400, [0, 1, 2, 3]),
+    0x7135: (401, [1]),
+    0x7136: (402, [1]),
+    0x713A: (403, [0, 10, 30, 60]),
+    0x713B: (404, [0, 1]),
+    0x713C: (405, [0, 1]),
+    0x713D: (406, BUTTONS),
+    0x713E: (408, [0, 1]),
+    0x713F: (409, range(1, 2048, 2)),
+    0x7140: (410, range(1, 256)),
+    0x7141: (411, range(1, 128, 2)),
+}
+RECORDED: list[dict[str, Any]] = json.loads(
+    (Path(__file__).parent / "fixtures/dx5_ii_usb_write_evidence.json").read_bytes()
+)["writes"]
+# Recorded, but not allowed: the device replaced 10 and 12 with another function, 7106
+# was written only with the value it had, and 7132 is about the PEQ.
+REFUSED = {
+    *((register, 10) for register in (0x7118, 0x7123, 0x7124, 0x713D)),
+    *((register, 12) for register in (0x7118, 0x7123, 0x7124, 0x713D)),
+    *((0x7106, 1), (0x7132, 0), (0x7132, 1)),
+}
+# Numbers: samples of them were recorded, and they have the range that Bluetooth has.
+RANGES = {0x7102, 0x7116, 0x711B, 0x711C, 0x713F, 0x7140, 0x7141}
+# Tested in the same session, but not in the recording.
+UNRECORDED = {(0x7121, 0), (0x7121, 1)}
 
 
-def test_the_form_of_a_write(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(usb_protocol, "WRITABLE", {0x7102: range(199)})
-    # The example for -28.5 dB in the notes of the author of toppingctl.
-    assert build_write(0x7102, 57) == bytes(1) + bytes.fromhex(
-        "22332001017102000000390000667700"
-    )
-    invalid: list[Any] = [-1, 199, True, 57.0, "57", None]
-    for value in invalid:
+def written(item: dict[str, Any]) -> tuple[int, int]:
+    """Return the register and value of a recorded change."""
+    data = bytes.fromhex(item["sent"])
+    return data[5] * 256 + data[6], int.from_bytes(data[7:11], "big", signed=True)
+
+
+def test_exactly_the_recorded_changes_can_be_written() -> None:
+    allowed = {
+        (register, value)
+        for register, (_, values) in WRITES.items()
+        for value in values
+    }
+    recorded = {written(item) for item in RECORDED}
+    assert recorded - allowed == REFUSED
+    # Every choice was tested, and at least two values of every number.
+    assert {item for item in allowed - recorded if item[0] not in RANGES} == UNRECORDED
+    for register in RANGES:
+        assert len({value for number, value in recorded if number == register}) >= 2
+    assert not allowed & REFUSED
+    assert {(key, value) for key in WRITABLE for value in WRITABLE[key]} == allowed
+    assert dict(COMMAND_REGISTERS) == {
+        command: register for register, (command, _) in WRITES.items()
+    }
+
+
+@pytest.mark.parametrize("item", RECORDED, ids=lambda item: item["sent"][10:22])
+def test_a_change_is_written_as_recorded(item: dict[str, Any]) -> None:
+    if written(item) in REFUSED:
         with pytest.raises(ProtocolError):
-            build_write(0x7102, value)
-    with pytest.raises(ProtocolError):
-        build_write(0x7103, 1)
+            build_write(*written(item))
+    else:
+        assert build_write(*written(item)).hex() == "00" + item["sent"]
+
+
+def test_nothing_else_can_be_written() -> None:
+    allowed = {
+        (register, value)
+        for register, (_, values) in WRITES.items()
+        for value in values
+    }
+    for register in (*range(0x7000, 0x7300), 0x110A, 0x1120, 0x1206, 0x9101, -1):
+        for value in (*range(-100, 260), 1023, 2047, 4095, 2**31, -(2**31) - 1):
+            if (register, value) not in allowed:
+                with pytest.raises(ProtocolError):
+                    build_write(register, value)
+    invalid: list[Any] = [True, 180.0, "180", None]
+    for item in invalid:
+        with pytest.raises(ProtocolError):
+            build_write(0x7102, item)
+        with pytest.raises(ProtocolError):
+            build_write(item, 1)
+
+
+def test_the_name_of_a_setting_that_can_be_written_is_verified() -> None:
+    for command, register in COMMAND_REGISTERS.items():
+        if command in CONTROL_ARGUMENTS:
+            assert CHANGES[register][1] is Evidence.VERIFIED
+
+
+@pytest.mark.parametrize("item", RECORDED, ids=lambda item: item["sent"][10:22])
+def test_the_reply_to_a_change_is_the_report_of_its_value(item: dict[str, Any]) -> None:
+    register, value = written(item)
+    if (register, value) in REFUSED:
+        return
+    decoder = ready()
+    decoder.expect(register, value)
+    messages = feed(decoder, [bytes.fromhex(data) for _, data in item["reports"]])
+    if register in UNREPORTED and value != 2:
+        assert WriteReport() not in messages
+    else:
+        assert messages.count(WriteReport()) == 1
+    # Without a change of ours, it is somebody else's.
+    assert WriteReport() not in feed(
+        ready(), [bytes.fromhex(data) for _, data in item["reports"]]
+    )
+
+
+def test_a_report_of_another_value_is_no_reply() -> None:
+    decoder = ready()
+    decoder.expect(0x7102, 182)
+    assert feed(
+        decoder, [report(0x7102, 181), report(0x7103, 0), report(0x7102, 182)]
+    ) == [StatusEvent("volume", 181), StatusEvent("is_mute", 0), WriteReport()]
+    # Only the first one is.
+    assert decoder.feed(report(0x7102, 182)) == StatusEvent("volume", 182)
+
+
+def test_a_reply_that_nobody_awaits_is_still_an_event() -> None:
+    decoder = ready()
+    for register, event in (
+        (0x7103, StatusEvent("is_mute", 1)),
+        (0x7116, UnrecognisedEvent(0x7116)),
+    ):
+        decoder.expect(register, 1)
+        message = decoder.feed(report(register, 1))
+        assert isinstance(message, WriteReport) and message.event == event
+
+
+def test_a_new_step_forgets_the_reported_number_of_the_volume() -> None:
+    # The number changes with it, from 180 to 90, and is not reported.
+    decoder = ready()
+    feed(decoder, [report(0x7102, 182), report(0x7102, 180), report(0x711E, 1)])
+    changed = read(decoder, replaced(setting(9, 90), setting(32, 1)))
+    assert raw(changed) == {**STATUS, "volume": 90, "step": 1}
+
+
+def test_lost_reports_supersede_a_reply() -> None:
+    decoder = UsbDecoder()
+    # Nothing is known yet that could be wrong.
+    assert decoder.note_gap() is None
+    assert raw(read(decoder)) == STATUS
+    assert decoder.note_gap() == UnrecognisedEvent(0)
+    for place in range(len(REPLY)):
+        decoder.request_status()
+        assert feed(decoder, REPLY[:place]) == []
+        assert decoder.note_gap() == UnrecognisedEvent(0)
+        assert feed(decoder, REPLY[place:]) == [SupersededReply()]
+    assert raw(read(decoder)) == STATUS
 
 
 # Anything

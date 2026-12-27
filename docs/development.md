@@ -88,6 +88,7 @@ Tests use the official plugin's temporary Home Assistant configuration directory
 | `tests/integration/test_config_flow.py` | Discovery confirmation, manual selection, validation, options |
 | `tests/integration/test_transport.py` | GATT transactions, fragments, failures, 100 transactions with recovery |
 | `tests/integration/test_connection.py` | The checks, uncertain results and refusals of the shared session with a minimal connection that is not Bluetooth, and what entities do when a connection cannot do something |
+| `tests/integration/test_usb_link.py` | The USB connection with simulated devices and files: search, identity, reading, changes, lost cable, blocked writes, cancellation at every stage, no thread or open file left, no serial number anywhere |
 | `tests/integration/test_local_adapter.py` | Connections through a local adapter: requests of the device, connection interval, choice of the path, fallback, cancellation |
 | `tests/integration/test_lifecycle.py` | Entities, registries, polling intervals, pause, reload, backoff, cleanup |
 | `tests/integration/test_persistent.py` | Persistent subscriptions, events, reconciliation, standby and wake, recovery |
@@ -109,6 +110,8 @@ Tests use the official plugin's temporary Home Assistant configuration directory
 | `tests/integration/test_option_values.py` | Fixed values of options and states, and their English texts |
 | `tests/integration/test_peq.py` | The PEQ query, its sensor, and what may change while the PEQ is unknown |
 | `tests/integration/test_diagnostics.py` | Configuration-entry diagnostics download, identifier redaction, unavailable states, zero-I/O and lock-free guarantees |
+
+**Over USB:** `usb_dac.py` simulates DX5 II devices, with the files of Linux and a socket in place of the device file. No test uses the USB devices of the computer. The safety tests for control run over both connections (`[usb-…]` in their names). For that, `usb_bridge.py` translates the messages of their simulated device, and lists every test that does not apply to USB with the reason (`SKIPPED`). There, all values that Bluetooth accepts can be written. Which ones may be sent to a real device is checked in `tests/unit/test_usb_protocol.py`.
 
 Add a row when you add a test file. Recorded responses are replayed from the fixtures described in [protocol.md](protocol.md#fixtures-and-verification).
 

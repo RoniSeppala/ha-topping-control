@@ -221,7 +221,7 @@ For example, the following synthetic excerpts describe an unexpected numbered se
 Transaction 12: failed stage=response reason=unsupported_sequence notifications=1 bytes=70 first_header=0x0001/64
 Transaction 12: disconnect outcome=backend_failure ...
 Transaction 12: cleanup success=False resolved=False ...
-Transaction 12: Bluetooth connection cleanup remains unresolved
+Transaction 12: connection cleanup remains unresolved
 ```
 
 The configuration flow reports cleanup failure when retrieval and cleanup both fail. The debug output preserves both causes.
