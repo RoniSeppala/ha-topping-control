@@ -32,6 +32,7 @@ from pytest_homeassistant.components.bluetooth import (  # type: ignore[import-u
 )
 
 from custom_components.topping_control import local_adapter, transport
+from custom_components.topping_control.proxy_interval import ProxyInterval
 
 from .conftest import (
     ADDRESS,
@@ -310,7 +311,7 @@ async def test_proxy_alone_keeps_the_client(
     advertise(hass, source="proxy")
     base = bleak.BleakClient
     with patch.object(local_adapter, "can_use_l2cap") as probe:
-        assert local_adapter.client_class(hass, base, SERVICE_UUID) is base
+        assert is_kept(local_adapter.client_class(hass, base, SERVICE_UUID), base)
         await transport.async_get_status(hass, ADDRESS)
     probe.assert_not_called()
     (connection,) = simulation.connect.call_args_list
@@ -365,7 +366,7 @@ async def test_changed_library(
     base: Any = type("Client", (), {}) if missing == "method" else bleak.BleakClient
     with patch.object(local_adapter, "AVAILABLE", missing != "module"):
         for _ in range(2):
-            assert local_adapter.client_class(hass, base, SERVICE_UUID) is base
+            assert is_kept(local_adapter.client_class(hass, base, SERVICE_UUID), base)
     assert [record.levelno for record in warnings(caplog)] == [logging.WARNING]
 
 
@@ -423,7 +424,7 @@ async def test_changed_scanner_with_a_proxy(
     with patch.object(
         bluetooth, "async_current_scanners", return_value=[object(), object()]
     ):
-        assert local_adapter.client_class(hass, base, SERVICE_UUID) is base
+        assert is_kept(local_adapter.client_class(hass, base, SERVICE_UUID), base)
         await transport.async_get_status(hass, ADDRESS)
     assert [record.levelno for record in warnings(caplog)] == [logging.WARNING]
 
@@ -441,6 +442,11 @@ async def test_unrelated_error_of_a_proxy_is_kept(
     ):
         await instance.connect()
     assert warnings(caplog) == []
+
+
+def is_kept(client: type, base: type) -> bool:
+    """Tell whether only the request to a proxy was added to the given client."""
+    return client.__bases__ == (ProxyInterval, base)
 
 
 def warnings(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
@@ -692,10 +698,10 @@ async def test_fresh_connection_keeps_its_interval(
     assert kernel.events == [INTERVAL, CONNECTION, INTERVAL]
 
 
-async def test_proxy_keeps_its_interval(
+async def test_other_proxy_keeps_its_interval(
     hass: HomeAssistant, kernel: Kernel, simulation: Simulation
 ) -> None:
-    """Neither the kernel nor the proxy is asked, also beside a local adapter."""
+    """Neither the kernel nor a proxy that is not from ESPHome is asked."""
     client = local_adapter.client_class(hass, bleak.BleakClient, SERVICE_UUID)
     device = generate_ble_device(ADDRESS, "TOPPING-DX5-II", {"source": "proxy"})
     instance: Any = client(device, _is_retry_client=True)

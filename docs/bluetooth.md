@@ -29,7 +29,7 @@ The GATT client of BlueZ, which Home Assistant normally uses for a local adapter
 
 [`local_adapter.py`](../custom_components/topping_control/local_adapter.py) therefore connects through the kernel client of `habluetooth`, the Bluetooth library of Home Assistant. BlueZ still scans, but its GATT client takes no part in the connection. The [session with it](verification.md#local-adapter-session-v080) had neither problem.
 
-- **Path:** Home Assistant still chooses between adapters and proxies, counts connection slots and disconnects when an adapter is removed. Only the client for a local adapter is replaced. An ESPHome proxy avoids both problems, and its connections do not change.
+- **Path:** Home Assistant still chooses between adapters and proxies, counts connection slots and disconnects when an adapter is removed. Only the client for a local adapter is replaced. An ESPHome proxy avoids both problems, and its connections change only by one [request for a shorter interval](#shorter-connection-interval-through-an-esphome-proxy).
 - **Interval:** a maximum of 125 ms is loaded before the connection, instead of 7.5 ms, so the kernel accepts the request of the device.
 - **Faster replies:** a persistent connection asks for a [shorter interval](#shorter-connection-interval) once it is open.
 - **Requests of the device:** the device is a GATT client as well. It asks for the MTU and the services of Home Assistant while Home Assistant asks for its own. The kernel client does not expect that, so the integration answers: MTU 263, which a whole [PEQ profile](control-protocol.md#peq-profiles-add-and-rename-pr-251) needs, and "request not supported" for everything else.
@@ -62,12 +62,30 @@ On a persistent connection through a local adapter, the integration asks the ker
 - **Failure:** without the permissions, the function or the kernel socket, the connection stays as it is, and the integration writes one line to the debug log. If the kernel refuses the values later, only `habluetooth` logs it.
 - **Several Bluetooth devices:** if another device connects through the same adapter for the first time in the seconds before the request, Linux can drop the stored values of the DAC (`hci_conn_params_clear_disabled`). The request then only stores them again, and the replies stay slow until the next connection (`inferred`). This does not affect the stability.
 - **Fresh connections** do not ask, because they end after a few seconds.
-- **ESPHome proxies do not change.** Home Assistant could ask them as well: `habluetooth` 7.2.1 and `bleak-esphome` 4.0.0 have `set_connection_params` for an open connection, and it needs a proxy whose ESPHome version reports `CONNECTION_PARAMS_SETTING`. It is not used, because it is `unknown` how a proxy treats a later request of the device, and nothing was measured. [#274](https://github.com/RoniSeppala/ha-topping-control/issues/274) tracks it.
+- **ESPHome proxies** are asked [in another way and for other values](#shorter-connection-interval-through-an-esphome-proxy).
 - **Cost:** the adapter uses more radio time for the connection, which other Bluetooth devices share. This was not measured.
 
 Not tested: hours on one connection, long standby, other adapters and kernels, several Bluetooth devices on one adapter, and everyday use.
 
 `habluetooth` also loads values directly after connecting, for which the integration uses the wide range of 30 to 125 ms with a latency of 0. This does not make replies faster: in the test, the connection had 105 ms with a latency of 4 after the device had asked, until the shorter interval (`recorded`).
+
+### Shorter connection interval through an ESPHome proxy
+
+**Not tested yet with the device.** Everything in this section was read in the source of ESPHome 2026.12.2, ESP-IDF v6.1.1 (its default) and v5.5.7, `bleak-esphome` 4.0.0 and `aioesphomeapi` 46.30.0 (`inferred` for the device), and the integration was tested with a simulated proxy.
+
+On a persistent connection through an ESPHome proxy, the integration asks the proxy once for an interval of 8.75 to 11.25 ms with a latency of 0 and a supervision timeout of 8 s, 5 seconds after the connection is ready ([#274](https://github.com/RoniSeppala/ha-topping-control/issues/274)). [`proxy_interval.py`](../custom_components/topping_control/proxy_interval.py) does this in the background, so no command waits for it.
+
+- **Why not the 30 to 50 ms of a local adapter:** the proxy normally opens the connection with 7.5 ms and changes to 8.75 to 11.25 ms after the discovery of the services (`connect` and `handle_search_cmpl_` in [`bluetooth_connection_bluedroid.cpp`](https://github.com/esphome/esphome/blob/2026.12.2/esphome/components/bluetooth_connection/bluetooth_connection_bluedroid.cpp), values in [`ble_client_state.h`](https://github.com/esphome/esphome/blob/2026.12.2/esphome/components/ble_device_base/ble_client_state.h)). It is slow only if the device asks for its 90 to 110 ms after that. Asking for 30 to 50 ms would slow down a connection that still has the values of ESPHome. Asking for those values again cannot.
+- **Which of the two applies to the device** is `unknown`: the current interval is not reported to Home Assistant. It depends on whether the device asks before or after the end of the discovery.
+- **The device can still ask for its own interval.** On an ESP32, ESPHome uses the Bluedroid stack of ESP-IDF, which accepts every valid request, over L2CAP (`l2cble_process_sig_cmd`) and over the link layer (`l2cble_process_rc_param_request_evt`, both in [`l2c_ble.c`](https://github.com/espressif/esp-idf/blob/v6.1.1/components/bt/host/bluedroid/stack/l2cap/l2c_ble.c)). Unlike Linux, it compares the request with no earlier maximum, so the refusal that ends a connection there is not expected. Both functions are the same in v5.5.7. Bluedroid can refuse a link-layer request only while it has turned changes off, for the discovery of services and for pairing. The integration asks after the discovery and never pairs. The controller below Bluedroid is not open source, so what it does itself is `unknown`. So is the behaviour of a proxy on an RP2040, which has another stack and is asked as well.
+- **Two requests at the same time:** Bluedroid keeps the second one until the first one has finished (`l2cble_start_conn_update`).
+- **Once per connection**, as for a local adapter. If the device asks again, its interval applies until the next connection.
+- **Support:** ESPHome 2026.3 and newer report the function as `CONNECTION_PARAMS_SETTING`. The integration asks only a proxy that reports it, because `bleak-esphome` would log a warning for an older one. If the library has changed in any way that matters here, the integration does not ask.
+- **Failure:** a refusal, an error or no reply within 10 seconds is one line in the debug log, and the connection stays as it is. The reply of the proxy only confirms that it has started the change. If the device then rejects it, only the log of the proxy shows that.
+- **End of the connection:** a request that still runs is cancelled before the integration unsubscribes and disconnects, which each wait up to one second for it. **Fresh connections** do not ask.
+- **Cost:** the proxy uses more radio time for the connection than with the interval of the device, and shares its radio with Wi-Fi and other devices. ESPHome uses the same interval for all its connections. This was not measured.
+
+**To see the interval in use**, set `level: VERBOSE` for the `logger` of the proxy, which needs a new build. In ESPHome 2026.12.2, each change of the interval is then a line `Conn params updated: interval=… (x1.25ms) latency=… timeout=… (x10ms)` of `esp32_ble`, also if the device asked for it. The request of the integration is a line `custom conn params` at the default level `DEBUG`, and the first rejected change is a warning `Conn param update failed`.
 
 ## Connection lifecycle and polling
 

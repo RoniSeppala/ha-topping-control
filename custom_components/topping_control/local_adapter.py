@@ -18,6 +18,7 @@ from bleak_retry_connector import device_source
 from homeassistant.components import bluetooth
 from homeassistant.core import HomeAssistant
 
+from . import proxy_interval
 from .issues import async_note_adapter
 
 try:
@@ -272,17 +273,16 @@ def _socket_open(protocol: Any) -> bool:
 
 
 def shorten_interval(client: BleakClient) -> None:
-    """Ask once for faster replies on an open connection of a local adapter.
+    """Ask once for faster replies on an open connection.
 
-    Linux 6.11 and newer change the connection. Older versions only store the values,
-    which the next connection replaces. Without an effect, everything works as before.
+    A proxy is asked in proxy_interval. For a local adapter, Linux 6.11 and newer
+    change the connection. Older versions only store the values, which the next
+    connection replaces. Without an effect, everything works as before.
     """
-    if (
-        not isinstance(client, KernelRoute)
-        or not client._kernel
-        or client._interval_target is None
-        or not client.is_connected
-    ):
+    if not isinstance(client, KernelRoute) or not client._kernel:
+        proxy_interval.ask(client)
+        return
+    if client._interval_target is None or not client.is_connected:
         return
     try:
         control = get_manager().get_bluez_mgmt_ctl()
@@ -308,11 +308,13 @@ def shorten_interval(client: BleakClient) -> None:
 def client_class(
     hass: HomeAssistant, base: type[BleakClient], service: str
 ) -> type[BleakClient]:
-    """Return the client to connect with, which is the given one without an adapter.
+    """Return the client to connect with, which only an adapter changes much.
 
     Whether the adapter sees the device is not known yet: the first advertisement
     arrives here before the adapter lists the device.
     """
+    # Which path Home Assistant chooses is not known yet either.
+    base = type("ProxyClient", (proxy_interval.ProxyInterval, base), {})
     scanners = bluetooth.async_current_scanners(hass)
     try:
         remote = all(scanner.adapter_idx is None for scanner in scanners)
