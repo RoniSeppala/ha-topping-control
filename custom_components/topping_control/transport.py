@@ -110,7 +110,7 @@ FOLLOW_UP_TIMEOUT = 3
 SCENE_SETTLE = 4.5
 RECALL_SETTLE = 1.5
 UNSUBSCRIBE_TIMEOUT = 5
-# The device asks for its own connection interval about 0.2 s after connecting. The
+# The device asks for its own connection interval 0.2 to 1.7 s after connecting. The
 # library does not report that, so the shorter interval waits for longer than it takes.
 SHORTEN_DELAY = 5
 DISCONNECT_TIMEOUT = 10

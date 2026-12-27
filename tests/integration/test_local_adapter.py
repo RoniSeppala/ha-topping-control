@@ -661,7 +661,7 @@ async def test_shorter_interval_reaches_the_kernel_socket(
 
 
 def test_the_device_has_time_to_ask_first() -> None:
-    # Recorded about 0.2 s after connecting.
+    # Recorded 0.2 to 1.7 s after connecting.
     assert transport.SHORTEN_DELAY >= 2
 
 
