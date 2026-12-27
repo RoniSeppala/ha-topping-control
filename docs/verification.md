@@ -36,10 +36,13 @@ The safety-relevant column is the physical Home Assistant test. It includes test
 | PEQ and settings cards | Not applicable | Done, in real browsers | Done in a test installation (v0.10.0, local adapter). Of the settings, only the display brightness was changed | [Results](#final-session-v0100) |
 | Adding, importing, renaming and exporting PEQ profiles | Commands for adding and renaming sent directly and read back | Done | Done in a test installation (v1.0.0, local adapter in both modes, ESPHome proxy in persistent mode) | [Results](#acceptance-session-v100) |
 | The nine cards of v1.0.0 | Not applicable | Done, in real browsers | Done in a test installation for the main controls (v1.0.0, local adapter, by touch on a phone) | [Results](#acceptance-session-v100) |
+| Saving the scenes C1 and C2 | Captured using the official app and sent directly | Done | Done in a test installation (v1.1.0, local adapter, persistent mode) | [Results](#acceptance-session-v110) |
+| Media control, with play/pause, next and previous track | Functions assigned and pressed directly, and the keys received by the computer | Done | Done in a test installation (v1.1.0, local adapter), except the keys on the cards | [Results](#acceptance-session-v110) |
+| Shorter connection interval through a local adapter | Interval changed with a script, and replies compared | Done | Done in a test installation (v1.1.0, up to 10 minutes on one connection) | [Results](#acceptance-session-v110) |
 | New connection after an ESPHome proxy was lost for good | Not applicable | Done | Done in a test installation (v0.10.0) | [Results](#final-session-v0100) |
 | Sensors and action for the enabled choices | Not applicable | Done | Done (bridge, v0.7.0, both modes; names compared with the menus of the device) | [Results](#v070-acceptance-sessions) |
 
-"Bridge" means a real Home Assistant Core connected to the DX5 II through a private test bridge to a Windows Bluetooth adapter. It does not verify the Home Assistant local-adapter or ESPHome proxy route. "ESPHome proxy" means the maintainer's own Home Assistant with a proxy as its only Bluetooth adapter. A local adapter was tested in [v0.7.0](#native-adapter-session-v070), [v0.8.0](#local-adapter-session-v080), [v0.9.0](#native-linux-session-v090), [v0.10.0](#final-session-v0100) and [v1.0.0](#acceptance-session-v100).
+"Bridge" means a real Home Assistant Core connected to the DX5 II through a private test bridge to a Windows Bluetooth adapter. It does not verify the Home Assistant local-adapter or ESPHome proxy route. "ESPHome proxy" means the maintainer's own Home Assistant with a proxy as its only Bluetooth adapter. A local adapter was tested in [v0.7.0](#native-adapter-session-v070), [v0.8.0](#local-adapter-session-v080), [v0.9.0](#native-linux-session-v090), [v0.10.0](#final-session-v0100), [v1.0.0](#acceptance-session-v100) and [v1.1.0](#acceptance-session-v110).
 
 ## Simulated and direct tests
 
@@ -417,3 +420,25 @@ The DAC had been without power before. It answered the first reads only after th
 At the end all settings, the seven profiles of the maintainer and their names were the same as in a backup from the start, and the maintainer compared the display. The device never became louder or unmuted unexpectedly.
 
 **Limits:** a test installation, one computer, one adapter, one proxy and one phone. Not tested: everyday use, the update through the Marketplace, filter changes by touch, an input change at the device at high gain with volume memory on, Safari, an iPhone or iPad, and the Home Assistant apps.
+
+### Acceptance session (v1.1.0)
+
+On 27 December 2026 the maintainer supervised a test of the code for v1.1.0 before the last two pull requests were merged: `main` at `bb078b6`, with [PR 271](https://github.com/RoniSeppala/ha-topping-control/pull/271) at `79250ff` and [PR 273](https://github.com/RoniSeppala/ha-topping-control/pull/273) at `472cad9`. After the test, both changed only documents, tests and one comment, and the release pull request changes no other code. The test Home Assistant (2026.12.2) ran in a container on Fedora 45 with Linux 7.3 and a local adapter, in persistent mode. The device had firmware V2.63, only power and USB were connected, and it was muted except for the wake at −90 dB. The limits were −82 dB.
+
+After each step, all settings were read [over USB](usb-protocol.md), independently of Home Assistant. The computer at the USB port logged the media keys that it received, and the traffic of the adapter was recorded.
+
+| Area | Result |
+| --- | --- |
+| Media control with remote buttons A and B: single presses, 5 and 10 quick ones, and a mix of 6 | Pass. All 50 keys arrived in the right order, and no press reported an error. The original function came back every time, no other setting changed, and the select kept showing the original function |
+| Time until the key arrived | 0.16 to 0.23 s with the shorter interval, and about 0.1 s for each further key. The first key after a reload took 0.87 and 1.15 s, because the interval was not yet shorter |
+| Remote button A permanently on Play/Pause | Pass. 3 of 3 keys arrived, and the function stayed |
+| Home Assistant killed at the first of ten keys | Pass. Button A was left on Next Track. Its original function was back 10 s after the kill, and nothing else had changed |
+| Saving C1 with another display brightness | Pass. Saving changed no setting, and the next recall showed the new brightness and no other difference |
+| Saving C1 and C2 with their own content | Pass. Each recall gave the same settings as before the test. The device stayed muted |
+| Standby for 20 s and wake through Home Assistant | Pass. The connection stayed open, and no setting changed. Waking ended mute, as expected |
+| Shorter connection interval | Pass on all six persistent connections: 45 ms with a latency of 0, about 8 to 11 s after connecting. Before that, the device had asked for 105 ms with a latency of 4 on five of them |
+| Longest connection | 10 minutes and 28 seconds, with the standby, all scene commands and a status every minute. It kept 45 ms, and the test ended it. No connection ended by itself |
+
+At the end all settings, the seven profiles of the maintainer and their names were the same as in a backup from the start, and the maintainer compared the display. The device never became louder or unmuted unexpectedly.
+
+**Limits:** a test installation, one computer and one adapter. Not tested: everyday use, fresh mode, an ESPHome proxy, the media keys on the cards with the real device, a connection that is lost during a press, a function that is changed at the device just before a press, and hours on one connection. The device never asked for its own interval after the integration had asked for the shorter one, so that this is accepted is still inferred.
