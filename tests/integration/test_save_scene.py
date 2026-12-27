@@ -171,6 +171,16 @@ async def test_a_device_saves_once_and_nothing_changes(
     # Louder than any limit: nothing is recalled, so none is needed.
     device.settings["volume"] = 0
     entry = await setup_control(device.configure, mode)
+    if mode == "persistent":
+        # The first PEQ reply can arrive after the setup, and must not change a state
+        # during the save.
+        entities = entity_ids(hass, entry)
+        await wait_until(
+            lambda: all(
+                states(hass)[entities[key]] != "unknown"
+                for key in ("peq_index_control", "peq_boost")
+            )
+        )
     before, settings = states(hass), dict(device.settings)
     # All six buttons of the device are targets.
     await save(hass, device_of(hass, entry), scene)
