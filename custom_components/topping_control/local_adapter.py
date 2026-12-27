@@ -174,6 +174,8 @@ class KernelRoute:
 
     Home Assistant still chooses the path, counts the connections and ends them when
     the adapter is removed.
+
+    Every name here must be new to the client, unless replacing its member is intended.
     """
 
     _service: str
@@ -182,8 +184,8 @@ class KernelRoute:
     # Set on the class, which is made for one connection and its repeated attempts.
     _unsupported = False
 
-    def _give_up(self, error: Exception) -> None:
-        """Use the normal connection for the attempts that follow."""
+    def _use_normal_connection(self, error: Exception) -> None:
+        """Let the attempts that follow take the normal way."""
         type(self)._unsupported = True
         _warn_unsupported(error)
 
@@ -195,7 +197,7 @@ class KernelRoute:
         except CHANGED as error:
             if not self._kernel:
                 raise
-            self._give_up(error)
+            self._use_normal_connection(error)
             # Only a Bleak error is tried again.
             raise BleakError("the Bluetooth library is not supported") from error
 
@@ -208,7 +210,7 @@ class KernelRoute:
         try:
             return self._kernel_route(route)
         except CHANGED as error:
-            self._give_up(error)
+            self._use_normal_connection(error)
             return route
 
     def _kernel_route(self, route: Any) -> Any:
