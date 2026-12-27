@@ -156,12 +156,6 @@ SKIPPED: dict[str, tuple[str, ...]] = {
         "test_standby_connection_failure_recovery",
         "test_unsafe_control_unavailable[options4]",
     ),
-    "Changes the line mode, whose register is not proven": (
-        "test_headphone_output_in_dac_mode_only_offers_the_way_back",
-        "test_line_out_mode_is_refused_without_a_zero_limit",
-        "test_line_out_mode_needs_a_zero_limit_and_returns",
-        "test_the_route_change_after_dac_mode_recalls_a_level",
-    ),
     "Simulates how a Bluetooth connection is made or written to. test_usb_link.py has "
     "the same for the device file": (
         "test_cleanup_only_retry_while_paused",
@@ -227,7 +221,6 @@ COMMANDS = {
 SCENES = {COMMANDS[name]: ACTIONS[name] for name in ("scene_1", "scene_2")}
 # Reported under this name in toppingctl, and only used to ask for the status.
 OTHER = {
-    "mode": 0x710E,
     "sampling": 0x710F,
     "dc_detection_sensitivity": 0x712A,
 }

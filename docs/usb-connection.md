@@ -100,6 +100,7 @@ The connection writes the heartbeat every 5 s, only while an entity shows the le
 
 - The option **Connection** has the values automatic, only Bluetooth and only USB. Existing entries stay on only Bluetooth.
 - Only one connection is open at a time. USB is preferred.
+- **DAC mode** follows the same rules on both connections. That it was left is remembered for the device and not for the connection. So the next change of input or output counts as one with an unknown level, also if the connection was switched in between (**verified (simulated)**).
 - An interrupted change is never repeated on the other connection. It is uncertain, as after any lost connection, and waiting changes are dropped.
 - After every switch comes a full status, and only then a change.
 - **aptX** restarts only the Bluetooth of the device. USB stays in use, and the full status over USB confirms the change. Bluetooth is not tried for 15 s after it, the time that it also gets after a change over Bluetooth. [It can take longer, and be lost once more](usb-protocol.md#aptx), so for 60 s a failure of Bluetooth is expected: it does not count, and causes no message under Repairs.

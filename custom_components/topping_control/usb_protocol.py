@@ -254,6 +254,8 @@ WRITABLE: Mapping[int, Collection[int]] = MappingProxyType(
         # Restarts Bluetooth, but not this connection.
         0x7107: (0, 1),
         0x710D: range(8),
+        # DAC mode plays at the full level on the line outputs.
+        LINE_MODE: (0, 1),
         # Scenes C1 and C2.
         0x7111: (1,),
         0x7112: (1,),

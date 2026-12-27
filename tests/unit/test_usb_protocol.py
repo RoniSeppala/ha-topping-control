@@ -767,6 +767,7 @@ LATER: dict[int, tuple[int, list[int]]] = {
     # USB mode.
     0x7109: (272, [0, 1]),
     # Line mode.
+    0x710E: (288, [0, 1]),
     # Power trigger, 12 V.
 }
 # Everything that can be written, as register and value.

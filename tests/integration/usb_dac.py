@@ -47,6 +47,8 @@ REGISTERS = {
     # Only Bluetooth restarts.
     "aptx_enable": 0x7107,
     "filter": 0x710D,
+    # It changes the volume too, see recall_level().
+    "mode": 0x710E,
     "display_mode": 0x7113,
     "theme": 0x7114,
     "power_trigger": 0x7115,
@@ -220,6 +222,11 @@ class UsbDac:
         }
         # What a scene sets.
         self.scene: dict[str, int] = {}
+        # The volume that the device recalls when it leaves DAC mode, which is not the one
+        # of before, and the one of the next input or output, which counts only then.
+        self.preamp_level = 70
+        self.next_level = 198
+        self.left_dac = False
         # Every program that has opened it, each with its reports.
         self.programs: dict[socket.socket, asyncio.Queue[bytes | None]] = {}
         self.tasks: list[asyncio.Task[None]] = []
@@ -296,6 +303,9 @@ class UsbDac:
             self.later(self.mute_pause, self.change, field, value)
             return
         self.settings[field] = value
+        if field == "mode" and value == old == 0:
+            # Not reported.
+            return
         if field == "is_on":
             self.send(report(0x1114, 1 - value, index=1))
             self.report_setting("is_on")
@@ -311,6 +321,8 @@ class UsbDac:
             # Not reported.
             volume = self.settings["volume"]
             self.settings["volume"] = volume // 2 if value else volume * 2
+        elif field in ("mode", "input_type", "output_type") and old != value:
+            self.recall_level(field, value)
         elif field == "crossfeed_type":
             if value == 2 and old != value:
                 for name in CROSSFEED:
@@ -328,6 +340,8 @@ class UsbDac:
                 register, number, index = item
                 self.send(report(register, number, index=index))
         self.report_setting(field)
+        if field == "mode" and value:
+            self.report_setting("vu_meter_level")
 
     def restart_bluetooth(self) -> None:
         """Report 7138 without a request, as recorded: 0, and later 1."""
@@ -340,6 +354,22 @@ class UsbDac:
 
     def later(self, delay: float, action: Callable[..., None], *args: Any) -> None:
         self.timers.append(self.ports.loop.call_later(delay, action, *args))
+
+    def recall_level(self, field: str, value: int) -> None:
+        """Change the volume with the line mode, or with the first route after it.
+
+        The volume is not reported, so that only a status shows it. The one of the next
+        route was only recorded over Bluetooth.
+        """
+        if field != "mode":
+            if self.left_dac:
+                self.settings["volume"] = self.next_level
+            self.left_dac = False
+        elif value:
+            self.settings["volume"] = 0
+        else:
+            self.settings["volume"] = self.preamp_level
+            self.left_dac = True
 
     def act(self, action: str) -> None:
         """Recall a scene, press a button that sets the brightness, or save a scene."""

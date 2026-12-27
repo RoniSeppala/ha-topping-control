@@ -145,6 +145,9 @@ class Dac:
             if command not in (CMD_STATUS, CMD_PEQ_STATE)
         ]
 
+    def apply(self, command: int, data: Mapping[str, object]) -> None:
+        self.raw.update({"volume": 110} if command == CMD_SCENE_1 else data)
+
     async def devices(self, _: HomeAssistant) -> list[int]:
         self.looks += 1
         if self.look_hangs:
@@ -235,7 +238,7 @@ class Link(transport.DeviceSession):
             "dropped",
             "silent",
         ):
-            dac.raw.update({"volume": 110} if command == CMD_SCENE_1 else data)
+            dac.apply(command, data)
         if fault in ("lost", "dropped"):
             dac.lose(self.kind)
         elif fault != "silent":

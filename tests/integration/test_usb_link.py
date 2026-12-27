@@ -13,6 +13,7 @@ import threading
 import time
 from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import asynccontextmanager
+from functools import partial
 from importlib import import_module
 from pathlib import Path
 from typing import Any
@@ -28,6 +29,7 @@ from custom_components.topping_control.protocol import (
     CMD_BUTTON_A,
     CMD_CROSSFEED,
     CMD_INPUT,
+    CMD_LINE_OUT,
     CMD_MUTE,
     CMD_OUTPUT,
     CMD_POWER,
@@ -90,6 +92,7 @@ LATER: dict[str, tuple[int, ...]] = {
     # aptX.
     "aptx_enable": (0, 1),
     # Line mode.
+    "mode": (0, 1),
     # Power trigger, 12 V.
 }
 
@@ -697,6 +700,32 @@ async def test_change(hass: HomeAssistant, dac: UsbDac, command: int) -> None:
         assert dac.changes == [(REGISTERS[field], value)]
     # The status, the change, and the status that confirms it.
     assert dac.written.count(REQUEST) == 4
+
+
+@pytest.mark.parametrize("protected", [False, True])
+async def test_dac_mode_and_back(
+    hass: HomeAssistant, dac: UsbDac, protected: bool
+) -> None:
+    """Leaving it recalls another volume than the one of before."""
+    dac.settings["output_type"] = 6
+    recall = partial(
+        usb_link.UsbSession.recall,
+        authorised=lambda: True,
+        policy=accept,
+        submitted=accept,
+        unmute_policy=accept if protected else None,
+    )
+    around = ([(0x7103, 1)], [(0x7103, 0)]) if protected else ([], [])
+    expected: list[tuple[int, int]] = []
+    with patch.object(transport, "RECALL_SETTLE", 0.01):
+        async with connected(hass) as session:
+            for value, volume in ((1, 0), (0, 70)):
+                after = await recall(session, CMD_LINE_OUT, value)
+                assert (after.raw["mode"], after.raw["volume"]) == (value, volume)
+                assert after.raw["is_mute"] == 0
+                expected += [*around[0], (0x710E, value), *around[1]]
+                assert dac.changes == expected
+            assert session.failure is None
 
 
 @pytest.mark.parametrize("when", ["before the reply", "in the reply", "after it"])
