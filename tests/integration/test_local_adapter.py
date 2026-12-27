@@ -97,6 +97,7 @@ class Kernel:
         self.closed = 0
         self.ended: AsyncMock
         self.scanner: LocalScanner
+        self.remove_adapter: Callable[[], None]
         self.on_data: Callable[[bytes], None]
         self.on_close: Callable[[Exception | None], None]
 
@@ -205,6 +206,7 @@ async def kernel(hass: HomeAssistant, mock_bluetooth: None) -> AsyncIterator[Ker
     advertisement = generate_advertisement_data(local_name=device.name, rssi=-50)
     scanner = simulated.scanner = LocalScanner(device, advertisement)
     remove = bluetooth.async_register_scanner(hass, scanner)
+    simulated.remove_adapter = remove
     inject_advertisement_with_source(hass, device, advertisement, ADAPTER)
     with (
         patch.object(L2CAPSocket, "create_connection", simulated.create_connection),
@@ -213,7 +215,8 @@ async def kernel(hass: HomeAssistant, mock_bluetooth: None) -> AsyncIterator[Ker
         patch.object(local_adapter, "_warned", set()),
     ):
         yield simulated
-    remove()
+    if get_manager().async_scanner_by_source(ADAPTER) is scanner:
+        remove()
 
 
 INTERVAL = (0, ADDRESS, 1, 24, 100, 0, 1000)
@@ -475,6 +478,68 @@ async def test_device_disconnects_during_discovery(
     assert (await task).raw["volume"] == RECORDED_VOLUME
     assert kernel.events.count(CONNECTION) == 2
     assert kernel.closed == 2
+
+
+async def test_adapter_removed_during_the_connection_attempt(
+    hass: HomeAssistant, kernel: Kernel, caplog: pytest.LogCaptureFixture
+) -> None:
+    """This is no sign of a changed library, so the preferred way stays in use."""
+    device = bluetooth.async_ble_device_from_address(hass, ADDRESS)
+    assert device is not None
+    client = local_adapter.client_class(hass, bleak.BleakClient, SERVICE_UUID)
+    instance: Any = client(device, _is_retry_client=True)
+    open_channel = kernel.create_connection
+
+    async def remove_adapter(**kwargs: Any) -> Kernel:
+        kernel.remove_adapter()
+        return await open_channel(**kwargs)
+
+    with (
+        patch.object(L2CAPSocket, "create_connection", remove_adapter),
+        pytest.raises(BleakError, match="unregistered during connect"),
+    ):
+        await instance.connect()
+    assert not instance.is_connected
+    assert instance._backend is None
+    assert kernel.closed == 1
+    assert not instance._unsupported
+    assert warnings(caplog) == []
+
+
+async def test_adapter_removed_and_the_disconnection_fails(
+    hass: HomeAssistant, kernel: Kernel, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The library then gives the connection up and reports its end.
+
+    A proxy that is gone behaves like this, and its connections use the same class if
+    there is a local adapter as well.
+    """
+    client: Any = await connect(hass)
+    lost = Mock()
+    client.set_disconnected_callback(lost)
+    with patch.object(
+        client._backend, "disconnect", AsyncMock(side_effect=BleakError("gone"))
+    ) as disconnect:
+        kernel.remove_adapter()
+        await wait_until(lambda: lost.called or "Background task" in caplog.text)
+    disconnect.assert_awaited_once()
+    lost.assert_called_once_with(client)
+    assert not client.is_connected
+    assert "Background task" not in caplog.text
+
+
+def test_no_other_member_of_the_library_is_replaced(
+    hass: HomeAssistant, kernel: Kernel
+) -> None:
+    """A private member with the same name by accident would break the library."""
+    base: Any = bleak.BleakClient
+    ours = set(vars(local_adapter.KernelRoute)) | {"_service", "_hass"}
+    theirs = set(dir(base(ADDRESS)))
+    assert {name for name in ours & theirs if not name.startswith("__")} == {
+        "connect",
+        "_async_get_backend_for_ble_device",
+        "_load_conn_params",
+    }
 
 
 async def test_cancelled_connection_is_released(
