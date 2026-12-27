@@ -49,8 +49,9 @@ PRESS_DEADLINE = 20
 STOP_TIMEOUT = 5
 # Consecutive attempts to read a status that nothing contradicts.
 MAX_READS = 3
-# Between attempts over fresh connections, each of which opens one of its own.
-FRESH_RETRY = 60
+# Between attempts to put a function back that failed without an end of the connection.
+# Over fresh connections, each attempt opens one of its own.
+RETRY = 60
 # Recorded: with OPT, the device confirms every step, but the computer gets no key.
 # The other inputs are unknown.
 _USB = 0
@@ -135,6 +136,9 @@ class MediaControl:
         self._running = False
         self._stopping = False
         self._fresh_retry_at = 0.0
+        self._retry: asyncio.TimerHandle | None = None
+        # Keys that were sent since the work began.
+        self._sent = 0
         # Whether other changes have to wait until the function is back.
         self.holds = False
 
@@ -165,7 +169,12 @@ class MediaControl:
             raise HomeAssistantError("Unsupported media function")
         if not self.available:
             raise translated(HomeAssistantError, ErrorText("control_unavailable"))
-        if len(self._live_presses()) >= MAX_PRESSES:
+        if self._coordinator.standby_waits:
+            raise translated(HomeAssistantError, ErrorText("standby_requested"))
+        # Without an end, the keys would hold back the changes that wait for them.
+        if len(self._live_presses()) >= MAX_PRESSES or (
+            self._sent >= MAX_PRESSES and self._coordinator.others_wait
+        ):
             raise translated(HomeAssistantError, ErrorText("too_many_waiting"))
         press = Press(function, asyncio.get_running_loop().time() + PRESS_DEADLINE)
         self._presses.append(press)
@@ -226,11 +235,16 @@ class MediaControl:
             type(value) is int and value in record.assigned and value != record.original
         )
 
-    def assigned_by_user(self, command: int) -> None:
-        """Leave a function alone that another change has just set."""
+    def assigned_by_user(self, command: int, value: int, *, sent: bool) -> None:
+        """Leave a function alone that another change has chosen.
+
+        The original function is shown while it is borrowed. Choosing it can therefore
+        need no command, and it still has to be put back.
+        """
         if (
             self._record is not None
-            and command == (BUTTON_ASSIGNMENTS[self._record.button])
+            and command == BUTTON_ASSIGNMENTS[self._record.button]
+            and (sent or value != self._record.original)
         ):
             self._record = None
 
@@ -258,13 +272,21 @@ class MediaControl:
     async def async_stop(self) -> None:
         """Drop the keys that wait, and put the function back within a short time."""
         self._stopping = True
+        self._cancel_retry()
         self.drop_presses(ErrorText("entry_stopping"))
         self._coordinator.wake_waiting()
+        if not self._running and self._has_work():
+            self._start()
         if self._running and self._task is not None:
             done, _ = await asyncio.wait((self._task,), timeout=STOP_TIMEOUT)
             if not done:
                 self._task.cancel()
                 await asyncio.wait((self._task,))
+
+    def _cancel_retry(self) -> None:
+        if self._retry is not None:
+            self._retry.cancel()
+            self._retry = None
 
     def _forget_finished(self) -> None:
         """Drop the record once the button has its own function, or a third one."""
@@ -299,6 +321,8 @@ class MediaControl:
 
     async def _run(self) -> None:
         coordinator = self._coordinator
+        self._cancel_retry()
+        failed = False
         try:
             while True:
                 if self._presses and not self.available:
@@ -313,31 +337,41 @@ class MediaControl:
                         return
                     self.holds = True
                 elif coordinator.persistent:
-                    await coordinator.async_hold_connection(self._sequence)
+                    try:
+                        await coordinator.async_hold_connection(self._sequence)
+                    except (CommunicationError, HomeAssistantError) as error:
+                        self._fail_presses(error)
+                        # Without the keys, the function can often still be put back.
+                        if failed or not self._can_restore():
+                            raise
+                        failed = True
                 else:
                     assert self._record is not None
-                    self._fresh_retry_at = (
-                        asyncio.get_running_loop().time() + FRESH_RETRY
-                    )
+                    self._fresh_retry_at = asyncio.get_running_loop().time() + RETRY
                     await coordinator.async_put_back(
                         BUTTON_ASSIGNMENTS[self._record.button], self._record.original
                     )
-        except CommunicationError as error:
-            _LOGGER.debug("Media keys ended: %s", error)
-            failure = coordinator.connection_error(error)
-            for press in self._presses:
-                press.fail(failure)
-        except HomeAssistantError as error:
-            _LOGGER.debug("Media keys ended: %s", error)
-            for press in self._presses:
-                press.fail(error)
+        except (CommunicationError, HomeAssistantError) as error:
+            self._fail_presses(error)
         except OSError as error:
             _LOGGER.error("The record of a remote button was not removed: %s", error)
         finally:
             self.drop_presses(ErrorText("control_cancelled"))
             self._confirmed.clear()
             self._running = self.holds = False
+            self._sent = 0
+            if self._record is not None and not self._stopping:
+                # A new status asks earlier, but an unchanged one is not announced.
+                self._retry = asyncio.get_running_loop().call_later(RETRY, self.check)
             coordinator.wake_waiting()
+
+    def _fail_presses(self, error: CommunicationError | HomeAssistantError) -> None:
+        _LOGGER.debug("Media keys ended: %s", error)
+        if isinstance(error, CommunicationError):
+            error = self._coordinator.connection_error(error)
+        for press in self._presses:
+            press.fail(error)
+        self._presses = []
 
     async def _sequence(self, session: PersistentSession) -> None:
         """Make one step after the other until nothing is left or mute has to pass.
@@ -466,6 +500,7 @@ class MediaControl:
             nonlocal submitted
             submitted = True
             self._presses.remove(press)
+            self._sent += 1
 
         try:
             await session.send(

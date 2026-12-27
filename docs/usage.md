@@ -453,11 +453,12 @@ The DAC has no known command for a media key, but the buttons A and B of its rem
 - **If the button always has a media function anyway,** for example Play/Pause, that key needs no change of the function and is a little faster.
 - **If the connection is lost during a press,** the function is restored at the next connection, also after a restart of Home Assistant. If you gave the button another function in the meantime, that one stays. If **Device control** is off, nothing is sent until you turn it on again.
 - **If you delete the entry while the DAC cannot be reached,** the button can keep the media function. Select its function again on the DAC, in the TOPPING app or with **Remote button A function** or **Remote button B function**.
+- **If you change the function of the button on the DAC itself,** wait about a minute before you press a media button. If the DAC does not report the change at once, a press before the next status would restore the function from before your change.
 - **A press is never repeated.** If the DAC did not confirm it, the error says that the player may or may not have received the key.
-- **Mute** goes first, and other changes wait until the function is restored. **Press remote button A** and **B** and the scenes are refused during that time.
+- **Mute** goes first, and other changes wait until the function is restored. **Press remote button A** and **B** and the scenes are refused during that time. While a change waits, further presses can be refused after ten keys, so that the change gets its turn.
 - With the option **Off**, the three buttons are removed.
 
-The keys were tested with one DX5 II over a local Bluetooth adapter, by looking at the keys that the computer received. How different players react to them, and an ESPHome proxy, were not tested.
+The keys were tested with one DX5 II over a local Bluetooth adapter, by looking at the keys that the computer received. VLC on Linux reacted to all three. Other players and an ESPHome proxy were not tested.
 
 ## Device control
 

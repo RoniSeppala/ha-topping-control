@@ -573,6 +573,19 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         """Whether mute was requested, which goes before everything else."""
         return any(waiting.mutes for waiting in self._waiting)
 
+    @property
+    def standby_waits(self) -> bool:
+        """Whether standby was requested, after which no key may follow."""
+        return any(
+            (waiting.command, waiting.value) == (CMD_POWER, 0)
+            for waiting in self._waiting
+        )
+
+    @property
+    def others_wait(self) -> bool:
+        """Whether a change waits until the function of the button is back."""
+        return any(not waiting.mutes for waiting in self._waiting)
+
     async def async_hold_connection(
         self, work: Callable[[PersistentSession], Awaitable[None]]
     ) -> None:
@@ -1568,7 +1581,9 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                     edit=plan,
                 )
                 self.media.note(status)
-            self.media.assigned_by_user(request.command)
+            self.media.assigned_by_user(
+                request.command, request.value, sent=request.submitted
+            )
             if self._stopping:
                 raise translated(HomeAssistantError, ErrorText("entry_stopping"))
             if request.command == CMD_APTX and request.submitted:

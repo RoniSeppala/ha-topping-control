@@ -11,6 +11,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry
+from homeassistant.helpers.storage import Store
 
 from custom_components.topping_control import media, transport
 from custom_components.topping_control.const import (
@@ -18,6 +19,8 @@ from custom_components.topping_control.const import (
     CONF_CONTROL_ENABLED,
     CONF_MEDIA_BUTTON,
 )
+from custom_components.topping_control.coordinator import ToppingCoordinator
+from custom_components.topping_control.persistent import PersistentMonitor
 
 from .conftest import (
     SetupControl,
@@ -535,6 +538,189 @@ async def test_nothing_is_sent_if_the_original_function_cannot_be_stored(
     assert device.media == []
 
 
+async def test_the_function_returns_if_a_second_one_cannot_be_stored(
+    hass_storage: dict[str, Any], device: MediaDevice, setup_media: Any
+) -> None:
+    entry = await setup_media()
+    save = Store.async_save
+    writes: list[object] = []
+
+    async def fail_later(store: Any, data: Any) -> None:
+        writes.append(data)
+        if len(writes) == 1:
+            await save(store, data)
+
+    with patch(
+        "custom_components.topping_control.media.Store.async_save",
+        autospec=True,
+        side_effect=fail_later,
+    ):
+        tasks = await later(
+            entry.runtime_data.media.async_press(NEXT),
+            entry.runtime_data.media.async_press(PLAY),
+        )
+        results = failures(await asyncio.gather(*tasks, return_exceptions=True))
+        await idle(entry)
+    assert len(writes) == 2
+    assert results[0] is None and results[1] is not None
+    assert device.media == [(380, NEXT), (384, 0), (380, 6)]
+    assert record(hass_storage, entry) is None
+
+
+async def leave_borrowed(entry: ConfigEntry, device: MediaDevice) -> None:
+    """End the work with the media function, although the connection stays."""
+    with patch.object(ToppingCoordinator, "may_restore", return_value=False):
+        await entry.runtime_data.media.async_press(NEXT)
+        await idle(entry)
+    assert device.settings[A[3]] == NEXT
+
+
+async def test_a_function_that_stayed_behind_returns_without_a_new_status(
+    hass_storage: dict[str, Any],
+    simulation: Simulation,
+    device: MediaDevice,
+    setup_media: Any,
+) -> None:
+    entry = await setup_media()
+    contradicted = False
+
+    def contradict() -> None:
+        nonlocal contradicted
+        contradicted = True
+
+    device.on_command[1] = contradict
+    with (
+        patch.object(media, "RETRY", 0.05),
+        patch.object(
+            PersistentMonitor,
+            "settled",
+            property(lambda monitor: not contradicted and monitor._baseline_fresh()),
+        ),
+    ):
+        await entry.runtime_data.media.async_press(NEXT)
+        await wait_until(lambda: not entry.runtime_data.media._running)
+        assert device.settings[A[3]] == NEXT
+        assert record(hass_storage, entry) is not None
+        contradicted = False
+        await wait_until(lambda: record(hass_storage, entry) is None)
+    assert device.media == [(380, NEXT), (384, 0), (380, 6)]
+    assert len(simulation.clients) == 1
+
+
+async def test_choosing_the_shown_function_does_not_forget_the_borrowed_one(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    device: MediaDevice,
+    setup_media: Any,
+) -> None:
+    """The choice needs no command, so the button still has the media function."""
+    entry = await setup_media()
+    entity = entity_ids(hass, entry)[A[4]]
+    await leave_borrowed(entry, device)
+    await select(hass, entity, str(shown(hass, entity)[0]))
+    entry.runtime_data.media.check()
+    await wait_until(lambda: record(hass_storage, entry) is None)
+    assert device.settings[A[3]] == 6
+    assert device.media[-1] == (380, 6)
+
+
+async def test_a_media_function_that_the_user_chooses_stays(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    simulation: Simulation,
+    device: MediaDevice,
+    setup_media: Any,
+) -> None:
+    """The button still has it from a press, so the choice needs no command."""
+    entry = await setup_media()
+    await interrupt(entry, simulation, device)
+    sent = len(device.media)
+    with patch.object(ToppingCoordinator, "may_put_back", False):
+        await restart(hass, entry, simulation, **{CONF_CONNECTION_MODE: "fresh"})
+        entity = entity_ids(hass, entry)[A[4]]
+        assert not hass.states.is_state(entity, "next_track")
+        await select(hass, entity, "next_track")
+    entry.runtime_data.media.check()
+    await wait_until(lambda: record(hass_storage, entry) is None)
+    assert device.media[sent:] == []
+    assert device.settings[A[3]] == NEXT
+    assert hass.states.is_state(entity, "next_track")
+
+
+async def test_unloading_puts_back_a_function_that_stayed_behind(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    device: MediaDevice,
+    setup_media: Any,
+) -> None:
+    entry = await setup_media()
+    await leave_borrowed(entry, device)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert device.media == [(380, NEXT), (384, 0), (380, 6)]
+    assert record(hass_storage, entry) is None
+
+
+async def test_a_fresh_connection_tries_again_later(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    simulation: Simulation,
+    device: MediaDevice,
+    setup_media: Any,
+) -> None:
+    entry = await setup_media()
+    await interrupt(entry, simulation, device)
+    sent = len(device.media)
+    device.faults[sent] = "lost"
+    with patch.object(media, "RETRY", 0.3):
+        await restart(hass, entry, simulation, **{CONF_CONNECTION_MODE: "fresh"})
+        await wait_until(lambda: record(hass_storage, entry) is None)
+    assert device.media[sent:] == [(380, 6), (380, 6)]
+    assert device.settings[A[3]] == 6
+
+
+async def test_a_press_after_a_request_for_standby_is_refused(
+    device: MediaDevice, setup_media: Any
+) -> None:
+    device.settings["is_on"] = 1
+    entry = await setup_media()
+    runtime = entry.runtime_data
+    device.held = (274, 2)
+    tasks = await later(runtime.async_set_setting(274, 2), runtime.async_set_power(0))
+    await reached(device.reached_step)
+    with pytest.raises(HomeAssistantError, match="standby was requested"):
+        await runtime.media.async_press(NEXT)
+    device.release.set()
+    await asyncio.gather(*tasks, return_exceptions=True)
+    assert device.sent == [(274, 2), (256, 0)]
+
+
+async def test_steady_presses_do_not_hold_back_other_changes(
+    device: MediaDevice, setup_media: Any
+) -> None:
+    entry = await setup_media()
+    runtime = entry.runtime_data
+    tasks: list[asyncio.Task[None]] = []
+
+    def tap() -> None:
+        tasks.append(asyncio.create_task(runtime.media.async_press(NEXT)))
+
+    # Every command that arrives is followed by one more tap.
+    device.on_command = dict.fromkeys(range(40), tap)
+    with patch.object(media, "MAX_PRESSES", 3):
+        tap()
+        await wait_until(lambda: device.media)
+        await runtime.async_set_setting(274, 2)
+        device.on_command.clear()
+        results = failures(await asyncio.gather(*tasks, return_exceptions=True))
+        await idle(entry)
+    before = device.sent[: device.sent.index((274, 2))]
+    assert before[-1] == (380, 6)
+    assert before.count((384, 0)) <= 6
+    assert any(item is not None for item in results)
+    assert len(device.keys) == results.count(None)
+    assert device.settings[A[3]] == 6
+
+
 @pytest.mark.parametrize("held", [(380, NEXT), (384, 0), (380, 6)])
 async def test_mute_overtakes_and_the_function_still_returns(
     device: MediaDevice, setup_media: Any, held: tuple[int, int]
@@ -752,13 +938,13 @@ async def test_standby_ends_the_presses_that_wait(
     device.held = (384, 0)
     tasks = await later(*(runtime.media.async_press(NEXT) for _ in range(3)))
     await reached(device.reached_step)
-    standby = (await later(runtime.async_set_power(False)))[0]
+    standby = (await later(runtime.async_set_power(0)))[0]
     await settle()
     device.release.set()
     results = failures(await asyncio.gather(*tasks, return_exceptions=True))
     await asyncio.gather(standby, return_exceptions=True)
     assert results[0] is None and None not in results[1:]
-    assert device.media == [(380, NEXT), (384, 0), (380, 6)]
+    assert device.sent == [(380, NEXT), (384, 0), (380, 6), (256, 0)]
 
 
 @pytest.mark.parametrize(
