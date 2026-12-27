@@ -346,6 +346,10 @@ class ToppingPeqBoostSensor(ToppingEntity, SensorEntity):
     _unrecorded_attributes = frozenset({"limits", "channels", "left", "right", "names"})
 
     @property
+    def available(self) -> bool:
+        return super().available and self.coordinator.capabilities.peq
+
+    @property
     def native_value(self) -> float | None:
         state = self.coordinator.peq.shown
         boost = None if state is None else state.boost

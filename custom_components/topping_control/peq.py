@@ -253,6 +253,8 @@ class PeqTracker:
         self.stale = True
         # The last query was answered with a readable number of slots.
         self.counted = False
+        # Whether the present connection can query it.
+        self.readable = True
         # Consecutive queries without an answer.
         self.failures = 0
         # Slots reported while a query is outstanding.

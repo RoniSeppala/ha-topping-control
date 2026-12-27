@@ -101,14 +101,18 @@ from .protocol import (
 from .transport import (
     BLUETOOTH_RESTART_DELAY,
     POWER_TRANSITION_TIMEOUT,
+    Capabilities,
     CommunicationError,
     ControlRejected,
+    DeviceSession,
     EditPlan,
-    PersistentSession,
     Recall,
+    Target,
     async_get_status,
     async_retry_cleanup,
     async_set_control,
+    bluetooth_target,
+    capabilities_of,
     queries_peq,
 )
 
@@ -276,6 +280,9 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             ),
         )
         self.last_update_success = self.monitoring_enabled
+        # Names the device in everything that is kept, whichever connection is used.
+        self.identity = entry.unique_id or address
+        # Only for what concerns Bluetooth.
         self.address = address
         self.last_success: datetime | None = None
         self._failures = 0
@@ -326,7 +333,12 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         if not self.persistent:
             return "fresh_connection"
         status = self.data_or_none
-        if not self.manual_available or not self.last_update_success or status is None:
+        if (
+            not self.manual_available
+            or not self.last_update_success
+            or status is None
+            or not self.capabilities.levels
+        ):
             return "no_connection"
         return None if status.raw["is_on"] == 1 else "standby"
 
@@ -362,7 +374,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             and self.last_update_success
             and self.last_success is not None
             and self.data is not None
-            and self.address not in self.hass.data.get(_PENDING, {})
+            and self.identity not in self.hass.data.get(_PENDING, {})
         ):
             return False
         if not self._context_allows(command):
@@ -371,7 +383,23 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             self.data.raw["is_mute"] == 0 and self.data.raw["mode"] == 0
         )
 
+    @property
+    def target(self) -> Target:
+        """The present connection, which only the persistent mode can choose."""
+        if self._persistent_monitor is None:
+            return bluetooth_target(self.address)
+        return self._persistent_monitor.target
+
+    @property
+    def capabilities(self) -> Capabilities:
+        """What the present connection can do. Everything that differs asks here."""
+        if self._persistent_monitor is None:
+            return capabilities_of(self.target)
+        return self._persistent_monitor.capabilities
+
     def _context_allows(self, command: int) -> bool:
+        if not self.capabilities.supports(command):
+            return False
         try:
             validate_control_status(self.data, power=command == CMD_POWER)
             validate_setting_context(self.data, command)
@@ -393,7 +421,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             and entry.options.get(CONF_CONTROL_ENABLED) is True
             and self.last_update_success
             and self.data is not None
-            and self.address not in self.hass.data.get(_PENDING, {})
+            and self.identity not in self.hass.data.get(_PENDING, {})
             and self._context_allows(command)
         )
 
@@ -405,7 +433,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         status = self.data_or_none
         if status is None or not self.last_update_success:
             return "no_connection", None
-        if self.address in self.hass.data.get(_PENDING, {}):
+        if self.identity in self.hass.data.get(_PENDING, {}):
             return "confirming", None
         try:
             validate_control_status(status, power=True)
@@ -587,7 +615,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         return any(not waiting.mutes for waiting in self._waiting)
 
     async def async_hold_connection(
-        self, work: Callable[[PersistentSession], Awaitable[None]]
+        self, work: Callable[[DeviceSession], Awaitable[None]]
     ) -> None:
         """Let the media keys work after the running change, before those that wait."""
         while (
@@ -875,13 +903,13 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         route = (status.raw["input_type"], status.raw["output_type"])
         return (
             status.raw.get("mode") == 0
-            and self.address in routes
-            and routes[self.address] in (None, route)
+            and self.identity in routes
+            and routes[self.identity] in (None, route)
         )
 
     def note_dac_mode(self) -> None:
         """Remember that the device was in DAC mode, however briefly."""
-        self.hass.data.setdefault(_DAC_ROUTE, {})[self.address] = None
+        self.hass.data.setdefault(_DAC_ROUTE, {})[self.identity] = None
 
     def note_dac_route(self, status: DeviceStatus) -> None:
         """Forget DAC mode once a full status shows a later input or output change."""
@@ -890,13 +918,13 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         # Unlike the input and output, not every status needs to have it.
         if status.raw.get("mode") == 1:
             self.note_dac_mode()
-        elif self.address not in routes:
+        elif self.identity not in routes:
             return
-        elif routes[self.address] is None:
+        elif routes[self.identity] is None:
             # A change before this status cannot be ordered, so it does not count.
-            routes[self.address] = route
-        elif routes[self.address] != route:
-            del routes[self.address]
+            routes[self.identity] = route
+        elif routes[self.identity] != route:
+            del routes[self.identity]
 
     async def _set_non_volume(
         self, command: int, value: int, choice: int | None = None
@@ -1316,15 +1344,15 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         indefinitely. Later commands always validate against fresh status.
         """
         pending = self.hass.data.get(_PENDING, {})
-        if self.address in pending:
-            before, command, value, expires = pending[self.address]
+        if self.identity in pending:
+            before, command, value, expires = pending[self.identity]
             if self.hass.loop.time() < expires:
                 try:
                     verify_control(before, status, command, value)
                 except ProtocolError as error:
                     _LOGGER.debug("Confirmation still pending: %s", error)
                     return False
-            pending.pop(self.address)
+            pending.pop(self.identity)
             return True
         return False
 
@@ -1512,7 +1540,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 # The device normally sends the new filters after the reply.
                 self.peq.stale = True
             if request.command in (CMD_POWER, CMD_APTX):
-                self.hass.data.setdefault(_PENDING, {})[self.address] = (
+                self.hass.data.setdefault(_PENDING, {})[self.identity] = (
                     before,
                     request.command,
                     request.value,
@@ -1562,7 +1590,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                     )
                 status = await async_set_control(
                     self.hass,
-                    self.address,
+                    self.target,
                     request.command,
                     request.value,
                     authorised,
@@ -1586,7 +1614,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             )
             if self._stopping:
                 raise translated(HomeAssistantError, ErrorText("entry_stopping"))
-            if request.command == CMD_APTX and request.submitted:
+            if request.submitted and request.command in self.capabilities.ended_by:
                 # Acknowledged, and confirmed by the first status after the restart.
                 self._schedule_recovery(BLUETOOTH_RESTART_DELAY)
                 self.async_update_listeners()
@@ -1735,7 +1763,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 async with self._operation:
                     status = await async_get_status(
                         self.hass,
-                        self.address,
+                        self.target,
                         purpose="initial_refresh"
                         if self.last_success is None
                         else "poll",
@@ -1795,7 +1823,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 # the enclosing Core setup task's on-unload callbacks.
                 await self._active_finished.wait()
             await super().async_shutdown()
-            await async_retry_cleanup(self.hass, self.address)
+            await async_retry_cleanup(self.hass, self.target)
             self.last_update_success = False
             self.async_update_listeners()
             _LOGGER.debug("Coordinator shutdown complete")

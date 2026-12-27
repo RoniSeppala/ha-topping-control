@@ -30,7 +30,7 @@ from .protocol import (
     MEDIA_FUNCTIONS,
     DeviceStatus,
 )
-from .transport import CommunicationError, ControlRejected, PersistentSession
+from .transport import CommunicationError, ControlRejected, DeviceSession
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -161,6 +161,8 @@ class MediaControl:
             and not self._stopping
             and self._coordinator.persistent
             and self._coordinator.available_for(self.button)
+            # A key needs its function first.
+            and self._coordinator.capabilities.supports(BUTTON_ASSIGNMENTS[self.button])
             and self._coordinator.data.raw["input_type"] == _USB
         )
 
@@ -375,7 +377,7 @@ class MediaControl:
             press.fail(error)
         self._presses = []
 
-    async def _sequence(self, session: PersistentSession) -> None:
+    async def _sequence(self, session: DeviceSession) -> None:
         """Make one step after the other until nothing is left or mute has to pass.
 
         Every step starts again from what is known then, because the device, the user
@@ -484,7 +486,7 @@ class MediaControl:
 
     async def _assign(
         self,
-        session: PersistentSession,
+        session: DeviceSession,
         button: int,
         actual: int,
         function: int,
@@ -499,9 +501,7 @@ class MediaControl:
         self._actual[button] = function
         self._confirmed.add(button)
 
-    async def _press(
-        self, session: PersistentSession, button: int, press: Press
-    ) -> None:
+    async def _press(self, session: DeviceSession, button: int, press: Press) -> None:
         """Press the button, whose function is known to be the requested key."""
         submitted = False
 
