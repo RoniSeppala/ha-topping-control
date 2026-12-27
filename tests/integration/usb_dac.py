@@ -330,6 +330,8 @@ class UsbPorts:
         self.sysfs.mkdir(parents=True)
         self.plugged: dict[str, UsbDac] = {}
         self.all: list[UsbDac] = []
+        # Linux gives every new connection the next number on its bus.
+        self.connections = 0
 
     def add(self, serial: bytes = SERIAL, name: str = "hidraw0") -> UsbDac:
         dac = UsbDac(self, name, serial)
@@ -339,6 +341,7 @@ class UsbPorts:
 
     def plug(self, dac: UsbDac, interface: str = "02") -> None:
         """Create the files, with the serial number where Linux shows it."""
+        self.connections += 1
         port = self.devices / f"1-{dac.name[-1]}"
         hid = port / f"1-{dac.name[-1]}:1.{int(interface, 16)}" / "0003:152A:8750.0001"
         hid.mkdir(parents=True)
@@ -348,6 +351,8 @@ class UsbPorts:
             (port / "idProduct", "8750"),
             (port / "product", dac.product),
             (port / "serial", serial),
+            (port / "busnum", "1"),
+            (port / "devnum", str(self.connections)),
             (hid.parent / "bInterfaceNumber", interface),
             (hid / "uevent", f"HID_NAME=TOPPING {dac.product}\nHID_UNIQ={serial}"),
         ):

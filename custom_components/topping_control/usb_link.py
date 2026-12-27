@@ -100,10 +100,21 @@ class UsbDevice:
     name: str
     # The numbers of its device node, as major:minor.
     number: str
+    # The numbers of its USB bus and of the device on it, as bus:device. Linux gives the
+    # name and node of a removed device to the next one at once, but counts these up. So
+    # they tell whether it was connected again. Empty if they cannot be read.
+    connection: str = ""
 
 
 def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8").strip()
+
+
+def _connection(device: Path) -> str:
+    try:
+        return f"{_read(device / 'busnum')}:{_read(device / 'devnum')}"
+    except OSError, ValueError:
+        return ""
 
 
 def _find(name: str) -> UsbDevice | None:
@@ -122,7 +133,7 @@ def _find(name: str) -> UsbDevice | None:
             and _read(device / "idProduct") == _PRODUCT
             and _read(device / "product") == _PRODUCT_NAME
         ):
-            return UsbDevice(name, _read(entry / "dev"))
+            return UsbDevice(name, _read(entry / "dev"), _connection(device))
     except OSError, RuntimeError, ValueError:
         # It is not connected by USB, or was removed meanwhile.
         pass

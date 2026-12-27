@@ -21,6 +21,7 @@ The DX5 II can be read and controlled over USB, next to Bluetooth. One DAC stays
 ## Rules for USB
 
 - **Finding the DAC:** through `/sys/class/hidraw`, with vendor `152a`, product `8750`, the product name exactly `DX5 II`, and interface 2. Other models share the ID, so the name is required. No new dependency.
+- **Noticing a new connection:** a DAC that is pulled out and plugged in again quickly can get the same `hidraw` number. `busnum` and `devnum` of the USB device tell the two connections apart, because Linux counts `devnum` up (read, not tested). If they cannot be read, the DAC is still found, but a quick reconnection can stay unnoticed there.
 - **Reading:** a thread reads the device and drops the empty reports, about 500 a second, so that the event loop never sees them. It ends quickly and with certainty when the session closes or the cable is pulled.
 - **After opening:** reports can be old changes. They are dropped until the first complete reply to our own request.
 - **Changes:** one is done only after the reply of the DAC **and** a full status that matches. Only registers that a supervised test has changed can be written.

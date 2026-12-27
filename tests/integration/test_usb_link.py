@@ -175,7 +175,9 @@ async def test_only_the_control_interface_of_a_dx5_ii_is_found(
 ) -> None:
     assert await usb_link.async_devices(hass) == []
     dac = usb_ports.add()
-    assert await usb_link.async_devices(hass) == [usb_link.UsbDevice("hidraw0", "0:0")]
+    assert await usb_link.async_devices(hass) == [
+        usb_link.UsbDevice("hidraw0", "0:0", "1:1")
+    ]
     port = next(usb_ports.devices.iterdir())
     for path, wrong in (
         (port / "idVendor", "152b"),
@@ -193,6 +195,42 @@ async def test_only_the_control_interface_of_a_dx5_ii_is_found(
         path.write_text(right)
     assert len(await usb_link.async_devices(hass)) == 1
     assert dac.opened == 0
+
+
+async def test_a_device_differs_after_every_new_connection(
+    hass: HomeAssistant, usb_ports: UsbPorts, dac: UsbDac
+) -> None:
+    """Linux gives it the same name and node again if it returns quickly."""
+    seen = await usb_link.async_devices(hass)
+    assert await usb_link.async_devices(hass) == seen
+    for _ in range(3):
+        usb_ports.remove(dac)
+        usb_ports.plug(dac)
+        (device,) = await usb_link.async_devices(hass)
+        assert (device.name, device.number) == (seen[0].name, seen[0].number)
+        assert device not in seen
+        seen.append(device)
+    assert SERIAL.rstrip(b"\0").decode() not in repr(seen)
+
+
+@pytest.mark.parametrize("file", ["busnum", "devnum"])
+@pytest.mark.parametrize("content", [None, b"\xff\xfe"])
+async def test_a_device_without_connection_numbers_is_still_found(
+    hass: HomeAssistant,
+    usb_ports: UsbPorts,
+    dac: UsbDac,
+    file: str,
+    content: bytes | None,
+) -> None:
+    path = next(usb_ports.devices.glob(f"*/{file}"))
+    if content is None:
+        path.unlink()
+    else:
+        path.write_bytes(content)
+    assert await usb_link.async_devices(hass) == [usb_link.UsbDevice("hidraw0", "0:0")]
+    # It can also be opened.
+    await usb_link.async_identify(hass)
+    assert dac.opened == 1
 
 
 async def test_odd_entries_are_skipped(
@@ -329,6 +367,22 @@ async def test_another_device_gets_the_name_while_it_is_opened(
         await usb_link.async_identify(hass)
     assert error.value.reason == "usb_not_found"
     # Nothing is sent to an unknown device.
+    assert dac.written == []
+
+
+async def test_the_device_is_connected_again_while_it_is_opened(
+    hass: HomeAssistant, usb_ports: UsbPorts, dac: UsbDac
+) -> None:
+    """The file belongs to the old connection, although the name and node are equal."""
+
+    def reconnect() -> None:
+        usb_ports.remove(dac)
+        usb_ports.plug(dac)
+
+    dac.on_open = reconnect
+    with pytest.raises(transport.DeviceUnavailable) as error:
+        await usb_link.async_identify(hass)
+    assert error.value.reason == "usb_not_found"
     assert dac.written == []
 
 
@@ -1486,9 +1540,9 @@ async def test_the_session_ends_between_two_devices(
 
 
 async def test_the_event_loop_closes_first(usb_ports: UsbPorts, dac: UsbDac) -> None:
-    link = usb_link._Link(
-        usb_link.UsbDevice("hidraw0", "0:0"), lambda *_: None, lambda *_: None
-    )
+    device = usb_link._find("hidraw0")
+    assert device is not None
+    link = usb_link._Link(device, lambda *_: None, lambda *_: None)
     await link.open()
     with patch.object(
         link._loop, "call_soon_threadsafe", side_effect=RuntimeError("closed")
