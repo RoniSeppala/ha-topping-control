@@ -42,6 +42,8 @@ REGISTERS = {
     "audio_bt_enable": 0x7106,
     "remote_enable": 0x7108,
     "brightness_type": 0x710A,
+    # Only Bluetooth restarts.
+    "aptx_enable": 0x7107,
     "filter": 0x710D,
     "display_mode": 0x7113,
     "theme": 0x7114,

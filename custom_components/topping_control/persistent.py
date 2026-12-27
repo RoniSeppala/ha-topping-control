@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 from .connection import async_look_at_usb, async_settle_others
 from .control import depends_on_peq, is_baseline_fresh, recalls_peq
 from .protocol import (
+    CMD_APTX,
     CMD_INPUT,
     CMD_MUTE,
     CMD_OUTPUT,
@@ -36,6 +37,7 @@ from .transport import (
     BACKOFF,
     BLUETOOTH,
     BLUETOOTH_RESTART_DELAY,
+    BLUETOOTH_UNSTABLE,
     CONTROL_WAIT_TIMEOUT,
     RECALL_SETTLE,
     RESPONSE_TIMEOUT,
@@ -113,6 +115,8 @@ class PersistentMonitor:
         self._return_wait = RETURN_WAITS[0]
         # When the last change that was sent and lost has taken effect.
         self._change_settles_at = 0.0
+        # Until then, a failure of Bluetooth belongs to a new aptX setting.
+        self._bluetooth_unstable = 0.0
         self._loop = asyncio.get_running_loop()
         self._wake = asyncio.Event()
         self._first: asyncio.Future[DeviceStatus | CommunicationError] = (
@@ -590,6 +594,10 @@ class PersistentMonitor:
                 self._change_settles_at = self._loop.time() + (
                     SCENE_SETTLE if command in SCENE_COMMANDS else RECALL_SETTLE
                 )
+            if was_submitted and command == CMD_APTX:
+                self._bluetooth_unstable = self._loop.time() + BLUETOOTH_UNSTABLE
+                if self.target.kind != BLUETOOTH:
+                    self._hold_bluetooth(self._loop.time() + BLUETOOTH_RESTART_DELAY)
             if self._event_during_control and (
                 not was_submitted or command in SAVE_COMMANDS
             ):
@@ -923,7 +931,7 @@ class PersistentMonitor:
         """Whether a failure belongs to a restart, so that it is no problem to report."""
         now = self._loop.time()
         if self.target.kind == BLUETOOTH:
-            return False
+            return now < self._bluetooth_unstable
         return (
             error.reason == "usb_no_access" and now - self._usb_since < USB_READY_TIME
         )
@@ -936,7 +944,7 @@ class PersistentMonitor:
             # Expected, so it does not count as a failure.
             delay = BLUETOOTH_RESTART_DELAY
         elif expected:
-            delay = PRESENCE_INTERVAL
+            delay = PRESENCE_INTERVAL if self.target.kind == USB else BACKOFF[0]
         else:
             failures = self._failures[self.target]
             delay = BACKOFF[failures]

@@ -763,6 +763,7 @@ LATER: dict[int, tuple[int, list[int]]] = {
     # Bluetooth audio.
     0x7106: (266, [0, 2]),
     # aptX.
+    0x7107: (268, [0, 1]),
     # USB mode.
     # Line mode.
     # Power trigger, 12 V.

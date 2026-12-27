@@ -629,7 +629,7 @@ Except for **Power control**, all controls need the device to be awake. If a rul
 - **Power trigger** and **Trigger output** can switch connected equipment on or off.
 - **USB mode** interrupts USB audio, and the computer detects the device again.
 - Turning **Remote control** off disables the infrared remote until you turn it on again here, in the app or on the device.
-- **aptX** restarts the device's Bluetooth. The controls are unavailable until a new connection confirms the change, normally within half a minute.
+- **aptX** restarts the device's Bluetooth. If Home Assistant uses Bluetooth, the controls are unavailable until a new connection confirms the change. This can take about a minute, and the connection can be lost once more in that time.
 - **Input switching** cannot be set to Auto Detect while muted, while volume memory follows the input, while it follows the output at high gain, or directly after DAC mode, because the device could then change to a louder stored volume by itself.
 - A function that was assigned to the knob on the device can be one that the integration does not know. The selector then shows unknown, and you can still select any listed function.
 

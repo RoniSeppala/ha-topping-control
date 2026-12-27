@@ -102,6 +102,7 @@ The connection writes the heartbeat every 5 s, only while an entity shows the le
 - Only one connection is open at a time. USB is preferred.
 - An interrupted change is never repeated on the other connection. It is uncertain, as after any lost connection, and waiting changes are dropped.
 - After every switch comes a full status, and only then a change.
+- **aptX** restarts only the Bluetooth of the device. USB stays in use, and the full status over USB confirms the change. Bluetooth is not tried for 15 s after it, the time that it also gets after a change over Bluetooth. [It can take longer, and be lost once more](usb-protocol.md#aptx), so for 60 s a failure of Bluetooth is expected: it does not count, and causes no message under Repairs.
 - The integration returns to the preferred connection only when that one has been stable for a while and no change runs or waits.
 - **Directly after the DAC appears on USB**, Linux does not let it be opened for about 0.1 s. A refusal in the first 3 s is therefore no failure, and the next attempt follows after 2 s. A later one is a real problem with the access.
 - Entries that use a fresh connection for each request stay on Bluetooth and work as before.

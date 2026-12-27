@@ -88,6 +88,7 @@ LATER: dict[str, tuple[int, ...]] = {
     # Bluetooth audio.
     "audio_bt_enable": (0, 2),
     # aptX.
+    "aptx_enable": (0, 1),
     # Line mode.
     # Power trigger, 12 V.
 }

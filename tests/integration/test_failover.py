@@ -40,6 +40,7 @@ from custom_components.topping_control.const import (
     DOMAIN,
 )
 from custom_components.topping_control.protocol import (
+    CMD_APTX,
     CMD_BUTTON_A,
     CMD_BUTTON_A_FUNCTION,
     CMD_INPUT,
@@ -941,6 +942,125 @@ async def test_volume_steps_that_are_not_sent_yet_are_dropped(
         assert isinstance(steps[-1].exception(), HomeAssistantError)
     await asyncio.sleep(0.05)
     assert not dac.changes
+
+
+# aptX restarts Bluetooth, but not the connection over USB.
+
+
+async def test_aptx_over_usb_keeps_the_connection(
+    hass: HomeAssistant, dac: Dac
+) -> None:
+    dac.raw["aptx_enable"] = 1
+    entry = await start(hass, dac)
+    runtime = entry.runtime_data
+    await runtime.async_set_setting(CMD_APTX, 0)
+    # Confirmed by a status on the same connection, so nothing is left open.
+    assert runtime.data.raw["aptx_enable"] == 0
+    assert runtime.control_available
+    assert not hass.data[coordinator._PENDING]
+    assert dac.changes == [(USB, CMD_APTX, {"aptx_enable": 0})]
+    assert dac.kinds == [USB]
+    monitor = runtime.monitor
+    assert set(monitor._failures.values()) == {0}
+    await runtime.async_set_volume(-48)
+    assert dac.kinds == [USB]
+
+
+@pytest.mark.parametrize("fault", [None, "lost", "dropped"])
+async def test_bluetooth_gets_time_to_come_back_after_aptx(
+    hass: HomeAssistant, dac: Dac, fault: str | None
+) -> None:
+    dac.raw["aptx_enable"] = 1
+    entry = await start(hass, dac)
+    runtime = entry.runtime_data
+    monitor = runtime.monitor
+    bluetooth = monitor.targets[1]
+    with patch.object(persistent, "BLUETOOTH_RESTART_DELAY", 0.3):
+        if fault is None:
+            await runtime.async_set_setting(CMD_APTX, 0)
+            dac.lose(USB)
+        else:
+            dac.faults[CMD_APTX] = fault
+            with patch.object(coordinator, "CONFIRMATION_WINDOW", 0.6):
+                assert await failed(runtime.async_set_setting(CMD_APTX, 0))
+        await asyncio.sleep(0.15)
+        assert dac.kinds == [USB]
+        await taken_over(entry, dac, BLUETOOTH)
+    assert dac.kinds == [USB, BLUETOOTH]
+    assert monitor._failures[bluetooth] == 0
+    assert dac.changes == [(USB, CMD_APTX, {"aptx_enable": 0})]
+    if fault == "dropped":
+        # The old value keeps control closed for a while, as for power.
+        assert not runtime.control_available
+        await wait_until(lambda: runtime.control_available)
+    assert runtime.control_available
+    assert runtime.data.raw["aptx_enable"] == int(fault == "dropped")
+
+
+async def lose_bluetooth(entry: ConfigEntry, dac: Dac) -> None:
+    """Refuse Bluetooth once, let it work, and lose it once more, as recorded."""
+    dac.refused[BLUETOOTH] = "no_connectable_device"
+    looks = dac.attempts
+    await wait_until(lambda: dac.attempts > looks)
+    dac.refused.clear()
+    await taken_over(entry, dac, BLUETOOTH)
+    dac.session.invalidate("disconnected")
+    await wait_until(lambda: not dac.open)
+    await taken_over(entry, dac, BLUETOOTH)
+
+
+@KINDS
+@pytest.mark.parametrize("settled", [False, True])
+async def test_bluetooth_that_fails_after_aptx_is_expected(
+    hass: HomeAssistant, dac: Dac, kind: str, settled: bool
+) -> None:
+    """Recorded: it was back after 36 s, and was lost once more after 45 s."""
+    dac.raw["aptx_enable"] = 1
+    entry = await start(hass, dac, kind)
+    runtime = entry.runtime_data
+    monitor = runtime.monitor
+    bluetooth = monitor.targets[1]
+    failures: list[str] = []
+    with (
+        patch.object(persistent, "BLUETOOTH_RESTART_DELAY", 0.05),
+        patch.object(persistent, "BLUETOOTH_UNSTABLE", 0 if settled else 60),
+        patch.object(
+            runtime, "note_failure", lambda error: failures.append(error.reason)
+        ),
+    ):
+        await runtime.async_set_setting(CMD_APTX, 0)
+        dac.plugged = False
+        if kind == USB:
+            dac.lose(USB)
+        await lose_bluetooth(entry, dac)
+    assert runtime.data.raw["aptx_enable"] == 0
+    assert (monitor._failures[bluetooth] > 0) == settled
+    assert ("no_connectable_device" in failures) == settled
+
+
+async def test_aptx_that_was_not_sent_does_not_hold_bluetooth_back(
+    hass: HomeAssistant, dac: Dac
+) -> None:
+    dac.raw["aptx_enable"] = 1
+    entry = await start(hass, dac)
+    dac.faults[CMD_APTX] = "unsent"
+    assert await failed(entry.runtime_data.async_set_setting(CMD_APTX, 0))
+    await taken_over(entry, dac, BLUETOOTH)
+    assert dac.changes == []
+    assert entry.runtime_data.data.raw["aptx_enable"] == 1
+
+
+async def test_aptx_with_usb_as_the_only_connection(
+    hass: HomeAssistant, dac: Dac
+) -> None:
+    dac.raw["aptx_enable"] = 1
+    entry = add_entry(hass, connection=USB)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await entry.runtime_data.async_set_setting(CMD_APTX, 0)
+    dac.session.invalidate("disconnected")
+    await wait_until(lambda: len(dac.sessions) == 2)
+    await taken_over(entry, dac, USB)
+    assert dac.changes == [(USB, CMD_APTX, {"aptx_enable": 0})]
 
 
 # A new volume ends the mute, and the device then plays at the old one for 0.1 s.

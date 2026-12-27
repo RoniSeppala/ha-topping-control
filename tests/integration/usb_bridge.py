@@ -138,7 +138,7 @@ SKIPPED: dict[str, tuple[str, ...]] = {
     "request are the present ones, which test_usb_peq.py checks": (
         "test_a_late_reply_does_not_answer_the_next_query",
     ),
-    "Changes aptX, whose register is not proven": (
+    "Over USB, aptX does not end the connection. test_failover.py has the tests": (
         "test_aptx_recovery_read_outlasts_a_failing_poll",
         "test_aptx_confirmation_survives_a_reload",
         "test_aptx_is_confirmed_on_a_new_connection_and_never_resent",

@@ -115,6 +115,9 @@ UNSUBSCRIBE_TIMEOUT = 5
 # library does not report that, so the shorter interval waits for longer than it takes.
 SHORTEN_DELAY = 5
 DISCONNECT_TIMEOUT = 10
+# After an aptX change over USB, Bluetooth was back only after 33 to 36 s, and was lost
+# once more after about 45 s. Failures in this time are expected.
+BLUETOOTH_UNSTABLE = 60
 # The device needed about 11 s to answer a new connection after an aptX change.
 BLUETOOTH_RESTART_DELAY = 15
 # Delays between attempts to reconnect or to release a failed connection.
