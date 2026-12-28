@@ -49,19 +49,14 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> bool:
     """Require a successful status update and start entry-owned polling."""
-    from homeassistant.const import CONF_ADDRESS, EVENT_HOMEASSISTANT_STOP
+    from homeassistant.const import EVENT_HOMEASSISTANT_STOP
     from homeassistant.core import HassJob
-    from homeassistant.exceptions import ConfigEntryError
 
+    from .connection import check_entry
     from .coordinator import ToppingCoordinator
-    from .errors import ErrorText, translated
 
-    address = entry.data.get(CONF_ADDRESS)
-    if not isinstance(address, str) or not address:
-        raise translated(ConfigEntryError, ErrorText("missing_address"))
-    if entry.unique_id != address.upper():
-        raise translated(ConfigEntryError, ErrorText("inconsistent_identity"))
-    coordinator = ToppingCoordinator(hass, entry, address.upper())
+    check_entry(entry)
+    coordinator = ToppingCoordinator(hass, entry)
 
     await coordinator.media.async_load()
 
@@ -101,8 +96,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> None:
     """Retry any unresolved cleanup, including for entries already unloaded."""
-    from homeassistant.const import CONF_ADDRESS
-
+    from .connection import linked_targets
     from .issues import async_note_adapter, async_note_answer
     from .media import async_remove_record
     from .transport import async_retry_cleanup
@@ -111,7 +105,8 @@ async def async_remove_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> 
     async_note_answer(hass, entry.entry_id)
     if not hass.config_entries.async_entries(entry.domain):
         async_note_adapter(hass, permitted=True)
-    address = entry.data.get(CONF_ADDRESS)
-    if isinstance(address, str) and entry.unique_id == address.upper():
-        await async_retry_cleanup(hass, address)
+    linked = linked_targets(entry)
+    if entry.unique_id in {target.owner for target in linked}:
+        for target in linked:
+            await async_retry_cleanup(hass, target)
         _LOGGER.debug("Entry removal cleanup attempted")

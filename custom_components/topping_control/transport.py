@@ -537,6 +537,21 @@ async def async_retry_cleanup(hass: HomeAssistant, target: Target | str) -> bool
             _schedule_cleanup_retry(hass, target, transaction)
 
 
+async def async_settle(hass: HomeAssistant, target: Target) -> bool:
+    """Release what an earlier connection still holds, and return whether that is all.
+
+    Unlike the result of a cleanup, this is only about what is still open.
+    """
+    transactions = hass.data.get(_TRANSACTIONS, {})
+    if (
+        previous := transactions.get(target.owner)
+    ) is not None and previous.cleanup_waiter is not None:
+        await asyncio.shield(previous.cleanup_waiter)
+    if target.owner in transactions:
+        await async_retry_cleanup(hass, target)
+    return target.owner not in transactions
+
+
 # None is the result of a PEQ query which was given up for a control.
 type _Result = DeviceStatus | CommandAcknowledgement | PeqReply | None
 # What a connection receives, apart from the input levels.

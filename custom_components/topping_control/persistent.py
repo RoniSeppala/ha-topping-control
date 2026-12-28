@@ -9,6 +9,7 @@ from collections.abc import Awaitable, Callable
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
+from .connection import async_look_at_usb, async_settle_others
 from .control import depends_on_peq, is_baseline_fresh, recalls_peq
 from .protocol import (
     CMD_INPUT,
@@ -23,6 +24,7 @@ from .protocol import (
     PROFILE_COMMANDS,
     ROUTING_FIELDS,
     SAVE_COMMANDS,
+    SCENE_COMMANDS,
     DeviceStatus,
     ProtocolError,
     StatusEvent,
@@ -34,15 +36,18 @@ from .transport import (
     BACKOFF,
     BLUETOOTH_RESTART_DELAY,
     CONTROL_WAIT_TIMEOUT,
+    RECALL_SETTLE,
     RESPONSE_TIMEOUT,
+    SCENE_SETTLE,
+    USB,
     Capabilities,
     CommunicationError,
     ControlRejected,
     DeviceSession,
     EditPlan,
     Recall,
+    Target,
     async_persistent_session,
-    bluetooth_target,
     capabilities_of,
     create_session,
     queries_peq,
@@ -60,6 +65,16 @@ MAX_EVENT_DELAY = 2
 # Recorded: a wake at the device ends mute without an event, and the status reports
 # that up to about a second later.
 WAKE_SETTLE = 1.5
+# Between two looks at whether the DAC is on USB.
+PRESENCE_INTERVAL = 2
+# A look normally takes milliseconds. Nothing else waits longer for it.
+PRESENCE_TIMEOUT = 2
+# How long the preferred connection must be there without a break before a return.
+RETURN_AFTER = 60
+# How long to wait after a return that failed: at first, and at most.
+RETURN_WAITS = (300, 3600)
+# Why the monitor itself ends a healthy connection.
+RETURNING = "preferred_connection"
 
 
 class PersistentMonitor:
@@ -68,8 +83,30 @@ class PersistentMonitor:
     def __init__(self, coordinator: ToppingCoordinator, interval: int) -> None:
         self.coordinator = coordinator
         self.interval = interval
+        # The connections that may be used, the preferred one first.
+        self.targets = coordinator.targets
         # The connection that is used, or tried next.
-        self.target = bluetooth_target(coordinator.address)
+        self.target = self.targets[0]
+        # How often another connection took over from the last one that worked.
+        self.switches = 0
+        self._last_ready: Target | None = None
+        # Each connection has its own waiting time, so that a lost one never delays
+        # the other, and two bad ones cannot replace each other all the time.
+        self._not_before = dict.fromkeys(self.targets, 0.0)
+        self._failures = dict.fromkeys(self.targets, 0)
+        # What was seen of the preferred connection while the other one is used.
+        self._presence: object = None
+        self._present_since = self._presence_due = 0.0
+        # What was on USB at the last look, and when it was not this DAC.
+        self._usb_seen: object = None
+        self._usb_other: object = None
+        self._look: asyncio.Task[object] | None = None
+        # From the return to the preferred connection until that one is stable.
+        self._returning = False
+        self._return_at = 0.0
+        self._return_wait = RETURN_WAITS[0]
+        # When the last change that was sent and lost has taken effect.
+        self._change_settles_at = 0.0
         self._loop = asyncio.get_running_loop()
         self._wake = asyncio.Event()
         self._first: asyncio.Future[DeviceStatus | CommunicationError] = (
@@ -82,7 +119,6 @@ class PersistentMonitor:
         self._manual_used = False
         self._expedite = False
         self._retry_waiting = False
-        self._failures = 0
         self._healthy_since: float | None = None
         self._manual_refresh = False
         self._event_first: float | None = None
@@ -133,7 +169,9 @@ class PersistentMonitor:
             self._run(), "TOPPING Control persistent monitoring"
         )
         try:
-            result = await asyncio.wait_for(self._first, timeout=INITIAL_TIMEOUT)
+            result = await asyncio.wait_for(
+                self._first, timeout=INITIAL_TIMEOUT * len(self.targets)
+            )
         except TimeoutError:
             raise CommunicationError("status_deadline", "session", "deadline") from None
         if isinstance(result, CommunicationError):
@@ -168,6 +206,16 @@ class PersistentMonitor:
         if self._task is not None:
             self._task.cancel()
             await asyncio.gather(self._task, return_exceptions=True)
+        if self._look is not None:
+            self._look.cancel()
+
+    def _note_stable(self) -> None:
+        """Forget earlier failures of a connection that has lasted long enough."""
+        self._failures[self.target] = 0
+        self._manual_used = False
+        if self.target == self.targets[0]:
+            self._returning = False
+            self._return_wait = RETURN_WAITS[0]
 
     def _on_lost(self) -> None:
         self.coordinator.invalidate_pending_volume()
@@ -184,8 +232,7 @@ class PersistentMonitor:
             and self._healthy_since is not None
             and self._loop.time() - self._healthy_since >= STABLE_SECONDS
         ):
-            self._failures = 0
-            self._manual_used = False
+            self._note_stable()
         self._ready = False
         self._wake.set()
         if self.coordinator.last_update_success and self.coordinator.data is not None:
@@ -526,6 +573,10 @@ class PersistentMonitor:
             return after
         finally:
             self._controlling = self._control_reconciling = False
+            if was_submitted and session.failure is not None:
+                self._change_settles_at = self._loop.time() + (
+                    SCENE_SETTLE if command in SCENE_COMMANDS else RECALL_SETTLE
+                )
             if self._event_during_control and (
                 not was_submitted or command in SAVE_COMMANDS
             ):
@@ -704,6 +755,12 @@ class PersistentMonitor:
             if not self._ready:
                 self._ready = True
                 self._healthy_since = now
+                if self._last_ready not in (None, self.target):
+                    self.switches += 1
+                    _LOGGER.info(
+                        "%s now uses %s", self.coordinator.name, self.target.kind
+                    )
+                self._last_ready = self.target
                 _LOGGER.debug("Persistent monitoring validated and available")
             self.coordinator.note_answer()
             self.coordinator.reconcile_volume_context(result)
@@ -728,6 +785,32 @@ class PersistentMonitor:
             await asyncio.wait_for(self._wake.wait(), timeout=delay)
         self._wake.clear()
 
+    def _until_presence(self, delay: float) -> float:
+        """Shorten a wait if the preferred connection is looked for meanwhile."""
+        if self.target == self.targets[0]:
+            return delay
+        return min(delay, max(0, self._presence_due - self._loop.time()))
+
+    async def _may_return(self) -> bool:
+        """Whether the preferred connection should replace the present one now."""
+        if self.target == self.targets[0] or self._loop.time() < self._presence_due:
+            return False
+        presence = await self._look_for(self.targets[0])
+        now = self._loop.time()
+        self._presence_due = now + PRESENCE_INTERVAL
+        if not presence or presence != self._presence:
+            self._presence, self._present_since = presence, now
+            return False
+        return (
+            now - self._present_since >= RETURN_AFTER
+            and now >= max(self._return_at, self._not_before[self.targets[0]])
+            # Nothing below waits, so no change can start before the connection ends.
+            and not self._control_dirty
+            and self._pending_control_baseline is None
+            and self._event_due is None
+            and self.coordinator.idle
+        )
+
     async def _monitor(self, session: DeviceSession) -> None:
         await self._retrieve(session)
         while True:
@@ -737,8 +820,10 @@ class PersistentMonitor:
                 self._healthy_since is not None
                 and now - self._healthy_since >= STABLE_SECONDS
             ):
-                self._failures = 0
-                self._manual_used = False
+                self._note_stable()
+            if await self._may_return():
+                session.invalidate(RETURNING)
+                continue
             deadlines: list[float] = []
             entry = self.coordinator.config_entry
             assert entry is not None
@@ -750,22 +835,114 @@ class PersistentMonitor:
                 deadlines.append(self._event_due)
             if not deadlines:
                 # Recheck the system preference without sending a BLE request.
-                await self._wait(self.interval)
+                await self._wait(self._until_presence(self.interval))
                 continue
             due = max(min(deadlines), self._last_retrieve_at + MIN_REQUEST_INTERVAL)
             if due > now:
-                await self._wait(due - now)
+                await self._wait(self._until_presence(due - now))
                 continue
             await self._retrieve(session)
 
+    async def _look_for(self, target: Target) -> object:
+        """Return a false value if an attempt to connect is of no use."""
+        if target.kind != USB:
+            # Only an attempt shows whether the device is there.
+            return True
+        try:
+            presence = await self._look_at_usb()
+        except Exception as error:
+            # Never a reason to give up Bluetooth.
+            _LOGGER.debug("Looking for USB failed: %s", type(error).__name__)
+            return None
+        if not presence:
+            # What is connected next can be this DAC, even if it looks the same.
+            self._usb_other = None
+        elif presence == self._usb_other:
+            # Only opening it shows which DAC it is, so once is enough.
+            return None
+        self._usb_seen = presence
+        return presence
+
+    async def _look_at_usb(self) -> object:
+        """Look for a DAC on USB, but wait only a limited time."""
+        if self._look is not None and not self._look.done():
+            # It can occupy a thread, so another one must not be started.
+            raise TimeoutError
+        self._look = look = self.coordinator.hass.async_create_background_task(
+            async_look_at_usb(self.coordinator.hass),
+            "TOPPING Control look at USB",
+        )
+        await asyncio.wait((look,), timeout=PRESENCE_TIMEOUT)
+        if not look.done() or look.cancelled():
+            raise TimeoutError
+        return look.result()
+
+    async def _present_targets(self) -> list[Target]:
+        """Return the connections that are worth an attempt."""
+        return [item for item in self.targets if await self._look_for(item)]
+
+    def _use(self, target: Target) -> None:
+        """Choose the next connection, on which nothing of the last one counts."""
+        if target == self.target:
+            return
+        self.target = target
+        self.coordinator.drop_requests()
+        # The device may still be applying a change, and does not report every effect.
+        self._wake_settled_at = max(self._wake_settled_at, self._change_settles_at)
+
+    def _note_attempt_failed(self, ended_by: str | None) -> None:
+        """Decide when the connection that has just ended may be tried again."""
+        now = self._loop.time()
+        if ended_by == "bluetooth_restart":
+            # Expected, so it does not count as a failure.
+            delay = BLUETOOTH_RESTART_DELAY
+        else:
+            failures = self._failures[self.target]
+            delay = BACKOFF[failures]
+            self._failures[self.target] = min(failures + 1, len(BACKOFF) - 1)
+        self._not_before[self.target] = now + delay
+        if self._returning:
+            self._returning = False
+            self._return_at = now + self._return_wait
+            self._return_wait = min(2 * self._return_wait, RETURN_WAITS[1])
+        _LOGGER.debug("The %s connection may be tried in %ds", self.target.kind, delay)
+
+    async def _await_next_target(self) -> None:
+        """Wait until a connection may be tried, and choose the one that is due first.
+
+        A DAC that is not on USB costs no attempt, and is tried when it appears.
+        """
+        # Ignore wakeups from invalidation or obsolete refresh requests.
+        self._wake.clear()
+        self._retry_waiting = True
+        looks = any(target.kind == USB for target in self.targets)
+        try:
+            while not self._stopping:
+                present = await self._present_targets()
+                remaining: float = PRESENCE_INTERVAL
+                if present:
+                    target = min(present, key=self._not_before.__getitem__)
+                    due = self._not_before[target] - self._loop.time()
+                    if self._expedite or due <= 0:
+                        self._use(target)
+                        return
+                    remaining = min(due, PRESENCE_INTERVAL) if looks else due
+                await self._wait(remaining)
+        finally:
+            self._retry_waiting = self._expedite = False
+
     async def _run(self) -> None:
         """Own connection generations and bounded automatic recovery."""
+        # The setup tries each of them once. Without any, an attempt tells why.
+        untried = await self._present_targets() or [*self.targets[:1]]
+        self.target = untried.pop(0)
         while not self._stopping:
             self._event_first = self._event_due = None
             self._manual_refresh = self._routing_dirty = self._control_dirty = False
             self._pending_control_baseline = None
             self._full_status_at = None
             self._healthy_since = None
+            self._presence = None
             self._session = session = create_session(
                 self.target,
                 self._on_event,
@@ -776,6 +953,9 @@ class PersistentMonitor:
             session.levels = self.coordinator.levels
             session.on_status = self.coordinator.media.note
             try:
+                await async_settle_others(
+                    self.coordinator.hass, self.coordinator.linked, self.target
+                )
                 async with async_persistent_session(
                     self.coordinator.hass, self.target, session
                 ):
@@ -797,36 +977,25 @@ class PersistentMonitor:
                     # Always wait, so that a lasting error cannot repeat at once.
                     ended_by = None
                 self._on_lost()
+                if self.target.kind == USB and error.reason == "identity_mismatch":
+                    self._usb_other = self._usb_seen
                 if not self._first.done():
-                    # The coordinator counts this failure.
-                    self._first.set_result(error)
-                    return
+                    if not untried:
+                        # The coordinator counts this failure.
+                        self._first.set_result(error)
+                        return
+                    self.coordinator.note_failure(error)
+                    self._use(untried.pop(0))
+                    continue
                 self.coordinator.note_failure(error)
+                _LOGGER.debug("Persistent monitoring failed (%s)", error.reason)
                 if ended_by == "manual_reconnect":
                     continue
-                if ended_by == "bluetooth_restart":
-                    # Expected, so it does not count as a failure.
-                    delay = BLUETOOTH_RESTART_DELAY
-                else:
-                    delay = BACKOFF[self._failures]
-                    self._failures = min(self._failures + 1, len(BACKOFF) - 1)
-                _LOGGER.debug(
-                    "Persistent monitoring failed (%s); retry in %ds",
-                    error.reason,
-                    delay,
-                )
-                # Ignore wakeups from invalidation or obsolete refresh requests.
-                self._wake.clear()
-                deadline = self._loop.time() + delay
-                self._retry_waiting = True
-                try:
-                    while (
-                        not self._stopping
-                        and not self._expedite
-                        and (remaining := deadline - self._loop.time()) > 0
-                    ):
-                        await self._wait(remaining)
-                finally:
-                    self._retry_waiting = self._expedite = False
+                if ended_by == RETURNING:
+                    self._returning = True
+                    self._use(self.targets[0])
+                    continue
+                self._note_attempt_failed(ended_by)
+                await self._await_next_target()
             finally:
                 self._session = None
