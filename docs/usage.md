@@ -94,15 +94,6 @@ Entities, history, volume limits and the other options stay as they are. **Recon
 
 If the DAC already has two entries, Home Assistant does not combine them. Write down the options of the one you do not want to keep, delete it, and then add its connection to the other one.
 
-### What is missing over USB
-
-While USB is in use, these are unavailable, also if you have added Bluetooth:
-
-- **Bluetooth audio**, **aptX**, **USB mode** and **Line out mode**
-- the choice **12V** of **Power trigger**. The other two work
-
-**If you need one of them, set the option Connection to Only Bluetooth.**
-
 ### If a connection is lost
 
 The sensor **Connection in use** shows which connection is used now. With **Automatic**, this happens if you pull out the USB cable:
@@ -790,7 +781,6 @@ If a card is missing or shows "Custom element doesn't exist":
 | "The Bluetooth connection could not be closed" | Wait a minute. The integration keeps trying, and connects again only after the old connection is closed. If that does not help, restart the Bluetooth proxy |
 | Home Assistant does not find the DAC on USB, or is not allowed to use it | See [set up USB](#set-up-usb) and [access to the USB connection](#access-to-the-usb-connection) |
 | Setup says that the settings over Bluetooth and over USB are not the same | Check that both connections lead to the same DAC. Then do not change anything on it for a moment, and try again |
-| A setting is unavailable only while USB is in use | A few are [missing over USB](#what-is-missing-over-usb) |
 | The TOPPING app cannot connect | Turn off **Monitoring enabled** in the options while you use the app |
 
 ### Another Bluetooth connection
