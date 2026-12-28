@@ -194,7 +194,7 @@ The numbers are those of the [Bluetooth commands](control-protocol.md). The inte
 
 ## PEQ
 
-On 27 December 2026 the same DX5 II (V2.63) was read and changed through these registers, muted at -90 dB, and every result was compared with the PEQ over Bluetooth. Names with `ä`, what is held for another filter, the channel mode and the reports after several names were tested on 28 December 2026 with the same DAC and firmware. The names and the layout come from the scripts of TOPPING's own web tool (home.toppingaudio.com), read on the same day. No code was copied. **No frames were kept as a fixture**, because they contain names of profiles, so the tests use invented profiles in the same layout.
+On 27 December 2026 the same DX5 II (V2.63) was read and changed through these registers, muted at -90 dB, and every result was compared with the PEQ over Bluetooth. Names with `ä`, what is held for another filter, the channel mode, the reports after several names, [writes during an upload](#writing-while-the-profiles-are-sent) and selections by another program were tested on 28 December 2026 with the same DAC and firmware. The names and the layout come from the scripts of TOPPING's own web tool (home.toppingaudio.com), read on the same day. No code was copied. **No frames were kept as a fixture**, because they contain names of profiles, so the tests use invented profiles in the same layout.
 
 | Register | Write | Evidence |
 | --- | --- | --- |
@@ -242,6 +242,19 @@ The preamp of the left channel is `9c01` and its on value `9c02`, that of the ri
 
 These registers do not say which profile they belong to. It is always the selected one.
 
+### Writing while the profiles are sent
+
+**The device loses values that are written while it sends its profiles.** All 20 filters of a test profile were written as 100 frames with 10 ms between them, and nothing else used the device (V2.63, muted at -90 dB, 28 December 2026):
+
+| Condition | Result | Evidence |
+| --- | --- | --- |
+| No upload | All 100 values were stored in 4 of 4 rounds. 380 more writes, each after the report of the one before, also lost nothing, including new profiles | Verified (hardware) |
+| Uploads running, requested again every 0.7 s | 2 of 100 values were not stored in 4 of 4 rounds: always frames 22 and 23, the frequency and gain of filter 3 left. All the others were stored, and no other profile changed | Verified (hardware) |
+| 600 writes of one register during uploads | Every value was reported. So a report does not prove that a value was stored | Verified (hardware) |
+| Time until a report during an upload | Up to 1.6 s | Verified (hardware) |
+
+That a queue in the device is full then is **inferred**. What it does with a request for the profiles during an upload, and what a new profile contains in the place of a lost value, is **unknown**.
+
 ### Names and new profiles
 
 - **Another name:** `110c` with the number of the profile, a pause of 50 ms, then `110d` with count 4 and numbers 0 to 3. They have 16 bytes, low byte first, filled with zeros. The other names stayed (verified (hardware)). `Test ä` with the bytes above was the same when it was read over Bluetooth (verified (hardware)).
@@ -252,13 +265,13 @@ These registers do not say which profile they belong to. It is always the select
 
 | Change | Reports |
 | --- | --- |
-| `110e` | `110e`, `1206`, `7132`, `1206` |
+| `110e` | `110e` with the new number. In 6 of 6 selections by another program on 28 December 2026, `110e` came after 2 ms, `7132` after 38 ms and **no `1206`** within 1 to 3 s, although the profiles that were read then showed the new selection (verified (hardware)). Earlier, `1206` also came before and after `7132`. When it does is unknown, so `110e` alone counts |
 | `7132` | `1204` = `c0` (off) or `c1` (on) after 11 to 12 ms, then `7132` after 14 to 15 ms |
 | `9x01` to `9c04` | The register with the written value, at once |
 | `110c`, `110d` | Every frame with the same count, number and value: `110c` after 7 ms, each `110d` after 6 to 15 ms. **`1206` with the active profile only sometimes:** once 99 ms after `110c` was written and 35 ms after the last `110d` was reported, but not within 1.5 s after several other names, of the active profile and of another one |
 | `110b` | Every frame with the same count, number and value: the first after 5 ms, the last after 291 ms. Then `1206` with the new profile, 351 ms after the first frame was written. Nothing else in 1.9 s |
 
-The last two rows are **recorded**, the one for `110b` once. When `1206` follows a name is unknown, so nothing may depend on it. Unlike after `110e`, `7132` and a second `1206` do not follow.
+The last two rows are **recorded**, the one for `110b` once. When `1206` follows a name is unknown, so nothing may depend on it. Unlike after `110e`, `7132` does not follow.
 
 ## Input level
 

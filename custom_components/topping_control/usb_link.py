@@ -110,6 +110,12 @@ UNREPORTED_WAIT = 0.25
 # The same after a new profile. Recorded once: 0.35 s after the first of its values.
 # The profiles are read after that in any case.
 PROFILE_WAIT = 2
+# How long an edit waits for the end of an upload. 10 profiles take about 1.9 s.
+UPLOAD_LIMIT = 4
+# An upload of which nothing has arrived for this long is over, or its request was lost.
+# During uploads, the reports of other changes came up to 1.6 s late.
+UPLOAD_LOST = 2
+UPLOAD_CHECK = 0.02
 # The device sends input levels for up to 12 s after each heartbeat.
 HEARTBEAT_INTERVAL = 5
 # How often to look whether somebody wants the levels.
@@ -591,24 +597,18 @@ class UsbSession(DeviceSession):
     async def _transmit(self, request: transport._Request) -> None:
         link = self._link
         assert link is not None
-        # What has already arrived counts for the change and the checks before the write.
-        while link.deliver():
-            pass
+        # All waits together. After this, the status is too old for the write anyway.
+        until = self._loop.time() + transport.CONTROL_STATUS_MAX_AGE
+        while True:
+            # What has already arrived counts for the change and the checks before the
+            # write.
+            while link.deliver():
+                pass
+            change = self._build(request)
+            if change is None or len(change.frames) == 1 or not self.peq_busy:
+                break
+            await self._until_peq_ready(until)
         self.check_live()
-        change: UsbWrite | None = None
-        if request.command not in (CMD_STATUS, CMD_PEQ_STATE):
-            try:
-                change = build_change(
-                    request.command,
-                    request.arguments,
-                    self._decoder.held,
-                    None if self.peq is None else self.peq.shown,
-                )
-            except ProtocolError as error:
-                _LOGGER.debug("Transaction %d: %s", self.number, error)
-                raise ControlRejected(
-                    ErrorText("control_unavailable"), "control", "not_ready"
-                ) from None
         self._submit(request)
         self._superseded = 0
         if change is None:
@@ -634,6 +634,58 @@ class UsbSession(DeviceSession):
                 request.response,
             )
             request.response.add_done_callback(lambda _: timer.cancel())
+
+    def _build(self, request: transport._Request) -> UsbWrite | None:
+        """Return the frames of a change, or None for a request to read."""
+        if request.command in (CMD_STATUS, CMD_PEQ_STATE):
+            return None
+        try:
+            return build_change(
+                request.command,
+                request.arguments,
+                self._decoder.held,
+                None if self.peq is None else self.peq.shown,
+            )
+        except ProtocolError as error:
+            # A lost connection is the better reason.
+            self.check_live()
+            _LOGGER.debug("Transaction %d: %s", self.number, error)
+            raise ControlRejected(
+                ErrorText("control_unavailable"), "control", "not_ready"
+            ) from None
+
+    @property
+    def peq_busy(self) -> bool:
+        return self._decoder.uploading
+
+    async def _until_peq_ready(self, until: float | None = None) -> None:
+        """Wait for the end of every upload, also of those that nobody here wants.
+
+        The device loses some of the values that are written during one. Mute and
+        standby do not wait for this: the edit is given up, and nothing was written.
+        """
+        assert self.peq is not None
+        seen = self._decoder.upload_reports
+        changed_at = self._loop.time()
+        if until is None:
+            until = changed_at + UPLOAD_LIMIT
+        while self.peq_busy:
+            if self.peq.control_waiting.is_set():
+                raise ControlRejected(
+                    "mute_or_standby_requested", "control", "not_ready"
+                )
+            now = self._loop.time()
+            if self._decoder.upload_reports != seen:
+                seen, changed_at = self._decoder.upload_reports, now
+            elif now - changed_at >= UPLOAD_LOST:
+                # A profile that was just reported again still needs its timer, so this
+                # must not go on without the sleep.
+                self._decoder.forget_uploads()
+            if now >= until:
+                raise ControlRejected(ErrorText("control_busy"), "control", "not_ready")
+            await asyncio.sleep(UPLOAD_CHECK)
+            if self.failure is not None:
+                raise self.failure
 
     def _expect(self, command: int, change: UsbWrite) -> None:
         """Note which reports belong to a change that is written now."""

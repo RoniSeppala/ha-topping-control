@@ -3,6 +3,7 @@
 import asyncio
 import logging
 import os
+import signal
 import time
 from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import asynccontextmanager
@@ -298,6 +299,49 @@ async def test_a_change_at_the_device_makes_the_filters_old(
 # Selecting, and on or off
 
 
+@pytest.mark.parametrize("follows", [False, True])
+async def test_another_program_selects_a_profile(
+    hass: HomeAssistant, dac: UsbDac, follows: bool
+) -> None:
+    """The report of the selection is enough. The active profile may not follow."""
+    dac.reports_selected = follows
+    async with tracked(hass) as (session, peq):
+        dac.select(1)
+        await wait_until(lambda: peq.reported["peq_index"] == 2)
+        assert peq.stale and peq.shown is None
+        await asyncio.sleep(0.1)
+        # The active profile, if it follows, is no further change.
+        assert [(event.field, event.value) for event in session.events] == [
+            ("peq_index", 2)
+        ]
+        with pytest.raises(transport.ControlRejected):
+            await change(
+                session, replace(preamp_edit(1, BOTH, gain=-3), profile=("Invented", 2))
+            )
+        assert edits(dac) == []
+        assert await session.read_peq()
+        assert peq.shown is not None and peq.shown.slot == 2
+        # From now on, the same number is news again.
+        session.events.clear()
+        dac.report_active()
+        await wait_until(lambda: peq.stale)
+
+
+@pytest.mark.parametrize("follows", [False, True])
+async def test_select_with_and_without_the_active_profile(
+    hass: HomeAssistant, dac: UsbDac, follows: bool
+) -> None:
+    dac.reports_selected = follows
+    async with tracked(hass) as (session, peq):
+        await control(session, CMD_PEQ_SLOT, 2)
+        # What another program changes now belongs to the new profile.
+        dac.hold(0x9103, -20)
+        await wait_until(lambda: peq.stale)
+        assert peq.reported["peq_index"] == 2
+        assert await session.read_peq()
+        assert peq.shown is not None and peq.shown.slot == 2
+
+
 async def test_select_and_mute_at_once(hass: HomeAssistant, dac: UsbDac) -> None:
     """The last report of the selection comes after the one that is the reply."""
     async with tracked(hass) as (session, peq):
@@ -341,6 +385,314 @@ async def test_the_recorded_reports_of_the_peq_switch(
     assert item["sent"] in [data[1:].hex() for data in dac.written]
     sent = [[data.hex() for data in call.args] for call in send.call_args_list]
     assert [data for _, data in item["reports"]] in sent
+
+
+# Other uploads. The device loses values that are written during one
+
+
+CHANGES: list[PeqChange] = [
+    filter_edit(1, BOTH, 1, gain=-3.5),
+    preamp_edit(1, BOTH, gain=-6),
+    RenameProfile(2, "Renamed", ("Invented", "Other")),
+    AddProfile("Added", FLAT),
+]
+
+
+async def abandon(session: Watched, peq: PeqTracker) -> None:
+    """Request the profiles, and let a control go first."""
+    with patch.object(transport, "PEQ_HANDOVER", 0.05), peq.let_pass(True):
+        assert not await session.read_peq(required=True)
+
+
+@pytest.mark.parametrize("item", CHANGES)
+@pytest.mark.parametrize("queue", [0, 1])
+@pytest.mark.parametrize("start", ["foreign", "abandoned", "not begun"])
+async def test_a_change_waits_for_the_end_of_an_upload(
+    hass: HomeAssistant, dac: UsbDac, item: PeqChange, start: str, queue: int
+) -> None:
+    dac.slow_upload, dac.queue = True, queue
+    async with tracked(hass) as (session, peq):
+        if start == "foreign":
+            dac.upload()
+            await wait_until(lambda: dac.uploading == 1)
+            await asyncio.sleep(0.05)
+        else:
+            if start == "not begun":
+
+                def later() -> None:
+                    dac.on_get_profiles = dac.upload
+                    dac.ports.loop.call_later(0.3, dac.upload)
+
+                dac.on_get_profiles = later
+            await abandon(session, peq)
+            assert dac.uploading == (start == "abandoned")
+        await change(session, item)
+        assert dac.queued == 0
+        assert session.failure is None and session.events == []
+    assert edits(dac)
+
+
+@pytest.mark.parametrize("item", CHANGES)
+async def test_an_upload_that_begins_just_before_the_write(
+    hass: HomeAssistant, dac: UsbDac, item: PeqChange
+) -> None:
+    dac.slow_upload, dac.queue = True, 0
+    async with tracked(hass) as (session, _):
+        check = session._check_before_write
+        begun = False
+
+        def begin(*args: Any) -> None:
+            nonlocal begun
+            check(*args)
+            if not begun:
+                begun = True
+                dac.upload()
+                # The status was read, and the first reports have arrived.
+                time.sleep(0.01)
+
+        transmit = session._transmit
+
+        async def after_the_first_reports(request: Any) -> None:
+            if begun and request.before_write is not None:
+                await asyncio.sleep(0.05)
+            await transmit(request)
+
+        with (
+            patch.object(session, "_check_before_write", begin),
+            patch.object(session, "_transmit", after_the_first_reports),
+        ):
+            await change(session, item)
+        assert dac.queued == 0
+
+
+@pytest.mark.parametrize("item", CHANGES)
+async def test_uploads_without_an_end_prevent_a_change(
+    hass: HomeAssistant, dac: UsbDac, item: PeqChange
+) -> None:
+    """Nothing is written, and the connection stays."""
+    dac.slow_upload = True
+    async with tracked(hass) as (session, peq):
+
+        async def ask_again() -> None:
+            while True:
+                await dac.upload_slowly()
+
+        asking = asyncio.create_task(ask_again())
+        await asyncio.sleep(0.05)
+        try:
+            with (
+                patch.object(usb_link, "UPLOAD_LIMIT", 0.6),
+                pytest.raises(transport.ControlRejected) as error,
+            ):
+                await change(session, item)
+        finally:
+            asking.cancel()
+            await asyncio.gather(asking, return_exceptions=True)
+        assert "control_busy" in repr(error.value.__dict__)
+        assert edits(dac) == [] and session.failure is None
+        # The last one has no end, so only the silence tells that it is over.
+        with patch.object(usb_link, "UPLOAD_LOST", 0.2):
+            await change(session, item)
+        assert peq.shown is not None
+
+
+async def test_a_request_that_the_device_has_dropped(
+    hass: HomeAssistant, dac: UsbDac
+) -> None:
+    """It delays the next change once, but does not prevent it."""
+    async with tracked(hass) as (session, peq):
+        dac.on_get_profiles = lambda: None
+        await abandon(session, peq)
+        dac.on_get_profiles = dac.upload
+        with patch.object(usb_link, "UPLOAD_LOST", 0.3):
+            started = time.monotonic()
+            await change(session, CHANGES[0])
+            assert time.monotonic() - started >= 0.3
+        with patch.object(usb_link, "UPLOAD_LOST", 60):
+            async with asyncio.timeout(3):
+                await change(session, CHANGES[1])
+
+
+@pytest.mark.parametrize("before", [0.2, 0.04, 0.02, 0])
+async def test_the_active_profile_is_reported_at_the_end_of_the_wait(
+    hass: HomeAssistant, dac: UsbDac, before: float
+) -> None:
+    """It could be the beginning of an upload. The event loop must go on meanwhile."""
+
+    def blocked(*_: object) -> None:
+        raise AssertionError("The event loop is blocked")
+
+    async with tracked(hass) as (session, peq):
+        dac.on_get_profiles = lambda: None
+        await abandon(session, peq)
+        dac.on_get_profiles = dac.upload
+        previous = signal.signal(signal.SIGALRM, blocked)
+        signal.setitimer(signal.ITIMER_REAL, 5)
+        try:
+            with patch.object(usb_link, "UPLOAD_LOST", 0.3):
+                asyncio.get_running_loop().call_later(0.3 - before, dac.report_active)
+                await change(session, CHANGES[0])
+        finally:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.signal(signal.SIGALRM, previous)
+        assert session.failure is None
+
+
+async def test_uploads_one_after_the_other_before_the_write(
+    hass: HomeAssistant, dac: UsbDac
+) -> None:
+    """All waits before one write have a common limit, and the connection stays."""
+    async with tracked(hass) as (session, _):
+        transmit, wait = session._transmit, session._until_peq_ready
+        timers: list[asyncio.TimerHandle] = []
+
+        async def begin(request: Any) -> None:
+            if request.before_write is not None:
+                dac.send(*dac.upload_reports()[:9])
+                await asyncio.sleep(0.05)
+            await transmit(request)
+
+        async def then_the_next(*args: Any) -> None:
+            if not session.peq_busy:
+                return
+            timers.append(
+                dac.ports.loop.call_later(0.15, lambda: dac.send(*dac.upload_reports()))
+            )
+            await wait(*args)
+            # The next one has begun, but its reports are still waiting.
+            session._decoder._arriving = True
+
+        with (
+            patch.object(session, "_transmit", begin),
+            patch.object(session, "_until_peq_ready", then_the_next),
+            patch.object(transport, "WRITE_TIMEOUT", 1),
+            patch.object(transport, "CONTROL_STATUS_MAX_AGE", 0.5),
+            pytest.raises(transport.ControlRejected),
+        ):
+            await change(session, CHANGES[0])
+        for timer in timers:
+            timer.cancel()
+        assert session.failure is None
+    assert edits(dac) == []
+
+
+async def test_another_selection_while_a_change_waits(
+    hass: HomeAssistant, dac: UsbDac
+) -> None:
+    """The change was meant for another profile. The connection stays."""
+    dac.slow_upload = True
+    async with tracked(hass) as (session, peq):
+        dac.upload()
+        await asyncio.sleep(0.05)
+        asyncio.get_running_loop().call_later(0.1, dac.select, 1)
+        item = replace(preamp_edit(1, BOTH, gain=-3), profile=("Invented", 2))
+        with pytest.raises(transport.ControlRejected):
+            await change(session, item)
+        assert session.failure is None
+        assert peq.shown is not None and peq.shown.slot == 2
+    assert edits(dac) == []
+
+
+async def test_mute_does_not_wait_for_a_change_that_waits(
+    hass: HomeAssistant, dac: UsbDac
+) -> None:
+    dac.slow_upload = True
+    dac.profiles = [profile(f"Invented {at}") for at in range(8)]
+    async with tracked(hass) as (session, peq):
+        dac.upload()
+        await asyncio.sleep(0.05)
+        edit = asyncio.create_task(change(session, preamp_edit(1, BOTH, gain=-3)))
+        await asyncio.sleep(0.1)
+        assert not edit.done()
+        with peq.let_pass(True):
+            async with asyncio.timeout(0.2):
+                with pytest.raises(transport.ControlRejected) as error:
+                    await edit
+            assert "mute_or_standby_requested" in repr(error.value.__dict__)
+            assert (await control(session, CMD_MUTE, 1)).raw["is_mute"] == 1
+        # All of that happened during the upload.
+        assert dac.uploading == 1 and session.failure is None
+    assert [register for register, _ in edits(dac)] == [0x7103]
+
+
+@pytest.mark.parametrize(
+    ("command", "value"), [(CMD_MUTE, 1), (CMD_PEQ_ENABLE, 0), (CMD_PEQ_SLOT, 2)]
+)
+async def test_a_single_frame_does_not_wait_for_an_upload(
+    hass: HomeAssistant, dac: UsbDac, command: int, value: int
+) -> None:
+    dac.slow_upload = True
+    dac.profiles = [profile(f"Invented {at}") for at in range(8)]
+    async with tracked(hass) as (session, _):
+        dac.upload()
+        await asyncio.sleep(0.05)
+        uploading: list[int] = []
+        receive = dac.receive
+
+        def note(data: bytes) -> None:
+            uploading.append(dac.uploading)
+            receive(data)
+
+        dac.receive = note  # type: ignore[method-assign]
+        await control(session, command, value)
+        # The status before it and the change itself.
+        assert uploading[:2] == [1, 1]
+
+
+@pytest.mark.parametrize("end", ["cancelled", "unplugged"])
+async def test_a_wait_for_an_upload_that_is_interrupted(
+    hass: HomeAssistant, dac: UsbDac, end: str
+) -> None:
+    dac.slow_upload = True
+    expected = (
+        asyncio.CancelledError if end == "cancelled" else transport.CommunicationError
+    )
+    dac.profiles = [profile(f"Invented {at}") for at in range(8)]
+    async with tracked(hass) as (session, _):
+        dac.upload()
+        await asyncio.sleep(0.05)
+        edit = asyncio.create_task(change(session, preamp_edit(1, BOTH, gain=-3)))
+        await asyncio.sleep(0.1)
+        if end == "cancelled":
+            edit.cancel()
+        else:
+            dac.unplug()
+        async with asyncio.timeout(1):
+            with pytest.raises(expected):
+                await edit
+        assert session.failure is not None
+    assert edits(dac) == []
+
+
+@pytest.mark.parametrize(
+    ("instead", "message"), [(0, "verification_failed"), (1000, "peq_profile_differs")]
+)
+async def test_values_that_are_lost_are_noticed(
+    hass: HomeAssistant, dac: UsbDac, instead: int, message: str
+) -> None:
+    """An upload can begin during the write. The device still reports every value."""
+    async with tracked(hass) as (session, peq):
+        dac.slow_upload, dac.instead = True, instead
+        change_peq, added = dac.change_peq, 0
+
+        def begin(register: int, value: int, count: int, index: int) -> None:
+            nonlocal added
+            added += register == ADD
+            if added == 1 and register == ADD:
+                dac.upload()
+                dac.uploading += 1
+            change_peq(register, value, count, index)
+            if added == 74 and register == ADD:
+                dac.uploading -= 1
+
+        dac.change_peq = begin  # type: ignore[method-assign]
+        with pytest.raises(transport.ControlRejected) as error:
+            await change(session, AddProfile("Added", FLAT))
+        assert error.value.reason == "state_mismatch"
+        assert message in repr(error.value.__dict__)
+        # It stays in the device, and is shown if its values make sense.
+        assert len(dac.profiles) == 3 and session.failure is None
+        assert (peq.shown is not None) == (instead > 0)
 
 
 # Editing

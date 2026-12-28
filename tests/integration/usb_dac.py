@@ -121,6 +121,10 @@ UNITY = 2**25
 # and the time between two reports of an upload (627 in 1.53 s).
 RENAMED_AFTER, ADDED_AFTER = 0.035, 0.06
 UPLOAD_PACE = 0.00244
+# Of 100 values that were written during uploads, the real device stored the first 21,
+# lost the next two and stored the others. In another test it reported every value during
+# uploads. That a queue was full is inferred.
+QUEUE, LOST = 21, 2
 
 
 def profile(name: str, *filters: tuple[int, int, int, int, int]) -> list[int]:
@@ -244,6 +248,17 @@ class UsbDac:
         self.on_get_profiles: Callable[[], None] = self.upload
         # Whether an upload takes as long as recorded, so that others get in between.
         self.slow_upload = False
+        # The uploads that are running, and what was written to the PEQ during them.
+        self.uploading = 0
+        self.upload_lock = asyncio.Lock()
+        self.queue = QUEUE
+        self.queued = 0
+        # What a new name or profile has in the place of a lost value. For the real
+        # device this is unknown.
+        self.instead = 0
+        # Whether a selection is followed by the active profile. When another program
+        # made it, the real device did not do that in 6 of 6 cases.
+        self.reports_selected = True
         self.heartbeats = 0
 
     # What happens at the device
@@ -306,10 +321,29 @@ class UsbDac:
             self.send(*self.upload_reports())
 
     async def upload_slowly(self) -> None:
-        reports = self.upload_reports()
-        for at in range(0, len(reports), 4):
-            self.send(*reports[at : at + 4])
-            await asyncio.sleep(4 * UPLOAD_PACE)
+        """Send all profiles after those of an earlier request.
+
+        What the real device does with a request during an upload is unknown.
+        """
+        self.uploading += 1
+        try:
+            async with self.upload_lock:
+                reports = self.upload_reports()
+                for at in range(0, len(reports), 4):
+                    if at:
+                        await asyncio.sleep(4 * UPLOAD_PACE)
+                    self.send(*reports[at : at + 4])
+        finally:
+            self.uploading -= 1
+            if not self.uploading:
+                self.queued = 0
+
+    def stores(self) -> bool:
+        """Whether a value that is written now is stored. It is reported in any case."""
+        if not self.uploading:
+            return True
+        self.queued += 1
+        return not self.queue < self.queued <= self.queue + LOST
 
     def report_active(self) -> None:
         """Report the active profile once, as after a new name or a new profile."""
@@ -338,13 +372,10 @@ class UsbDac:
         return result
 
     def select(self, index: int) -> None:
+        """Select a profile, also for another program."""
         self.active = index
-        for register, number, place in (
-            (ACTIVE, index, 1),
-            (PEQ_ON, self.peq_on, 0),
-            (ACTIVE, index, 1),
-        ):
-            self.send(report(register, number, index=place))
+        active = [report(ACTIVE, index, index=1)] if self.reports_selected else []
+        self.send(report(SELECT, index), *active, report(PEQ_ON, self.peq_on), *active)
 
     def change_peq(self, register: int, value: int, count: int, index: int) -> None:
         """Do what was recorded for a write to a register of the PEQ."""
@@ -358,18 +389,18 @@ class UsbDac:
             self.peq_on = value
             self.send(report(0x1204, 0xC0 + value, index=1), report(PEQ_ON, value))
         elif register == SELECT:
-            self.send(report(SELECT, value))
             self.select(value)
         elif register == RENAME_INDEX:
             self.send(report(register, value, count, index))
-            self.renamed = value
+            if self.stores():
+                self.renamed = value
         elif register == RENAME_NAME:
             assert count == 4
             self.send(report(register, value, count, index))
             if index == 0:
                 self.parts = []
             assert index == len(self.parts)
-            self.parts.append(value & 0xFFFFFFFF)
+            self.parts.append(value & 0xFFFFFFFF if self.stores() else self.instead)
             if len(self.parts) == 4:
                 self.report_active_later(RENAMED_AFTER)
             if len(self.parts) == 4 and self.effective:
@@ -383,7 +414,7 @@ class UsbDac:
             if index == 0:
                 self.parts = []
             assert index == len(self.parts)
-            self.parts.append(value & 0xFFFFFFFF)
+            self.parts.append(value & 0xFFFFFFFF if self.stores() else self.instead)
             if len(self.parts) == 74 and self.effective:
                 self.profiles.append([*self.parts, 0, 0, 0, 0])
                 self.active = len(self.profiles) - 1
@@ -394,6 +425,8 @@ class UsbDac:
     def hold(self, register: int, value: int) -> None:
         """Report a value of an edit at once, and apply it with the on value."""
         self.send(report(register, value))
+        if not self.stores():
+            return
         self.held[register] = value
         if register > 0x9C00:
             if register % 2:

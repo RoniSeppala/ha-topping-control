@@ -27,6 +27,7 @@ from custom_components.topping_control.protocol import (
     PeqReply,
     ProtocolError,
     StatusEvent,
+    UnrecognisedEvent,
 )
 from custom_components.topping_control.usb_protocol import (
     HEARTBEAT,
@@ -433,6 +434,95 @@ def test_a_missing_report_of_our_edit_is_not_awaited_for_ever() -> None:
     assert decoded(decoder, report(*write.before[0])) == [
         StatusEvent("peq_index", 1, True)
     ]
+
+
+def test_an_upload_is_known_until_its_end() -> None:
+    """Whether it was requested here or not, and also after it is no longer wanted."""
+    decoder = ready()
+    whole = upload(numbers())
+    decoded(decoder, *whole)
+    assert not decoder.uploading
+    for item in whole[:-1]:
+        decoded(decoder, item)
+        assert decoder.uploading
+    decoded(decoder, whole[-1])
+    assert not decoder.uploading
+    decoder.request_profiles()
+    decoder.abandon_profiles()
+    assert decoder.uploading
+    decoded(decoder, *whole[:-1])
+    decoder.abandon_profiles()
+    assert decoder.uploading
+    decoded(decoder, whole[-1])
+    assert not decoder.uploading
+
+
+def test_a_request_during_an_upload_can_give_another_one() -> None:
+    decoder = ready()
+    whole = upload(numbers())
+    decoded(decoder, *whole[:40])
+    decoder.request_profiles()
+    assert decoded(decoder, *whole[40:]) == [SupersededProfiles()]
+    decoder.request_profiles()
+    (reply,) = decoded(decoder, *whole)
+    # The device may still answer the other request.
+    assert isinstance(reply, PeqReply) and decoder.uploading
+    decoded(decoder, *whole)
+    assert not decoder.uploading
+
+
+def test_the_rest_of_an_upload_that_nobody_saw_begin() -> None:
+    decoder = ready()
+    decoded(decoder, *upload(numbers())[40:50])
+    assert decoder.uploading
+    decoder.forget_uploads()
+    assert not decoder.uploading
+
+
+@pytest.mark.parametrize("uploading", [False, True])
+def test_an_on_value_during_an_upload_may_not_be_stored(uploading: bool) -> None:
+    """Its report does not tell. So what was held before may still be held."""
+    decoder = ready()
+    if uploading:
+        decoded(decoder, *upload(numbers())[:40])
+    decoded(decoder, report(0x9103, 5), report(0x9105, 1))
+    assert bool(decoder.held) == uploading
+
+
+@pytest.mark.parametrize("follow", [0, 1, 2])
+def test_a_selection_by_another_program(follow: int) -> None:
+    """The active profile that follows, or does not, is no further news."""
+    decoder = ready()
+    whole = upload(numbers(), numbers(b"Other"))
+    decoded(decoder, *whole)
+    active = report(0x1206, 1, 1, 1)
+    selected = StatusEvent("peq_index", 2, True)
+    assert decoded(decoder, report(0x110E, 1), *[active] * follow) == [selected]
+    assert decoder.active_slot == 2 and not decoder.has_pending
+    # An upload ends that. After it, the same number is news again.
+    decoded(decoder, *upload(numbers(), numbers(b"Other"), active=1))
+    assert decoded(decoder, active) == []
+    assert decoder.take_pending() == selected
+
+
+def test_the_same_or_an_impossible_selection() -> None:
+    decoder = ready()
+    decoded(decoder, *upload(numbers()))
+    same = StatusEvent("peq_index", 1, True)
+    assert decoded(decoder, report(0x110E, 0)) == [same]
+    assert decoded(decoder, report(0x110E, 10)) == [UnrecognisedEvent(0x1206)]
+    assert decoder.active_slot is None
+
+
+@pytest.mark.parametrize("follow", [0, 1, 2])
+def test_a_selection_during_an_upload(follow: int) -> None:
+    decoder = ready()
+    decoded(decoder, *upload(numbers()))
+    decoder.request_profiles()
+    whole = upload(numbers(), numbers(b"Other"))
+    selection = [report(0x110E, 1), *[report(0x1206, 1, 1, 1)] * follow]
+    messages = decoded(decoder, *whole[:40], *selection, *whole[40:])
+    assert messages == [StatusEvent("peq_index", 2, True), PeqReply(None)]
 
 
 def test_no_part_of_a_name_is_in_a_representation() -> None:

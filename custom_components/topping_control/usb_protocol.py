@@ -837,6 +837,14 @@ class UsbDecoder:
         self._upload: _Upload | None = None
         # The profiles have changed since the last request, and an event has said so.
         self._outdated = False
+        # Uploads that were requested here and have not begun, whether or not anybody
+        # still wants them, and whether one is arriving, whoever asked for it.
+        self._expected = 0
+        self._arriving = False
+        # Counts everything that shows that an upload is still going on.
+        self.upload_reports = 0
+        # The active profile can follow a selection by somebody else this many times.
+        self._following = 0
         # The filters and preamps with a value that the device may still hold back. The
         # caller keeps them for the next connection.
         self.held: set[Group] = set()
@@ -878,7 +886,21 @@ class UsbDecoder:
             # A repeated request does not make an upload better that is arriving.
             self._torn = False
         self._outdated = False
+        self._expected += 1
         return PROFILES_REQUEST
+
+    @property
+    def uploading(self) -> bool:
+        """Whether the device sends its profiles or is about to, for anybody.
+
+        It loses values that are written meanwhile, although it reports them.
+        """
+        return self._arriving or self._expected > 0 or self._active_again
+
+    def forget_uploads(self) -> None:
+        """Expect no more of any upload, because none has been arriving for long."""
+        self._arriving = False
+        self._expected = 0
 
     def abandon_profiles(self) -> None:
         """Ignore the profiles that were requested, also if they are arriving."""
@@ -964,7 +986,11 @@ class UsbDecoder:
     def _add_profile(self, record: Record) -> PeqReply | SupersededProfiles | None:
         """Collect an upload, which is complete and in order, or is none."""
         place = (record.count, record.index)
+        self._arriving = True
+        self.upload_reports += 1
         if place == (2, 0):
+            self._expected = max(0, self._expected - 1)
+            self._following = 0
             # A second request can start it again.
             self._upload = _Upload(self._wanted)
         if (upload := self._upload) is None:
@@ -979,6 +1005,7 @@ class UsbDecoder:
         if not upload.complete:
             return None
         self._upload = None
+        self._arriving = False
         if not upload.requested:
             # The device may have dropped our request because of it.
             return SupersededProfiles() if self._wanted else None
@@ -1012,7 +1039,12 @@ class UsbDecoder:
             self._written = None
             return WriteReport(event)
         if known not in (None, active):
+            self._following = 0
             return event
+        if self._following:
+            # The selection was the news.
+            self._following -= 1
+            return None
         if self._wanted and (self._upload is None or not self._upload.requested):
             return None
         if self._upload is not None:
@@ -1028,21 +1060,38 @@ class UsbDecoder:
         change = record.register, record.number
         if (found := _group(record.register)) is not None:
             group, on = found
-            if on:
+            # During an upload, it is reported but perhaps not stored.
+            if on and not self._arriving:
                 self.held.discard(group)
             else:
                 self.held.add(group)
         if self._matches(self._written, change):
             self._written = None
+            if record.register == _SELECT_PROFILE:
+                self._active = record.number
             return WriteReport()
         for written in self._written_before:
             if self._matches(written, change):
                 self._written_before -= Counter([written])
                 return None
         if record.register == _SELECT_PROFILE:
-            # The number of the active profile follows.
-            return None
+            return self._select(record.number)
         return self.note_profile_change()
+
+    def _select(self, active: int) -> UsbMessage | None:
+        """Note that somebody else has selected a profile.
+
+        The report of the active profile may follow twice, or not at all.
+        """
+        if active not in range(SLOTS):
+            return self._activate(active)
+        self._active = active
+        if self._upload is not None:
+            self._torn = True
+        if not self._synchronised:
+            return None
+        self._following = 2
+        return self._active_event()
 
     @staticmethod
     def _matches(written: tuple[int, int] | None, change: tuple[int, int]) -> bool:
