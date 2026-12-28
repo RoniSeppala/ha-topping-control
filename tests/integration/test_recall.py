@@ -568,6 +568,41 @@ async def test_a_scene_is_read_after_it_was_applied_completely(
 
 
 @MODES
+@pytest.mark.parametrize("then", ["same", "fresh", "persistent"])
+async def test_nothing_relies_on_the_level_from_before_a_lost_scene(
+    hass: HomeAssistant, mode: str, setup_control: SetupControl, then: str
+) -> None:
+    """The device applies it later, and does not report the new level."""
+    device = RecallDevice()
+    device.unanswered.add((302, 0))
+    entry = await setup_control(device.configure, mode, loud_changes="limits", **LIMITS)
+    with (
+        patch.object(coordinator, "SCENE_SETTLE", 0.6),
+        patch.object(persistent, "SCENE_SETTLE", 0.6),
+    ):
+        # The missing reply is noticed after 0.3 s.
+        asyncio.get_running_loop().call_later(
+            0.6, device.settings.update, {"volume": LOUD}
+        )
+        with pytest.raises(HomeAssistantError):
+            await press(hass, entity_ids(hass, entry)["scene_c1"])
+        assert not entry.runtime_data.control_available
+        if then != "same":
+            hass.config_entries.async_update_entry(
+                entry, options={**entry.options, "connection_mode": then}
+            )
+            assert await hass.config_entries.async_reload(entry.entry_id)
+            assert entry.runtime_data.data.raw["volume"] == LOUD
+        runtime = entry.runtime_data
+        await wait_until(lambda: runtime.control_available)
+        # A first status that is read too early would allow this.
+        with pytest.raises(HomeAssistantError):
+            await runtime.async_set_mute(0)
+    assert UNMUTE not in device.sent
+    assert device.mute == 1
+
+
+@MODES
 @pytest.mark.parametrize(
     "recalled,limits",
     [
