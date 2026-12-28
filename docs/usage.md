@@ -59,7 +59,7 @@ After a lost connection, the integration tries again by itself, first after a fe
 
 ### Direct Bluetooth adapter
 
-Since v0.8.0 the integration also works with a Bluetooth adapter connected directly to Home Assistant on Linux. We could test it only with [one adapter, inside WSL on Windows](verification.md#local-adapter-session-v080), and not with Home Assistant OS, a Raspberry Pi or a proxy at the same time. An ESPHome Bluetooth proxy has been tested much more.
+Since v0.8.0 the integration also works with a Bluetooth adapter connected directly to Home Assistant on Linux. We could test it only with two adapters, [one inside WSL on Windows](verification.md#local-adapter-session-v080) and [one in Linux without a virtual machine](verification.md#native-linux-session-v090), and not with Home Assistant OS, a Raspberry Pi or a proxy at the same time. An ESPHome Bluetooth proxy has been tested much more.
 
 - **In a container**, Home Assistant needs the permissions `NET_ADMIN` and `NET_RAW`. Without them the setup is likely to fail, and the log and **Settings > System > Repairs** say why. If you use an ESPHome proxy instead and keep the adapter, ignore that message. See the [instructions for Bluetooth](https://www.home-assistant.io/integrations/bluetooth/).
 - **Prefer the persistent connection.** In fresh mode a change took 10 to 29 seconds in our test, because every change needs a new connection. In persistent mode it took up to about 6 seconds.
@@ -525,10 +525,10 @@ The option **Media control** adds the buttons **Play/Pause**, **Next track** and
 
 ### How media control works
 
-The DAC has no known command for a media key, but the buttons A and B of its remote control can have a media function. Choose one of them in the option. For each press, Home Assistant gives this button the media function, presses it over Bluetooth, and then restores its original function.
+The DAC has no known command for a media key, but the buttons A and B of its remote control can have a media function. Choose one of them in the option. For each press, Home Assistant gives this button the media function, presses it, and then restores its original function.
 
 - **The original function is kept.** You can still use the button on the remote for it. During a press, usually for less than 2 seconds, that button on the real remote also controls the player.
-- **The key usually arrives after about 0.2 seconds** through a local Bluetooth adapter on a new Linux, and after about a second otherwise. Quick presses are sent one after the other, up to ten at a time. Each further one takes 0.1 to 0.6 seconds. If one could not be sent within 20 seconds, it is dropped.
+- **The key usually arrives after about 0.2 seconds** through a local Bluetooth adapter on a new Linux, and after about a second through other Bluetooth connections. Over USB this was not measured. Quick presses are sent one after the other, up to ten at a time. Each further one takes 0.1 to 0.6 seconds. If one could not be sent within 20 seconds, it is dropped.
 - **If the button always has a media function anyway,** for example Play/Pause, Home Assistant still assigns it before that key. The last status could be older than a change in the menu of the DAC, and the press would then run another function. Nothing has to be restored afterwards.
 - **If the connection is lost during a press,** the function is restored at the next connection, also after a restart of Home Assistant. If you gave the button another function in the meantime, that one stays. If **Device control** is off, nothing is sent until you turn it on again.
 - **If you delete the entry while the DAC cannot be reached,** the button can keep the media function. Select its function again on the DAC, in the TOPPING app or with **Remote button A function** or **Remote button B function**.
@@ -802,7 +802,7 @@ The device appears to accept one control connection at a time, so the TOPPING ap
 
 ### After the DAC was without power
 
-After the DX5 II was without power, even for 10 seconds, it accepts connections but does not answer Home Assistant until the TOPPING app has connected to it once. After that, Home Assistant works normally until the next power cut. This happens for example after a power failure, or if you turn the DAC off with a switchable socket. Standby does not cause it, so use standby instead where you can. Your settings and PEQ profiles are kept. If the DAC does not answer three times, a message appears under **Settings > System > Repairs**. It disappears when the DAC answers.
+After the DX5 II was without power, even for 10 seconds, it accepts Bluetooth connections but does not answer Home Assistant over them until the TOPPING app has connected to it once. After that, Home Assistant works normally until the next power cut. This happens for example after a power failure, or if you turn the DAC off with a switchable socket. Standby does not cause it, so use standby instead where you can. Your settings and PEQ profiles are kept. If the DAC does not answer three times, a message appears under **Settings > System > Repairs**. It disappears when the DAC answers.
 
 1. Turn the DAC on and connect to it with the TOPPING app. If the app cannot connect, turn off **Monitoring enabled** in the options until you are done.
 2. Close the app, so that it releases the connection.
@@ -877,5 +877,5 @@ The WebSocket command `topping_control/subscribe_input_level` sends the live lev
 | `unavailable` | `reason` is `fresh_connection` (it needs the persistent connection), `no_connection`, `standby` or `no_data` (no level for 30 seconds) |
 
 - The subscription stays when the level is unavailable, and continues by itself.
-- The device sends levels only while at least one client is subscribed. For that, the integration answers a question of the device every 10 seconds. This changes no setting, so it does not need **Device control**. It is done only with the tested firmware.
+- The device sends levels only while at least one client is subscribed. For that, the integration answers a question of the device every 10 seconds over Bluetooth, and sends a sign of life every 5 seconds over USB. This changes no setting, so it does not need **Device control**. It is done only with the tested firmware.
 - Levels are not stored, and appear neither in the log messages of the integration nor in the diagnostics. A client that is too slow misses some of them.

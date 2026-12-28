@@ -46,7 +46,7 @@ The DX5 II can be read and controlled over USB, next to Bluetooth. One DAC stays
 - **Volume and mute:** when somebody turns the knob, the device reports the end of the mute first and the volume 0.15 s later. The first report alone is enough to stop a change that relies on the mute, or to make its result uncertain. The integration then does not unmute, and reads the full status before the next change. **A change that is written in the moments before the first report is not stopped**, only recognised as uncertain, as over Bluetooth.
 - **A lost cable, a failed or blocked write, or a missing reply** ends the session. The change is then uncertain, and never repeated.
 
-`async_identify` reads the only DAC once and returns the fingerprint of its serial number. The key for that is created once and kept in the storage of Home Assistant (`topping_control.usb`). If this file is lost or damaged, a new key is created, and the DAC has to be connected again.
+`async_identify` reads the only DAC once and returns the fingerprint of its serial number. The key for that is created once and kept in the storage of Home Assistant (`topping_control.usb`). If this file is lost or damaged, a new key is created, and the DAC has to be connected again. The integration cannot recognise the DAC of the old entry then, so remove USB from that entry, or delete it if it has only USB, **before** adding the DAC again. Otherwise the DAC could get a second entry with its own volume limits.
 
 ## PEQ
 
