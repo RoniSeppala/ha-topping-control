@@ -23,7 +23,10 @@ from custom_components.topping_control.protocol import (
     CMD_BALANCE,
     CMD_INPUT,
     CMD_MUTE,
+    CMD_SCENE_1,
     CMD_VOLUME,
+    DeviceStatus,
+    ProtocolError,
     UnrecognisedEvent,
 )
 
@@ -35,9 +38,11 @@ from .test_usb_link import (
     control,
     forbidden,
     nothing_is_left,
+    recall,
 )
 from .test_usb_peq import change, edits, first, tracked
 from .usb_dac import (
+    ACTIONS,
     EMPTY,
     GET_PROFILES,
     REGISTERS,
@@ -84,6 +89,9 @@ class Loser:
         self.dac.tasks.append(self.dac.ports.loop.create_task(until_closed()))
 
     async def send(self, before: list[bytes], after: list[bytes], pause: float) -> None:
+        if not self.dac.programs:
+            # The program has closed the device before the reply.
+            return
         [end] = self.dac.programs
         self.unsent = len(after)
         while len(before) > 30:
@@ -371,18 +379,22 @@ async def test_an_edit_after_a_loss(
 
         dac.on_get_profiles = upload
         assert await session.read_peq()
-        # The beginning of the first upload was lost. It may still come, so this waits.
-        with (
-            patch.object(usb_link, "UPLOAD_LOST", 0.2),
-            patch.object(transport, "PEQ_ATTEMPTS", 3),
-        ):
+        # The beginning of the first upload was lost. It may still come, so the first
+        # edit waits for UPLOAD_LOST, and the next one does not.
+        loop = asyncio.get_running_loop()
+        with patch.object(transport, "PEQ_ATTEMPTS", 3):
+            started = loop.time()
+            await change(session, preamp_edit(1, BOTH, gain=-2))
+            assert usb_link.UPLOAD_LOST <= loop.time() - started < usb_link.UPLOAD_LIMIT
+            started = loop.time()
             await change(session, preamp_edit(1, BOTH, gain=-3))
+            assert loop.time() - started < usb_link.UPLOAD_LOST
         assert session.failure is None
         assert peq.shown is not None and peq.shown.left.gain == round(
             UNITY * 10 ** (-3 / 20)
         )
-    written = edits(dac)
-    assert len(written) == len(set(written)) == 4
+    # Two values for each channel, for each edit.
+    assert len(edits(dac)) == 8
 
 
 # Changes
@@ -524,10 +536,185 @@ async def test_a_loss_while_an_edit_is_read_back(
     )
 
 
+# Scenes, whose volume is only known afterwards
+
+MUTE, SCENE = (REGISTERS["is_mute"], 1), (ACTIONS["scene_1"], 1)
+UNMUTE = (REGISTERS["is_mute"], 0)
+
+
+@pytest.fixture
+def scene(dac: UsbDac) -> Iterator[None]:
+    dac.scene = {"volume": 60}
+    with patch.object(transport, "SCENE_SETTLE", 0.3):
+        yield
+
+
+@pytest.mark.usefixtures("scene")
+@pytest.mark.parametrize("too_loud", [False, True])
+async def test_a_loss_before_the_status_of_a_scene(
+    hass: HomeAssistant, dac: UsbDac, lose: Loser, too_loud: bool
+) -> None:
+    """The whole status is read after the loss, so it decides, and the limit applies."""
+
+    def act(field: str, value: int) -> None:
+        if field == "scene_1":
+            # The report of the new volume is lost.
+            dac.settings |= dac.scene
+            dac.send(report(ACTIONS[field], value))
+            dac.ports.loop.call_later(0.05, lose, [], 0, 0)
+        else:
+            dac.change(field, value)
+
+    def unmute(status: DeviceStatus) -> None:
+        assert dac.settings["is_mute"] == 1
+        assert UnrecognisedEvent(CMD_BALANCE) in session.unrecognised
+        assert status.raw["volume"] == 60
+        if too_loud:
+            raise ProtocolError("policy_rejected", "Too loud")
+
+    async with connected(hass) as session:
+        dac.on_change = act
+        if too_loud:
+            with pytest.raises(transport.ControlRejected):
+                await recall(session, CMD_SCENE_1, unmute=unmute)
+        else:
+            after = await recall(session, CMD_SCENE_1, unmute=unmute)
+            assert (after.raw["volume"], after.raw["is_mute"]) == (60, 0)
+        assert session.failure is None
+    assert dac.changes == [MUTE, SCENE, *([] if too_loud else [UNMUTE])]
+    assert dac.settings["is_mute"] == int(too_loud)
+
+
+@pytest.mark.usefixtures("scene")
+@pytest.mark.parametrize(("at", "count"), PLACES)
+async def test_a_loss_in_the_status_of_a_scene(
+    hass: HomeAssistant, dac: UsbDac, lose: Loser, at: int, count: int
+) -> None:
+    """The volume can have changed again, so the device stays muted."""
+
+    def act(field: str, value: int) -> None:
+        if field == "scene_1":
+            lose_once(dac, lose, at, count)
+        dac.change(field, value)
+
+    async with connected(hass) as session:
+        dac.on_change = act
+        with pytest.raises(transport.CommunicationError) as error:
+            await recall(session, CMD_SCENE_1, unmute=forbidden)
+        assert error.value.reason == "state_mismatch"
+        assert session.failure is not None
+    await asyncio.sleep(2 * usb_link.SUPERSEDED_DELAY)
+    assert dac.changes == [MUTE, SCENE]
+    assert dac.settings["is_mute"] == 1
+
+
+@pytest.mark.usefixtures("scene")
+@pytest.mark.parametrize("where", ["reply", "status"])
+@pytest.mark.parametrize("applied", [False, True])
+async def test_a_loss_while_the_unmute_is_confirmed(
+    hass: HomeAssistant, dac: UsbDac, lose: Loser, where: str, applied: bool
+) -> None:
+    """The volume was accepted before. The unmute is uncertain, and is not repeated."""
+
+    def act(field: str, value: int) -> None:
+        if (field, value) != ("is_mute", 0):
+            dac.change(field, value)
+            return
+        if applied:
+            dac.settings[field] = value
+        if where == "reply":
+            lose([report(REGISTERS[field], value)], 0, 1)
+        else:
+            lose_once(dac, lose, 35, 1)
+            dac.send(report(REGISTERS[field], value))
+
+    accepted: list[object] = []
+    async with connected(hass) as session:
+        dac.on_change = act
+        with (
+            patch.object(transport, "RESPONSE_TIMEOUT", 1),
+            pytest.raises(transport.CommunicationError),
+        ):
+            await recall(
+                session,
+                CMD_SCENE_1,
+                unmute=lambda status: accepted.append(status.raw["volume"]),
+            )
+        assert session.failure is not None
+    assert accepted and set(accepted) == {60}
+    await asyncio.sleep(2 * usb_link.SUPERSEDED_DELAY)
+    assert dac.changes == [MUTE, SCENE, UNMUTE]
+    assert dac.settings["is_mute"] == int(not applied)
+
+
 # The link
 
 
-async def test_a_loss_keeps_its_place(hass: HomeAssistant, dac: UsbDac) -> None:
+@pytest.mark.parametrize("profiles", [False, True])
+@pytest.mark.parametrize("sooner", [0, 10, 20])
+async def test_a_thread_that_is_held_up_while_it_reads(
+    hass: HomeAssistant, dac: UsbDac, profiles: bool, sooner: int
+) -> None:
+    """Its pass ends, and the loss is noted, up to 20 reports before the real place."""
+    async with connected(hass) as session:
+        peq = PeqTracker(lambda: None)
+        session.track_peq(peq)
+        [end] = dac.programs
+        assert session._link is not None
+        file = session._link._file
+        read = os.read
+        ready, held, go = (threading.Event() for _ in range(3))
+        reads = 0
+
+        def read_late(number: int, size: int) -> bytes:
+            nonlocal reads
+            if number == file:
+                ready.wait(5)
+                reads += 1
+                if reads == 21:
+                    held.set()
+                    go.wait(5)
+            return read(number, size)
+
+        async def answer(items: list[bytes]) -> None:
+            for _ in range(20):
+                end.send(EMPTY)
+            ready.set()
+            await wait_until(held.is_set)
+            # The driver keeps these. The pass ends after 43 of them.
+            for item in [*[EMPTY] * (LIMIT - 20 - sooner), *items[: 20 + sooner]]:
+                end.send(item)
+            go.set()
+            while unread(end):  # noqa: ASYNC110
+                await asyncio.sleep(0.001)
+            await asyncio.sleep(0.02)
+            for item in items[25 + sooner :]:
+                end.send(item)
+                await asyncio.sleep(0.001)
+
+        def once() -> None:
+            dac.on_request, dac.on_get_profiles = dac.answer, dac.upload
+            items = dac.upload_reports() if profiles else dac.reply()
+            dac.tasks.append(dac.ports.loop.create_task(answer(items)))
+
+        dac.on_request = dac.on_get_profiles = once
+        with patch.object(os, "read", read_late):
+            if profiles:
+                assert await session.read_peq()
+                assert peq.shown is not None
+                assert first(peq.shown).frequency_hz == 1000
+            else:
+                assert (await session.read_status()).raw == STATUS
+        assert held.is_set()
+        assert session.failure is None
+        request = READ_PROFILES if profiles else REQUEST
+        assert dac.written == [REQUEST, request, request]
+
+
+@pytest.mark.parametrize("many", [usb_link.BATCH, usb_link.BATCH + 10])
+async def test_a_loss_keeps_its_place(
+    hass: HomeAssistant, dac: UsbDac, many: int
+) -> None:
     """Also if the event loop was busy, and much is waiting."""
     [device] = await usb_link.async_devices(hass)
     received: list[tuple[list[bytes], bool]] = []
@@ -536,7 +723,6 @@ async def test_a_loss_keeps_its_place(hass: HomeAssistant, dac: UsbDac) -> None:
         lambda _, reports, gap: received.append((reports, gap)),
         *[lambda *_: None] * 2,
     )
-    many = usb_link.BATCH + 10
     link._hand_over([REPLY[0]] * many, gap=True)
     link._hand_over([REPLY[1]])
     link._hand_over([], gap=True)
@@ -545,7 +731,7 @@ async def test_a_loss_keeps_its_place(hass: HomeAssistant, dac: UsbDac) -> None:
         pass
     assert received == [
         ([REPLY[0]] * usb_link.BATCH, False),
-        ([REPLY[0]] * 10, True),
+        ([REPLY[0]] * (many - usb_link.BATCH), True),
         ([REPLY[1]], True),
         ([REPLY[2]], False),
     ]

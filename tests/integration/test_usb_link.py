@@ -743,6 +743,8 @@ async def test_a_restart_of_bluetooth_is_no_change(
         dac.send(*reply[place[when] :])
         dac.on_request = dac.answer
 
+    # Longer than the change takes, also on a busy computer.
+    dac.bluetooth_restart = 1
     async with connected(hass) as session:
         dac.on_request = answer
         assert (await control(session)).raw["volume"] == 182
