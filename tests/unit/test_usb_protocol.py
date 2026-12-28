@@ -544,9 +544,56 @@ def test_only_some_registers_become_events() -> None:
         assert decoder.feed(report(register, value)) == expected, hex(register)
 
 
+BLUETOOTH_READY = 0x7138
+
+
+def test_the_recorded_order_around_a_restart_of_bluetooth() -> None:
+    """7138 goes to 0 by itself, stays 0 in the statuses, and goes back to 1 later."""
+    decoder = ready()
+    decoder.expect(0x7107, 0)
+    assert decoder.feed(report(0x7107, 0)) == WriteReport()
+    decoder.request_status()
+    changed = replaced(setting(21, 0), report(BLUETOOTH_READY, 0))
+    # 0.14 or 0.30 s after the request.
+    [status] = feed(decoder, [*changed[:40], report(BLUETOOTH_READY, 0), *changed[40:]])
+    assert raw(status) == {**STATUS, "aptx_enable": 0}
+    assert raw(read(decoder, changed)) == {**STATUS, "aptx_enable": 0}
+    # About 10 s later.
+    assert decoder.feed(report(BLUETOOTH_READY, 1)) is None
+    last = replaced(setting(21, 0))
+    assert raw(read(decoder, last)) == {**STATUS, "aptx_enable": 0}
+
+
+@pytest.mark.parametrize("place", range(len(REPLY) + 1))
+@pytest.mark.parametrize("alone", [0, 1])
+@pytest.mark.parametrize("last", [0, 1])
+def test_a_spontaneous_bluetooth_report_is_ignored(
+    place: int, alone: int, last: int
+) -> None:
+    """Directly before the last record of a reply it is taken for that one."""
+    decoder = ready()
+    reply = replaced(report(BLUETOOTH_READY, last))
+    mixed = [*reply[:place], report(BLUETOOTH_READY, alone), *reply[place:]]
+    assert raw(read(decoder, mixed)) == STATUS
+    # Nothing is left of it for the next reply, or for a change.
+    decoder.expect(0x7102, 182)
+    assert decoder.feed(report(0x7102, 182)) == WriteReport()
+    status = read(decoder, replaced(setting(9, 182), report(BLUETOOTH_READY, last)))
+    assert raw(status) == {**STATUS, "volume": 182}
+
+
+def test_a_bluetooth_report_between_the_last_records_is_harmless() -> None:
+    """The real last record then follows after the next request."""
+    decoder = ready()
+    decoder.request_status()
+    [status] = feed(decoder, [*REPLY[:-1], report(BLUETOOTH_READY, 0)])
+    assert raw(status) == STATUS
+    assert raw(read(decoder, [REPLY[-1], *REPLY])) == STATUS
+
+
 def test_a_new_value_of_an_unknown_register_of_the_reply_is_reported() -> None:
     decoder = ready()
-    for register, known in ((0x7132, 1), (0x7138, 1), (0x713E, 0)):
+    for register, known in ((0x7132, 1), (0x713E, 0)):
         assert decoder.feed(report(register, known)) is None
         assert decoder.feed(report(register, 5)) == UnrecognisedEvent(register)
         assert decoder.feed(report(register, 5)) is None

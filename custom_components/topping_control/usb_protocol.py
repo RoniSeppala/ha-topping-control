@@ -60,6 +60,9 @@ SERIAL_NUMBER = 0x7133
 # not cause a status request.
 _METERS = {0x7130: 2, 0x7131: 8}
 LEVEL_REPORTS = sum(_METERS.values())
+# Recorded: goes to 0 and back to 1 by itself around a restart of Bluetooth. Inferred:
+# Bluetooth of the device is ready. It is no setting.
+BLUETOOTH_READY = 0x7138
 # Requests that change nothing: more input levels, and the PEQ profiles.
 _HEARTBEAT, _GET_PROFILES = 0x7134, 0x1120
 
@@ -128,20 +131,25 @@ _SETTINGS_FIELDS = {
 # These records have one bit for the chosen value: 1 << value.
 _CHOICE_FIELDS = {43: "convolution", 44: "simple"}
 # Registers that follow with one record each. Whether the PEQ is on is no part of a status
-# over Bluetooth, and the meaning of the last one is unknown.
+# over Bluetooth, and neither is the last one.
 _FOLLOWING_FIELDS = {
     0x713E: "remote_mute",
     0x713F: "peq_options",
     0x7140: "pcm_options",
     0x7141: "crossfeed_options",
     PEQ_ENABLED: None,
-    0x7138: None,
+    BLUETOOTH_READY: None,
 }
 _COUNTS = {SETTINGS: 52, SERIAL_NUMBER: 12}
 # Register, count and index of every report of a reply, in the recorded order.
 _REPLY = [
     (register, _COUNTS.get(register, 1), index)
-    for register in (SETTINGS, *list(_FOLLOWING_FIELDS)[:-1], SERIAL_NUMBER, 0x7138)
+    for register in (
+        SETTINGS,
+        *list(_FOLLOWING_FIELDS)[:-1],
+        SERIAL_NUMBER,
+        BLUETOOTH_READY,
+    )
     for index in range(_COUNTS.get(register, 1))
 ]
 
@@ -674,9 +682,13 @@ def build_change(
     return UsbWrite(((build_write(register, value), 0),), register, value)
 
 
+def _register(report: bytes) -> int:
+    return int.from_bytes(report[5:7], "big")
+
+
 def is_level_report(report: bytes) -> bool:
     """Whether a report is part of an input level, without checking it."""
-    return int.from_bytes(report[5:7], "big") in _METERS
+    return _register(report) in _METERS
 
 
 def parse_level(reports: Sequence[bytes]) -> InputLevel | None:
@@ -943,7 +955,11 @@ class UsbDecoder:
         messages: list[UsbMessage] = []
         if pending and self._upload is None:
             # Otherwise the report was only the beginning of an upload.
-            messages.append(self._active_event())
+            if message is None and _register(report) == BLUETOOTH_READY:
+                # It says nothing, so the upload can still follow.
+                self._active_again = True
+            else:
+                messages.append(self._active_event())
         if message is not None:
             messages.append(message)
         return messages
@@ -980,6 +996,9 @@ class UsbDecoder:
             return self._activate(record.number)
         if record.register == _SELECT_PROFILE or record.register in _PROFILE_CHANGES:
             return self._change_profile(record)
+        if record.register == BLUETOOTH_READY:
+            # Outside its place in a reply it says nothing about a setting.
+            return None
         return self._change(record)
 
     def _add_profile(self, record: Record) -> PeqReply | SupersededProfiles | None:

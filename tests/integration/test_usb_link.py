@@ -698,6 +698,33 @@ async def test_change(hass: HomeAssistant, dac: UsbDac, command: int) -> None:
     assert dac.written.count(REQUEST) == 4
 
 
+@pytest.mark.parametrize("when", ["before the reply", "in the reply", "after it"])
+async def test_a_restart_of_bluetooth_is_no_change(
+    hass: HomeAssistant, dac: UsbDac, when: str
+) -> None:
+    """Recorded: 7138 goes to 0 around the status after a change, and later to 1."""
+
+    def answer() -> None:
+        reply = dac.reply()
+        place = {"before the reply": 0, "in the reply": 30, "after it": len(reply)}
+        dac.send(*reply[: place[when]])
+        dac.restart_bluetooth()
+        dac.send(*reply[place[when] :])
+        dac.on_request = dac.answer
+
+    async with connected(hass) as session:
+        dac.on_request = answer
+        assert (await control(session)).raw["volume"] == 182
+        # While it is 0, everything else works.
+        assert dac.bluetooth_ready == 0
+        assert (await session.read_status()).raw["volume"] == 182
+        await wait_until(lambda: dac.bluetooth_ready == 1)
+        assert (await control(session, value=184)).raw["volume"] == 184
+        assert session.unrecognised == []
+        assert session.failure is None
+    assert dac.changes == [(VOLUME, 182), (VOLUME, 184)]
+
+
 async def test_a_status_between_the_end_of_the_mute_and_the_new_volume(
     hass: HomeAssistant, dac: UsbDac
 ) -> None:

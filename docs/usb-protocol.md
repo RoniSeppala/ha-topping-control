@@ -83,8 +83,8 @@ The names are those of the [Bluetooth status](protocol.md#status-interpretation)
 | `713e` | 1 | `remote_mute` (verified (hardware) through a [change](#changing-a-setting)) |
 | `713f`, `7140`, `7141` | 1 each | The values of `peq_options`, `pcm_options` and `crossfeed_options` (verified (hardware)) |
 | `7132` | 1 | Whether the PEQ is on (verified (hardware) through a [change](#peq)) |
-| `7138` | 1 | Was 1. Meaning not tested |
 | `7133` | 12 | **Serial number of the DAC.** toppingctl calls it `UsbSerial` |
+| `7138` | 1 | No setting. 1, except [around a restart of Bluetooth](#bluetooth-restart), when it is 0 (**recorded**). It probably means that Bluetooth of the DAC is ready (**inferred**) |
 
 ## Changes that the device reports
 
@@ -157,7 +157,7 @@ The numbers are those of the [Bluetooth commands](control-protocol.md). The inte
 
 | Register | Setting | Tested values | What else happens |
 | --- | --- | --- | --- |
-| `7106` | `audio_bt_enable` | 0 to 2 | Nothing. A Bluetooth connection for control stays |
+| `7106` | `audio_bt_enable` | 0 to 2 | With a Bluetooth client connected: nothing, and its connection for control stays. Without one, from 0 to 2: [`7138` is reported](#bluetooth-restart) |
 | `7107` | `aptx_enable` | 0, 1 | [Bluetooth restarts](#aptx), USB stays |
 | `7109` | `usb_mode` | 0, 1 | [The USB interface restarts](#usb-mode) |
 | `710e` | `mode` (line mode) | 0, 1, on LO BAL | [The volume changes](#line-mode) |
@@ -166,6 +166,18 @@ The numbers are those of the [Bluetooth commands](control-protocol.md). The inte
 #### aptX
 
 After a change over USB, a Bluetooth client was connected again only after 33 and 36 s. One attempt before that found no advertising. About 45 s after the last change, the client lost the connection once more. Over Bluetooth, a new connection once answered [within about 11 s](control-protocol.md#setters-for-the-remaining-settings-pr-77).
+
+#### Bluetooth restart
+
+**Recorded**, 28 December 2026, V2.63. The DAC reports `7138` by itself, without a change of a setting:
+
+| Change | `7138` = 0 | `7138` = 1 |
+| --- | --- | --- |
+| `7107`, first time | 0.14 s after the status request that follows the change | 10.2 s after the 0 |
+| `7107`, second time | 0.30 s after that request | 9.4 s after the 0 |
+| `7106` from 0 to 2, without a Bluetooth client | Reported 0.3 s after the change. The value was not noted | Not recorded |
+
+The statuses in between end with `7138` = 0. In all other recordings, more than 600 statuses, it was 1 and never came alone. So the integration ignores it outside its place in a reply, and accepts both values there. Otherwise it would make the change uncertain, as it did for `7106`.
 
 #### USB mode
 

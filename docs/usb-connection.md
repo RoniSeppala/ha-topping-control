@@ -86,7 +86,7 @@ The connection writes the heartbeat every 5 s, only while an entity shows the le
 | Inferred | Only the name in [toppingctl](https://github.com/gjcourt/toppingctl/blob/main/vendor_commands.py) | `UnrecognisedEvent` |
 
 - **`UnrecognisedEvent`** makes the persistent connection read the full status before the next change, as for an unknown message over Bluetooth. So a missing name costs time, but a wrong one cannot show a wrong value. Unknown registers and unknown values are treated in the same way.
-- **Ignored:** the [input levels](usb-protocol.md#input-level) `7130` and `7131`, which do not reach the decoder, the request for them, and unchanged values of the registers at the end of a reply. Otherwise two programs that read the same DAC would keep causing requests of each other.
+- **Ignored:** the [input levels](usb-protocol.md#input-level) `7130` and `7131`, which do not reach the decoder, the request for them, `7138` outside its place in a reply, which [belongs to a restart of Bluetooth](usb-protocol.md#bluetooth-restart), and unchanged values of the registers at the end of a reply. Otherwise two programs that read the same DAC would keep causing requests of each other.
 - **Writing:** the table `WRITABLE` has the registers and values [with evidence](usb-protocol.md#changing-a-setting). Everything else is refused. For a setting, `Capabilities.commands` says so before anything is sent. A value is checked directly before the write. Volume, balance and masks have the range of Bluetooth, and all limits of the shared session apply before it.
 
 ## Identity

@@ -265,6 +265,25 @@ async def test_two_programs_do_not_answer_each_other_forever(
         assert not peq.stale
 
 
+async def test_a_restart_of_bluetooth_at_the_beginning_of_an_upload(
+    hass: HomeAssistant, dac: UsbDac
+) -> None:
+    """It says nothing, so the active profile still is no news."""
+    async with tracked(hass) as (session, peq):
+        active, *rest = dac.upload_reports()
+        dac.send(active)
+        dac.set_bluetooth_ready(0)
+        dac.send(*rest)
+        await asyncio.sleep(0.1)
+        assert session.events == [] and session.unrecognised == []
+        assert not peq.stale and not session.peq_busy
+        # Without an upload, it is news as always.
+        dac.send(active)
+        dac.set_bluetooth_ready(1)
+        await wait_until(lambda: peq.stale)
+        assert [event.field for event in session.events] == ["peq_index"]
+
+
 @pytest.mark.parametrize("wait", [False, True])
 async def test_a_reported_profile_with_the_same_number(
     hass: HomeAssistant, dac: UsbDac, wait: bool

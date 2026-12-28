@@ -229,6 +229,9 @@ class UsbDac:
         self.ready_at = 0.0
         # Between the end of a mute and the new volume that has ended it. Recorded: 0.09 s.
         self.mute_pause = 0.02
+        # The value of 7138, and how long it is 0 when Bluetooth restarts. Recorded: 10 s.
+        self.bluetooth_ready = 1
+        self.bluetooth_restart = 0.1
         self.timers: list[asyncio.TimerHandle] = []
         self.on_open: Callable[[], None] = lambda: None
         # Replaces the answer to a change or to a request for the settings.
@@ -276,6 +279,9 @@ class UsbDac:
             self.act(field)
             return
         old = self.settings[field]
+        if field in ("aptx_enable", "audio_bt_enable") and old != value:
+            # Directly after the report of the change.
+            self.later(0, self.restart_bluetooth)
         if field == "volume" and self.settings["is_mute"]:
             # Until the new volume follows, a status shows the old one without a mute.
             self.settings["is_mute"] = 0
@@ -310,6 +316,15 @@ class UsbDac:
                 register, number, index = item
                 self.send(report(register, number, index=index))
         self.report_setting(field)
+
+    def restart_bluetooth(self) -> None:
+        """Report 7138 without a request, as recorded: 0, and later 1."""
+        self.set_bluetooth_ready(0)
+        self.later(self.bluetooth_restart, self.set_bluetooth_ready, 1)
+
+    def set_bluetooth_ready(self, value: int) -> None:
+        self.bluetooth_ready = value
+        self.send(report(0x7138, value))
 
     def later(self, delay: float, action: Callable[..., None], *args: Any) -> None:
         self.timers.append(self.ports.loop.call_later(delay, action, *args))
@@ -492,6 +507,7 @@ class UsbDac:
             (0x7133, part): self.serial[4 * part : 4 * part + 4] for part in range(12)
         }
         values: dict[tuple[int, int], int | bytes] = {**records}
+        values[0x7138, 0] = self.bluetooth_ready
         values[PEQ_ON, 0] = self.peq_on
         for field, value in self.settings.items():
             if field in FOLLOWING:
