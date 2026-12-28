@@ -84,8 +84,8 @@ for _item in WRITES["writes"]:
     )
     if _place not in REFUSED:
         RECORDED.setdefault(_place[0], []).append(_place[1])
-# Assumed: the device answers these like every other setting. Never recorded.
-ASSUMED: dict[str, tuple[int, ...]] = {
+# Tested in a later session, but not recorded.
+LATER: dict[str, tuple[int, ...]] = {
     # Bluetooth audio.
     # aptX.
     # Line mode.
@@ -671,7 +671,7 @@ SETTINGS = {
     # The line mode has its own test, because it changes the volume too, and so has the
     # USB mode, because it ends the connection.
     if field in REGISTERS and field not in ("mode", "usb_mode")
-    for value in (*RECORDED.get(REGISTERS[field], ()), *ASSUMED.get(field, ()))
+    for value in (*RECORDED.get(REGISTERS[field], ()), *LATER.get(field, ()))
     if value != EVIDENCE["bluetooth_status"][field]
 }
 
@@ -696,6 +696,22 @@ async def test_change(hass: HomeAssistant, dac: UsbDac, command: int) -> None:
         assert dac.changes == [(REGISTERS[field], value)]
     # The status, the change, and the status that confirms it.
     assert dac.written.count(REQUEST) == 4
+
+
+async def test_a_status_between_the_end_of_the_mute_and_the_new_volume(
+    hass: HomeAssistant, dac: UsbDac
+) -> None:
+    """The device then plays at the old volume, and only a moment later at the new one."""
+    dac.settings |= {"is_mute": 1, "volume": 60}
+    dac.mute_pause = 0.2
+    async with connected(hass) as session:
+        await session.read_status()
+        dac.change("volume", 180)
+        status = await session.read_status()
+        assert (status.raw["is_mute"], status.raw["volume"]) == (0, 60)
+        await wait_until(lambda: StatusEvent("volume", 180) in session.events)
+        assert session.events[0] == StatusEvent("is_mute", 0)
+        assert (await session.read_status()).raw["volume"] == 180
 
 
 async def test_every_setting_was_tried() -> None:
@@ -1093,7 +1109,7 @@ async def test_the_recorded_reports_are_understood(
     if command not in (*ACTION_COMMANDS, *SAVE_COMMANDS):
         others = [
             other
-            for other in (*RECORDED[register], *ASSUMED.get(field, ()))
+            for other in (*RECORDED[register], *LATER.get(field, ()))
             if other != value
         ]
         dac.settings[field] = others[0]

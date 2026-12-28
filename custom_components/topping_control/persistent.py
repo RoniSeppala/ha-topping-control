@@ -70,6 +70,9 @@ WAKE_SETTLE = 1.5
 PRESENCE_INTERVAL = 2
 # A look normally takes milliseconds. Nothing else waits longer for it.
 PRESENCE_TIMEOUT = 2
+# Recorded: for about 0.1 s after the DAC appears, the system does not let it be opened.
+# With this time, the second attempt is made before a refusal counts.
+USB_READY_TIME = 3
 # How long the preferred connection must be there without a break before a return.
 RETURN_AFTER = 60
 # How long to wait after a return that failed: at first, and at most.
@@ -101,6 +104,8 @@ class PersistentMonitor:
         # What was on USB at the last look, and when it was not this DAC.
         self._usb_seen: object = None
         self._usb_other: object = None
+        # Since when it is there, or 0 if that was before the start.
+        self._usb_since = 0.0
         self._look: asyncio.Task[object] | None = None
         # From the return to the preferred connection until that one is stable.
         self._returning = False
@@ -876,6 +881,8 @@ class PersistentMonitor:
             # Only opening it shows which DAC it is, so once is enough.
             self.coordinator.note_usb_solved()
             return None
+        if presence != self._usb_seen and self._first.done():
+            self._usb_since = self._loop.time()
         self._usb_seen = presence
         return presence
 
@@ -912,12 +919,24 @@ class PersistentMonitor:
             if target.kind == BLUETOOTH:
                 self._not_before[target] = max(self._not_before[target], until)
 
-    def _note_attempt_failed(self, ended_by: str | None) -> None:
+    def _is_expected(self, error: CommunicationError) -> bool:
+        """Whether a failure belongs to a restart, so that it is no problem to report."""
+        now = self._loop.time()
+        if self.target.kind == BLUETOOTH:
+            return False
+        return (
+            error.reason == "usb_no_access" and now - self._usb_since < USB_READY_TIME
+        )
+
+    def _note_attempt_failed(self, ended_by: str | None, expected: bool) -> None:
         """Decide when the connection that has just ended may be tried again."""
         now = self._loop.time()
+        delay: float
         if ended_by == "bluetooth_restart":
             # Expected, so it does not count as a failure.
             delay = BLUETOOTH_RESTART_DELAY
+        elif expected:
+            delay = PRESENCE_INTERVAL
         else:
             failures = self._failures[self.target]
             delay = BACKOFF[failures]
@@ -1009,7 +1028,9 @@ class PersistentMonitor:
                     self.coordinator.note_failure(error)
                     self._use(untried.pop(0))
                     continue
-                self.coordinator.note_failure(error)
+                expected = self._is_expected(error)
+                if not expected:
+                    self.coordinator.note_failure(error)
                 _LOGGER.debug("Persistent monitoring failed (%s)", error.reason)
                 if ended_by == "manual_reconnect":
                     continue
@@ -1017,7 +1038,7 @@ class PersistentMonitor:
                     self._returning = True
                     self._use(self.targets[0])
                     continue
-                self._note_attempt_failed(ended_by)
+                self._note_attempt_failed(ended_by, expected)
                 await self._await_next_target()
             finally:
                 self._session = None

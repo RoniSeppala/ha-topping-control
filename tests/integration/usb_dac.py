@@ -32,8 +32,7 @@ FOLLOWING = {
     "pcm_options": 0x7140,
     "crossfeed_options": 0x7141,
 }
-# The registers which the hardware session has written, by the name of the setting. What
-# the device does after a change of the others is assumed, and marked.
+# The registers which the hardware sessions have written, by the name of the setting.
 REGISTERS = {
     "is_on": 0x7101,
     "volume": 0x7102,
@@ -224,6 +223,13 @@ class UsbDac:
         # Sent to a program as soon as it opens the device.
         self.old_changes: list[bytes] = []
         self.open_error: int | None = None
+        # After it was plugged in, the system needs 0.1 s to allow programs to open it.
+        # Only the tests about that set it.
+        self.ready_time = 0.0
+        self.ready_at = 0.0
+        # Between the end of a mute and the new volume that has ended it. Recorded: 0.09 s.
+        self.mute_pause = 0.02
+        self.timers: list[asyncio.TimerHandle] = []
         self.on_open: Callable[[], None] = lambda: None
         # Replaces the answer to a change or to a request for the settings.
         self.on_change: Callable[[str, int], None] = self.change
@@ -270,6 +276,12 @@ class UsbDac:
             self.act(field)
             return
         old = self.settings[field]
+        if field == "volume" and self.settings["is_mute"]:
+            # Until the new volume follows, a status shows the old one without a mute.
+            self.settings["is_mute"] = 0
+            self.report_setting("is_mute")
+            self.later(self.mute_pause, self.change, field, value)
+            return
         self.settings[field] = value
         if field == "is_on":
             self.send(report(0x1114, 1 - value, index=1))
@@ -282,11 +294,7 @@ class UsbDac:
                 self.report_setting("vu_meter_level")
                 self.report_setting("display_mode")
             return
-        if field == "volume" and self.settings["is_mute"]:
-            # Reported about 0.15 s before the volume.
-            self.settings["is_mute"] = 0
-            self.report_setting("is_mute")
-        elif field == "step" and old != value:
+        if field == "step" and old != value:
             # Not reported.
             volume = self.settings["volume"]
             self.settings["volume"] = volume // 2 if value else volume * 2
@@ -302,6 +310,9 @@ class UsbDac:
                 register, number, index = item
                 self.send(report(register, number, index=index))
         self.report_setting(field)
+
+    def later(self, delay: float, action: Callable[..., None], *args: Any) -> None:
+        self.timers.append(self.ports.loop.call_later(delay, action, *args))
 
     def act(self, action: str) -> None:
         """Recall a scene, press a button that sets the brightness, or save a scene."""
@@ -517,6 +528,8 @@ class UsbDac:
         """Return the file of a program that opens the device."""
         if self.open_error is not None:
             raise OSError(self.open_error, os.strerror(self.open_error))
+        if self.ports.loop.time() < self.ready_at:
+            raise OSError(errno.EACCES, os.strerror(errno.EACCES))
         ours, theirs = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
         for end in (ours, theirs):
             end.setblocking(False)
@@ -636,6 +649,7 @@ class UsbPorts:
         (entry / "device").symlink_to(hid)
         # The numbers of a socket.
         (entry / "dev").write_text("0:0\n")
+        dac.ready_at = self.loop.time() + dac.ready_time
         self.plugged[dac.name] = dac
 
     def remove(self, dac: UsbDac) -> None:
@@ -661,6 +675,8 @@ class UsbPorts:
 
     async def close(self) -> None:
         for dac in self.all:
+            for timer in dac.timers:
+                timer.cancel()
             for queue in dac.programs.values():
                 queue.put_nowait(None)
             await asyncio.gather(*dac.tasks)

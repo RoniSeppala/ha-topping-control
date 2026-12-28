@@ -118,6 +118,7 @@ class Dac:
         self.faults: dict[int, str] = {}
         # Why a kind of connection cannot be opened.
         self.refused: dict[str, str] = {}
+        self.attempts = 0
         # Connections of these kinds cannot be closed.
         self.stuck: set[str] = set()
         # Stops the next command, or the next attempt to connect.
@@ -195,6 +196,7 @@ class Link(transport.DeviceSession):
 
     async def connect(self, hass: HomeAssistant, key: str) -> None:
         dac = self.dac
+        dac.attempts += 1
         assert key == {USB: FINGERPRINT, BLUETOOTH: ADDRESS}[self.kind]
         await dac.hold(self.kind)
         if self.kind == USB and not dac.plugged:
@@ -513,6 +515,38 @@ async def test_both_with_a_bad_contact_do_not_replace_each_other_all_the_time(
         assert len(dac.sessions) <= 5
         entry.runtime_data.reconnect()
         await wait_until(lambda: entry.runtime_data.last_update_success)
+
+
+@pytest.mark.parametrize("lasts", [False, True])
+async def test_usb_cannot_be_opened_directly_after_it_appears(
+    hass: HomeAssistant, dac: Dac, lasts: bool
+) -> None:
+    """Recorded: the system refuses it for 0.1 s. Only a longer refusal is a problem."""
+    entry = await start(hass, dac)
+    runtime = entry.runtime_data
+    usb = runtime.monitor.targets[0]
+    failures: list[str] = []
+    with (
+        patch.object(persistent, "USB_READY_TIME", 0.1 if lasts else 60),
+        patch.object(
+            runtime, "note_failure", lambda error: failures.append(error.reason)
+        ),
+    ):
+        dac.refused = {USB: "usb_no_access", BLUETOOTH: "no_connectable_device"}
+        dac.unplug()
+        await wait_until(lambda: not dac.open)
+        dac.plug += 1
+        dac.plugged = True
+        if lasts:
+            await wait_until(lambda: "usb_no_access" in failures)
+            assert runtime.monitor._failures[usb] > 0
+        else:
+            attempts = dac.attempts
+            await wait_until(lambda: dac.attempts > attempts + 5)
+            assert "usb_no_access" not in failures
+        # Bluetooth stays away, as it would otherwise take over.
+        del dac.refused[USB]
+        await taken_over(entry, dac, USB)
 
 
 async def test_the_setup_tries_both(hass: HomeAssistant, dac: Dac) -> None:
@@ -907,6 +941,44 @@ async def test_volume_steps_that_are_not_sent_yet_are_dropped(
         assert isinstance(steps[-1].exception(), HomeAssistantError)
     await asyncio.sleep(0.05)
     assert not dac.changes
+
+
+# A new volume ends the mute, and the device then plays at the old one for 0.1 s.
+
+
+@KINDS
+@pytest.mark.parametrize(
+    "muted", ["status", "event", "by us", "with the volume", "later"]
+)
+async def test_no_volume_is_written_while_the_device_is_muted(
+    hass: HomeAssistant, dac: Dac, kind: str, muted: str
+) -> None:
+    """The old volume can be far louder than the new one."""
+    dac.raw |= {"volume": 60, "is_mute": int(muted == "status")}
+    entry = await start(hass, dac, kind)
+    runtime = entry.runtime_data
+    requests: list[Awaitable[None]] = []
+
+    def mute_at_the_device() -> None:
+        dac.raw["is_mute"] = 1
+        dac.session.receive(StatusEvent("is_mute", 1))
+
+    if muted == "event":
+        # The status that is known is still a fresh one without the mute.
+        mute_at_the_device()
+    elif muted == "by us":
+        await runtime.async_set_mute(1)
+    elif muted == "with the volume":
+        requests.append(asyncio.ensure_future(runtime.async_set_mute(1)))
+    requests.append(asyncio.ensure_future(runtime.async_set_volume(-90)))
+    if muted == "later":
+        await settle()
+        mute_at_the_device()
+    results = await asyncio.gather(*requests, return_exceptions=True)
+    assert isinstance(results[-1], HomeAssistantError)
+    await asyncio.sleep(0.05)
+    assert CMD_VOLUME not in [command for _, command, _ in dac.changes]
+    assert (dac.raw["is_mute"], dac.raw["volume"]) == (1, 60)
 
 
 # A loss during the switch, and the end of the entry at every moment.

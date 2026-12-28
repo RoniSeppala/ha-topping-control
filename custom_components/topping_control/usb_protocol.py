@@ -158,9 +158,8 @@ class Evidence(Enum):
 
 LINE_MODE = 0x710E
 SAMPLING = 0x710F
-# The registers in which the device reports a change. An inferred one, except for the
-# line mode, never becomes an event with a value: it only makes the integration read
-# the status.
+# The registers in which the device reports a change. An inferred one never becomes an
+# event with a value: it only makes the integration read the status.
 CHANGES: Mapping[int, tuple[str, Evidence]] = MappingProxyType(
     {
         0x7101: ("is_on", Evidence.VERIFIED),
@@ -168,13 +167,13 @@ CHANGES: Mapping[int, tuple[str, Evidence]] = MappingProxyType(
         0x7103: ("is_mute", Evidence.VERIFIED),
         0x7104: ("input_type", Evidence.VERIFIED),
         0x7105: ("output_type", Evidence.VERIFIED),
-        0x7106: ("audio_bt_enable", Evidence.INFERRED),
-        0x7107: ("aptx_enable", Evidence.INFERRED),
+        0x7106: ("audio_bt_enable", Evidence.VERIFIED),
+        0x7107: ("aptx_enable", Evidence.VERIFIED),
         0x7108: ("remote_enable", Evidence.VERIFIED),
-        0x7109: ("usb_mode", Evidence.INFERRED),
+        0x7109: ("usb_mode", Evidence.VERIFIED),
         0x710A: ("brightness_type", Evidence.VERIFIED),
         0x710D: ("filter", Evidence.VERIFIED),
-        LINE_MODE: ("mode", Evidence.INFERRED),
+        LINE_MODE: ("mode", Evidence.VERIFIED),
         SAMPLING: ("sampling", Evidence.INFERRED),
         0x7113: ("display_mode", Evidence.VERIFIED),
         0x7114: ("theme", Evidence.VERIFIED),
@@ -229,8 +228,7 @@ def _numbers(command: int) -> Collection[int]:
 
 
 # The registers that may be written, with their values. Each choice is verified
-# (hardware): written to our device and read back over USB and Bluetooth. Only those
-# that docs/usb-protocol.md lists as waiting for a test are not. For numbers,
+# (hardware): written to our device and read back over USB and Bluetooth. For numbers,
 # that was done with samples, and they have the range that Bluetooth has. Nothing else
 # may be released without a test, even if the same value works over Bluetooth.
 WRITABLE: Mapping[int, Collection[int]] = MappingProxyType(

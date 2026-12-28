@@ -103,7 +103,7 @@ These old changes came from 34 registers. The names are those of toppingctl's [l
 
 A change has the form of a report, with opcode `20`, count 1, number 1, the register and the new value. The checksum is 0. For example, a volume of 182 (-91 dB) is `22 33 20 01 01 71 02 00 00 00 b6 00 00 66 77 00`. **Only `7101` (power) is different:** it needs number 0 and a real checksum.
 
-The numbers are those of the [Bluetooth commands](control-protocol.md). The integration writes only these registers, those that [wait for a test](#waiting-for-a-supervised-test) and are in `WRITABLE`, those of the [PEQ](#peq), and the request for the [input level](#input-level):
+The numbers are those of the [Bluetooth commands](control-protocol.md). The integration writes only these registers and [the last settings](#the-last-settings), and only what the table `WRITABLE` has, besides those of the [PEQ](#peq) and the request for the [input level](#input-level):
 
 - **Choices:** only values that were tested.
 - **Numbers** (volume, balance and the masks of enabled choices): the same range as over Bluetooth. The samples in the table prove that the number has the same meaning. The other values were not tested over USB.
@@ -151,19 +151,45 @@ The numbers are those of the [Bluetooth commands](control-protocol.md). The inte
 | `7140` | `pcm_options` | Samples: 127, 255 |
 | `7141` | `crossfeed_options` | Samples: 63, 127 |
 
-### Waiting for a supervised test
+### The last settings
 
-**No supervised test has changed these over USB.** The table is about the evidence. The integration can change one only if the table `WRITABLE` has it.
+**Verified (hardware)**, 28 December 2026, V2.63, supervised and muted at -90 dB. They were tested in a session of their own and are not in the fixture. Every value was compared over Bluetooth.
 
-The names are those of toppingctl's [list of commands](https://github.com/gjcourt/toppingctl/blob/main/vendor_commands.py), and the numbers those of the [Bluetooth commands](control-protocol.md):
+| Register | Setting | Tested values | What else happens |
+| --- | --- | --- | --- |
+| `7106` | `audio_bt_enable` | 0 to 2 | Nothing. A Bluetooth connection for control stays |
+| `7107` | `aptx_enable` | 0, 1 | [Bluetooth restarts](#aptx), USB stays |
+| `7109` | `usb_mode` | 0, 1 | [The USB interface restarts](#usb-mode) |
+| `710e` | `mode` (line mode) | 0, 1, on LO BAL | [The volume changes](#line-mode) |
+| `7115` | `power_trigger` | 1 (12 V) | Nothing in the one second for which it was set: the DAC stayed on. Not tested: a longer time |
 
-| Register | Setting | Evidence |
+#### aptX
+
+After a change over USB, a Bluetooth client was connected again only after 33 and 36 s. One attempt before that found no advertising. About 45 s after the last change, the client lost the connection once more. Over Bluetooth, a new connection once answered [within about 11 s](control-protocol.md#setters-for-the-remaining-settings-pr-77).
+
+#### USB mode
+
+- **The device does not report the new mode.** The interface was gone 0.02 s after the change. Writing the present value restarts it too.
+- **How long it is away depends on the mode:**
+
+| New mode | Interface back after | First full status after |
 | --- | --- | --- |
-| `7106` | `audio_bt_enable` | Recorded: 1, written only while it was 1 already |
-| `7107` | `aptx_enable` | Inferred: never written or reported |
-| `7109` | `usb_mode` | Inferred: reported once with 1, never written. It is assumed that the USB interface restarts |
-| `710e` | `mode` (line mode) | Inferred: reported with 0 and 1 after Bluetooth changes, never written |
-| `7115` = 1 | `power_trigger`, 12 V | Inferred: only 0 and 2 were written. It could put the device into standby |
+| 1 (UAC 2.0, 480 Mbit/s) | 1.2 s | About 3 s |
+| 0 (UAC 1.0, 12 Mbit/s) | 11.2 to 11.4 s | 13.4 s |
+
+- **It comes back with the same** product ID, name and interface number. For about 0.1 s, Linux shows `/dev/hidraw` but does not let it be opened yet, because udev sets its permissions after that.
+- Input, volume, mute and all other settings were unchanged, with Auto Detect off and on.
+- After a change over Bluetooth (`272`), the interface goes after about 1 s.
+
+#### Line mode
+
+| Change | Reports | Status after it |
+| --- | --- | --- |
+| 0 to 1 | `710e`, then `711f` | Volume 0, the fixed level. Still muted |
+| 1 to 0 | `710e` | Volume 70 (-35 dB), **not the 180 (-90 dB) of before**. Still muted |
+| 0 to 0 | None | Unchanged |
+
+The new volume is not reported.
 
 ### What the device reports after a change
 
@@ -180,8 +206,8 @@ The names are those of toppingctl's [list of commands](https://github.com/gjcour
 | `7101` = 0 | 760 ms |
 | `7101` = 1 | 2.2 s, and the last related report after up to 3.9 s |
 
-- **Some changes have no report of their own:** `712b` with 0, 1 or the value that it already has, saving a scene (`7135`, `7136`), and the buttons (`7125`, `7126`). A button reports only what it changes. So a missing report is no failure there, and only a full status shows the result. A saved scene is confirmed only by a later recall.
-- **A volume change ends the mute**, as over Bluetooth. The device reports `7103` = 0 after 11 ms, and **the new volume only about 0.15 s later**. Changes of the input, output, gain and step, and recalls, do not end the mute.
+- **Some changes have no report of their own:** `712b` with 0, 1 or the value that it already has, `7109`, `710e` with 0 while it is 0, saving a scene (`7135`, `7136`), and the buttons (`7125`, `7126`). A button reports only what it changes. So a missing report is no failure there, and only a full status shows the result. A saved scene is confirmed only by a later recall.
+- **A volume change ends the mute**, as over Bluetooth. The device reports `7103` = 0 after 11 ms, and **the new volume only about 0.15 s later**. Another time it was 215 ms and 307 ms (28 December 2026). In between, the device reports itself **unmuted at the old volume**. So the integration never writes a volume while the device is muted. Changes of the input, output, gain and step, and recalls, do not end the mute.
 - **Waking ends the mute too, and the device does not report that.**
 - **A new step changes the volume number**, from 180 to 90 at 1 dB steps, and back. The level stays the same. The device reports only `711e`, not `7102`.
 - **A new volume memory can change the volume.** Under mute, 2 to 0 recalled -30 dB, 0 to 1 recalled -55 dB, and 1 to 2 went back to -90 dB. The mute stayed.
@@ -193,6 +219,7 @@ The names are those of toppingctl's [list of commands](https://github.com/gjcour
 | `7104` | `712c`, `712d`, `712b` |
 | `7105` | `711f`, `712c`, `712d`, `712b`, `1206`, `1204`, `7132` |
 | `7113` | `711f` |
+| `710e` = 1 | `711f` |
 | `7122` | `1206`, `1204`, `7132` |
 | `712b` = 2, `712d` | `712c`, `712d` |
 

@@ -82,12 +82,12 @@ The connection writes the heartbeat every 5 s, only while an entity shows the le
 
 | Label in `CHANGES` | Meaning | Result |
 | --- | --- | --- |
-| Verified (hardware) | Compared with the same setting over Bluetooth on our device, for a change over Bluetooth or USB | Event with the value. For `7105`, `711e`, `7121`, `713f`, `7140` and `7141` it also asks for a full status. A setting that has no event over Bluetooth has none here either, and is treated like an inferred one |
-| Inferred | Only the name in [toppingctl](https://github.com/gjcourt/toppingctl/blob/main/vendor_commands.py) | `UnrecognisedEvent`, except for the line mode (`710e`): its event only adds caution, because a short visit to DAC mode changes which volume is recalled later |
+| Verified (hardware) | Compared with the same setting over Bluetooth on our device, for a change over Bluetooth or USB | Event with the value. For `7105`, `711e`, `7121`, `713f`, `7140` and `7141` it also asks for a full status. A setting that has no event over Bluetooth has none here either, and is treated like an inferred one. The line mode (`710e`) has one that only adds caution, because a short visit to DAC mode changes which volume is recalled later |
+| Inferred | Only the name in [toppingctl](https://github.com/gjcourt/toppingctl/blob/main/vendor_commands.py) | `UnrecognisedEvent` |
 
 - **`UnrecognisedEvent`** makes the persistent connection read the full status before the next change, as for an unknown message over Bluetooth. So a missing name costs time, but a wrong one cannot show a wrong value. Unknown registers and unknown values are treated in the same way.
 - **Ignored:** the [input levels](usb-protocol.md#input-level) `7130` and `7131`, which do not reach the decoder, the request for them, and unchanged values of the registers at the end of a reply. Otherwise two programs that read the same DAC would keep causing requests of each other.
-- **Writing:** the table `WRITABLE` has the registers and values [with evidence](usb-protocol.md#changing-a-setting), and can have some that [wait for a test](usb-protocol.md#waiting-for-a-supervised-test). Everything else is refused. For a setting, `Capabilities.commands` says so before anything is sent. A value is checked directly before the write. Volume, balance and masks have the range of Bluetooth, and all limits of the shared session apply before it.
+- **Writing:** the table `WRITABLE` has the registers and values [with evidence](usb-protocol.md#changing-a-setting). Everything else is refused. For a setting, `Capabilities.commands` says so before anything is sent. A value is checked directly before the write. Volume, balance and masks have the range of Bluetooth, and all limits of the shared session apply before it.
 
 ## Identity
 
@@ -103,6 +103,7 @@ The connection writes the heartbeat every 5 s, only while an entity shows the le
 - An interrupted change is never repeated on the other connection. It is uncertain, as after any lost connection, and waiting changes are dropped.
 - After every switch comes a full status, and only then a change.
 - The integration returns to the preferred connection only when that one has been stable for a while and no change runs or waits.
+- **Directly after the DAC appears on USB**, Linux does not let it be opened for about 0.1 s. A refusal in the first 3 s is therefore no failure, and the next attempt follows after 2 s. A later one is a real problem with the access.
 - Entries that use a fresh connection for each request stay on Bluetooth and work as before.
 
 ## Access to the device
@@ -131,9 +132,9 @@ Two properties of the [kernel driver](https://github.com/torvalds/linux/blob/mas
 
 These need a supervised test with a DX5 II:
 
-1. Does the device accept more samples of volume, balance and enabled choices? And how does it react to [the changes that wait for a test](usb-protocol.md#waiting-for-a-supervised-test)?
+1. Does the device accept more samples of volume, balance and enabled choices?
 2. When is the content of a reply fixed: at the request, or for each record as it is sent?
-3. Do `7109`, `710e`, `710f` and `712a` belong to the USB mode, line out mode, sampling rate and DC detection? How long is USB away after a new USB mode, and does the device keep its product ID and name?
+3. Do `710f` and `712a` belong to the sampling rate and DC detection?
 4. Does the DAC report a volume that an input or output recalls?
 5. Can the end of an old reply arrive after opening?
 6. PEQ: does the device accept other letters than `ä` in a name, and `ä` in the name of a new profile? When does it report the active profile after a new name? How long is a value held? What does the device do with a request for the profiles while it sends them, and what does a new profile contain in the place of a lost value?
