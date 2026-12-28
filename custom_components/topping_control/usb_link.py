@@ -99,6 +99,8 @@ DRIVER_REPORTS = 63
 COLLECT = 10
 # Reports that wait for the event loop. More of them end the session.
 MAX_WAITING = 2048
+# Stands between two reports where the driver may have dropped others.
+LOST = b""
 # Reports that are handled at once, before the event loop can do something else.
 BATCH = 128
 # How long to wait before a status that a change has overtaken is read again.
@@ -259,7 +261,6 @@ class _Link:
         # Shared with the reader.
         self._lock = threading.Lock()
         self._waiting: deque[bytes] = deque()
-        self._gap = False
         self._ended: str | None = None
         self._scheduled = False
         # The newest complete input level, until the event loop takes it.
@@ -392,13 +393,15 @@ class _Link:
         self, reports: list[bytes], *, gap: bool = False, ended: str | None = None
     ) -> bool:
         """Pass on in order. Return false if too much is waiting, or nobody."""
+        if gap:
+            # The driver keeps the oldest ones, so the lost ones follow them.
+            reports = [*reports, LOST]
         with self._lock:
             if len(self._waiting) + len(reports) > MAX_WAITING:
                 return False
             self._waiting.extend(reports)
-            self._gap |= gap
             self._ended = ended
-            if self._scheduled or not (reports or gap or ended):
+            if self._scheduled or not (reports or ended):
                 return True
             self._scheduled = True
         try:
@@ -430,10 +433,14 @@ class _Link:
 
     def deliver(self) -> bool:
         """Handle what has arrived, and return whether there is more."""
+        reports: list[bytes] = []
+        gap = False
         with self._lock:
-            count = min(BATCH, len(self._waiting))
-            reports = [self._waiting.popleft() for _ in range(count)]
-            gap, self._gap = self._gap, False
+            while self._waiting and len(reports) < BATCH and not gap:
+                if (report := self._waiting.popleft()) == LOST:
+                    gap = True
+                else:
+                    reports.append(report)
             more = self._scheduled = bool(self._waiting)
             ended = None
             if not more:
@@ -791,13 +798,16 @@ class UsbSession(DeviceSession):
             self._first.set_exception(CommunicationError(message, stage, reason))
 
     def _decode(self, link: _Link, reports: list[bytes], gap: bool) -> list[_Message]:
-        """Decode reports, and repeat a request whose reply something has overtaken."""
+        """Decode reports, and repeat a request whose reply is of no use.
+
+        Something has overtaken it, or a part of it may be in the gap after the reports.
+        """
         decoded: list[UsbMessage | None] = []
-        if gap:
-            decoded.append(self._decoder.note_gap())
-            decoded.append(self._decoder.note_profile_change())
         for report in reports:
             decoded += self._decoder.receive(report)
+        if gap:
+            decoded += self._decoder.note_gap()
+            decoded.append(self._decoder.note_profile_change())
         messages: list[_Message] = []
         for message in decoded:
             if isinstance(message, SupersededReply):
@@ -813,9 +823,9 @@ class UsbSession(DeviceSession):
                 self._cancel_timers()
                 self._again = self._loop.call_later(
                     SUPERSEDED_DELAY,
-                    self._request_again,
+                    self._request_profiles_again,
                     link,
-                    self._decoder.request_profiles,
+                    self._decoder.upload_reports if message.lost else None,
                 )
             elif isinstance(message, StatusEvent | UnrecognisedEvent):
                 messages.append(_for_session(message))
@@ -864,6 +874,19 @@ class UsbSession(DeviceSession):
                 self._loop.call_soon_threadsafe(self._on_end, link, "backend_failure")
 
         link.write((request(), 0)).add_done_callback(written)
+
+    def _request_profiles_again(self, link: _Link, seen: int | None) -> None:
+        """Repeat the request, but not while the rest of a damaged upload arrives.
+
+        It is unknown what the device does with a request then.
+        """
+        now = self._decoder.upload_reports
+        if seen not in (None, now) and self._decoder.arriving:
+            self._again = self._loop.call_later(
+                SUPERSEDED_DELAY, self._request_profiles_again, link, now
+            )
+            return
+        self._request_again(link, self._decoder.request_profiles)
 
     def _cancel_timers(self) -> None:
         for timer in (self._again, self._unreported):

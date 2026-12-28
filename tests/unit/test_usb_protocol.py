@@ -885,14 +885,22 @@ def test_a_new_step_forgets_the_reported_number_of_the_volume() -> None:
 def test_lost_reports_supersede_a_reply() -> None:
     decoder = UsbDecoder()
     # Nothing is known yet that could be wrong.
-    assert decoder.note_gap() is None
+    assert decoder.note_gap() == []
     assert raw(read(decoder)) == STATUS
-    assert decoder.note_gap() == UnrecognisedEvent(0)
+    assert decoder.note_gap() == [UnrecognisedEvent(0)]
     for place in range(len(REPLY)):
-        decoder.request_status()
-        assert feed(decoder, REPLY[:place]) == []
-        assert decoder.note_gap() == UnrecognisedEvent(0)
-        assert feed(decoder, REPLY[place:]) == [SupersededReply()]
+        for lost in (0, 1, 5, len(REPLY)):
+            decoder.request_status()
+            assert feed(decoder, REPLY[:place]) == []
+            assert decoder.note_gap() == [SupersededReply(), UnrecognisedEvent(0)]
+            # Only once, and the rest is no reply, also not to the next request.
+            assert decoder.note_gap() == [UnrecognisedEvent(0)]
+            rest = REPLY[place + lost :]
+            assert feed(decoder, rest[:10]) == []
+            if len(rest) < len(REPLY):
+                decoder.request_status()
+                assert feed(decoder, rest[10:]) == []
+                assert [raw(item) for item in feed(decoder, REPLY)] == [STATUS]
     assert raw(read(decoder)) == STATUS
 
 

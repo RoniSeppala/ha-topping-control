@@ -364,7 +364,7 @@ class Record:
 
 @dataclass(frozen=True)
 class SupersededReply:
-    """A complete reply that a change overtook, so the status must be read again."""
+    """A change overtook the reply, or a part is lost: the status must be read again."""
 
 
 @dataclass(frozen=True)
@@ -377,7 +377,13 @@ class WriteReport:
 
 @dataclass(frozen=True)
 class SupersededProfiles:
-    """Somebody else's upload ended, which may have replaced the requested one."""
+    """The profiles must be requested again.
+
+    Somebody else's upload ended, which may have replaced the requested one, or a part
+    was lost. Then the rest may still arrive.
+    """
+
+    lost: bool = False
 
 
 type UsbMessage = (
@@ -914,6 +920,11 @@ class UsbDecoder:
         """
         return self._arriving or self._expected > 0 or self._active_again
 
+    @property
+    def arriving(self) -> bool:
+        """Whether an upload has begun and its end has not been seen."""
+        return self._arriving
+
     def forget_uploads(self) -> None:
         """Expect no more of any upload, because none has been arriving for long."""
         self._arriving = False
@@ -948,11 +959,26 @@ class UsbDecoder:
         # The same number can stand for another profile, so it is always passed on.
         return StatusEvent("peq_index", self._active + 1, True)
 
-    def note_gap(self) -> UnrecognisedEvent | None:
-        """Reports may have been lost, so any setting can have changed unnoticed."""
+    def note_gap(self) -> list[UsbMessage]:
+        """Reports may have been lost here, so any setting can have changed unnoticed.
+
+        Any part of a reply can be missing, also its end, which nothing would show. So
+        the rest of it is ignored, and the caller asks again.
+        """
+        messages: list[UsbMessage] = []
         if self._position is not None:
-            self._superseded = True
-        return UnrecognisedEvent(0) if self._synchronised else None
+            self._position = None
+            self._records.clear()
+            messages.append(SupersededReply())
+        self._upload = None
+        if self._wanted:
+            # An upload that begins before the next request is not used either: the
+            # report before it, of the active profile, may be missing.
+            self._wanted = False
+            messages.append(SupersededProfiles(lost=True))
+        if self._synchronised:
+            messages.append(UnrecognisedEvent(0))
+        return messages
 
     def receive(self, report: bytes) -> list[UsbMessage]:
         """Decode one report, and add an event that has waited for it."""
