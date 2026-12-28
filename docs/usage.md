@@ -307,10 +307,23 @@ The integration reads the active PEQ slot after connecting and with every status
 - The boost is the slot gain, plus the gain of every enabled filter that boosts, plus the overshoot of steep shelf, low-pass and high-pass filters, for the louder channel. A slot gain that is off counts only if it is positive. Filters rarely add up at one frequency, so **the real boost is usually lower**. The value does not depend on whether PEQ is on.
 - The known filter types are peaking, low-pass, high-pass, low shelf and high shelf. With another type the boost is unknown.
 - **The device does not tell whether PEQ is on or off when asked.** The **PEQ** switch is therefore unknown after connecting until the device reports it, which it does after a change in persistent mode. In fresh mode it stays unknown. While it is unknown, Home Assistant shows separate on and off buttons (lightning bolts), and both work. Over USB, the device tells it with every status.
+- **Over USB, reading the profiles locks the PEQ page of the TOPPING app** ("Controlled by computer"). See [below](#if-the-topping-app-locks-its-peq-page).
 - If you delete a profile in the TOPPING app, the later ones move up. A profile can then have another slot number, also in your automations.
 - Slots without a name are left out of `names`. The attribute is missing if the device sent no names that can be used. A name that you change in the TOPPING app should appear after the next read. This has not been tested with a real device. Names are cut after 64 characters, and characters that cannot be shown or that change the direction of the text are removed.
 - Your profile names are not stored in the history, and the integration does not write them to its log messages or to the diagnostics download. Like every attribute, they are visible to the users of your Home Assistant and to integrations that export states. The debug log of Home Assistant itself (`homeassistant.core`) also contains the attributes of all entities.
 - If the device does not answer, the slot and boost are unknown until a later read succeeds. After three failures in a row the integration stops asking until it is reloaded, and removes `names`, because they could be outdated. The rest of the monitoring continues.
+
+### If the TOPPING app locks its PEQ page
+
+While Home Assistant uses USB, the PEQ page of the TOPPING app can show "Controlled by computer" and be locked. The device does this after the profiles were read over USB. Home Assistant reads them after connecting, with every status read (every 60 seconds by default) while the DAC is awake, and around changes of the PEQ. So the lock can come back at any time.
+
+To edit the PEQ in the app:
+
+1. Switch off the option **Monitoring enabled**, or disable the entry. Home Assistant then reads nothing, and Bluetooth is free for the app. **Only Bluetooth** also ends the reading over USB, but with a persistent connection [the app may not be able to connect](#connection-modes).
+2. Wait a few minutes, then close the app and open it again. In an app that stayed open, the page was still locked after 8.5 minutes. After closing and opening it, it was still locked about 2 minutes after a reading, and usable after about 4 minutes. When exactly the lock ends is unknown.
+3. Switch the option on again when you have finished.
+
+The times were measured with a real DX5 II (V2.63). That these options prevent the lock follows from what Home Assistant reads, and was not tested with the app.
 
 ### Attributes of the PEQ
 
@@ -377,7 +390,7 @@ data:
 
 ### Add, rename, import and export PEQ profiles
 
-Three actions work with whole profiles. Their target is also the sensor **PEQ maximum boost**. They were tested with simulated devices only. The commands that they send were tested with a real DX5 II, but not from Home Assistant yet. Deleting a profile is possible only in the TOPPING app.
+Three actions work with whole profiles. Their target is also the sensor **PEQ maximum boost**. Over USB, they were tested from Home Assistant with a real DX5 II (V2.63) on 28 December 2026: export, rename, and a new profile while the device was sending its profiles. All values were stored. In the same test, selecting a profile, PEQ on and off, changes of filters and the preamp, and refusals also worked. Over Bluetooth, the three actions were tested with simulated devices only, and their commands with a real DX5 II. Deleting a profile is possible only in the TOPPING app.
 
 **`topping_control.add_peq_profile`** writes a new profile to the next free slot. Without `text` it is flat: the preamp is 0 dB, and all ten filters are off.
 

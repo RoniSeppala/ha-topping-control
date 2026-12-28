@@ -229,6 +229,7 @@ Your entity IDs can differ. Nothing happens if a control is unavailable, for exa
 - After the DAC was without power, it does not answer Home Assistant until the TOPPING app has connected to it once. Standby is not affected.
 - Volume cannot be changed while the device is muted, because the device would unmute itself.
 - The device does not tell whether PEQ is on when Home Assistant connects. The PEQ switch is unknown until it changes, and always in fresh connection mode.
+- While Home Assistant uses USB, the TOPPING app can lock its PEQ page. [What to do](docs/usage.md#if-the-topping-app-locks-its-peq-page).
 - PEQ filters can be changed only in the active slot. Deleting PEQ profiles needs the TOPPING app.
 - The content of a stored scene cannot be shown, because the device does not tell it. Home Assistant can [save](docs/usage.md#save-a-scene) and recall the scenes C1 and C2.
 - In fresh connection mode, a slow connection can make a change fail. Nothing is sent then, and you can try again.

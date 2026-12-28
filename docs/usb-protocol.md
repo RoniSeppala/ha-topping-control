@@ -290,6 +290,8 @@ After `1120` = 1 the device reports `1206` with the number of the selected profi
 
 The units are those of [Bluetooth](protocol.md): frequency in Hz, gain in 0.1 dB with a sign, Q × 10000, and the preamp as a linear factor × 2^25. Names are UTF-8: `Test ä`, set over Bluetooth, was `54 65 73 74 20 c3 a4` (verified (hardware) for `ä`, inferred for other letters).
 
+**The TOPPING app locks its PEQ page after a reading over USB**, with the text "Controlled by computer" (recorded, V2.63). In an app that stayed open, the page was still locked 8.5 minutes after the last reading. After closing and opening the app, it was still locked about 2 minutes after a reading, and usable about 4 and 9 minutes after one. When exactly the lock ends is unknown.
+
 ### Editing a profile
 
 Each value has its own register. The first byte is the filter: `91` for the first one, `9a` for the tenth.
@@ -361,6 +363,7 @@ VLC on a Linux computer reacted to all three keys. With the OPT input selected, 
 ## Together with Bluetooth and audio
 
 - Reading over USB and Bluetooth worked at the same time.
+- **A status request over USB also causes a message over Bluetooth:** about 0.15 s after `710c`, the device sent command `336` (PEQ on or off) there, 12 of 12 times (recorded, V2.63). If another program asks just before a change over Bluetooth, the integration can refuse the change with `state_mismatch`. Nothing is written then, and the connection is back after about 11 s.
 - During three requests, 25 s of silence played at 48 kHz. The audio stream was not restarted (same `trigger_time` in Linux), and no setting changed. Whether anything can be heard was not tested.
 
 ## Fixture
