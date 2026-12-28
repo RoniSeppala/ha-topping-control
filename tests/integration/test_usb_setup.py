@@ -60,7 +60,8 @@ from .conftest import (
     status_frame,
     wait_until,
 )
-from .usb_dac import OTHER_SERIAL, SERIAL, UsbDac, UsbPorts
+from .test_peq_edit import EditDevice, attributes, set_filter
+from .usb_dac import GET_PROFILES, OTHER_SERIAL, SERIAL, UsbDac, UsbPorts
 
 LIMITS = dict.fromkeys(LIMIT_KEYS, 80)
 # Invented, like the serial numbers.
@@ -1239,3 +1240,69 @@ async def test_identifiers_stay_private(
         transport._TRANSACTIONS not in hass.data
         or not hass.data[transport._TRANSACTIONS]
     )
+
+
+# The PEQ over both connections
+
+
+def written(dac: UsbDac) -> list[tuple[int, int]]:
+    """Return what was written over USB, without the requests for the profiles."""
+    return [change for change in dac.changes if change[0] != GET_PROFILES]
+
+
+async def test_each_connection_edits_the_profile_that_it_has_read(
+    hass: HomeAssistant, dac: UsbDac, simulation: Simulation
+) -> None:
+    """The names and filters differ here, so that it shows where they come from."""
+    device = EditDevice()
+    # It has its own record of the mute.
+    device.settings |= {
+        field: value for field, value in dac.settings.items() if field != "is_mute"
+    }
+    simulation.configure = device.configure
+    advertise(hass)
+    entry = await linked_entry(
+        hass, **{CONF_CONTROL_ENABLED: True, "max_peq_boost": 24}
+    )
+    with (
+        patch.object(transport, "PEQ_ATTEMPTS", 3),
+        patch.multiple(
+            persistent, BACKOFF=(0.05, 0.1), PRESENCE_INTERVAL=0.01, RETURN_AFTER=0.05
+        ),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        peq = entry.runtime_data.peq
+        sensor = entity_ids(hass, entry)["peq_boost"]
+
+        async def shows(kind: str, name: str) -> None:
+            await wait_until(
+                lambda: (
+                    shown_connection(hass, entry) == kind
+                    and peq.shown is not None
+                    and not peq.stale
+                )
+            )
+            await hass.async_block_till_done()
+            assert attributes(hass, sensor)["names"]["EQ1"] == name
+
+        await shows("usb", "Invented")
+        await set_filter(hass, sensor, filter=1, channel="left", gain=1)
+        assert [register for register, _ in written(dac)][-1] == 0x9105
+        assert not device.edits
+        count = len(written(dac))
+
+        dac.unplug()
+        await shows("bluetooth", device.names[0])
+        assert attributes(hass, sensor)["channels"] == "together"
+        await set_filter(hass, sensor, filter=1, channel="left", gain=-2)
+        # Over Bluetooth, the channel is selected first.
+        assert [command for command, _ in device.edits] == [342, 326]
+        assert len(written(dac)) == count
+
+        dac.ports.plug(dac)
+        await shows("usb", "Invented")
+        assert attributes(hass, sensor)["left"]["filters"][0]["gain"] == 1
+        await set_filter(hass, sensor, filter=1, channel="right", gain=2)
+        assert [register for register, _ in written(dac)][-1] == 0x910A
+        assert len(device.edits) == 2
+        assert await hass.config_entries.async_unload(entry.entry_id)

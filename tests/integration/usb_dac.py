@@ -97,12 +97,67 @@ BEFORE: dict[str, tuple[str | tuple[int, int, int], ...]] = {
     "peq_memory_mode": PEQ,
 }
 # Invented, with the length of the 12 records.
-SERIAL = b"INVENTED-0123456789".ljust(48, b"\0")
+# Without digits, which can also be part of a time or an address in a representation.
+SERIAL = b"INVENTED-KLMNOPQRST".ljust(48, b"\0")
 OTHER_SERIAL = b"INVENTED-9876543210".ljust(48, b"\0")
 EMPTY = bytes(16)
+PEQ_REGISTERS = frozenset(
+    {
+        *(0x1120, 0x110B, 0x110C, 0x110D, 0x110E, 0x7132, 0x7134),
+        # Ten filters with five values for each channel, and the preamp.
+        *(256 * band + sub for band in range(0x91, 0x9B) for sub in range(1, 11)),
+        *range(0x9C01, 0x9C05),
+    }
+)
 # The real device sends a report every 2 ms, so a program has read the old ones long
 # before 63 are waiting. This one is faster, and waits for the program instead.
 BURST = 30
+# Reads and changes of the PEQ, with the names of docs/usb-protocol.md.
+GET_PROFILES, PROFILES, ACTIVE, SELECT = 0x1120, 0x1106, 0x1206, 0x110E
+ADD, RENAME_INDEX, RENAME_NAME = 0x110B, 0x110C, 0x110D
+PEQ_ON, HEARTBEAT = 0x7132, 0x7134
+UNITY = 2**25
+# Recorded: how long after the last echo the active profile is reported, in seconds,
+# and the time between two reports of an upload (627 in 1.53 s).
+RENAMED_AFTER, ADDED_AFTER = 0.035, 0.06
+UPLOAD_PACE = 0.00244
+# Of 100 values that were written during uploads, the real device stored the first 21,
+# lost the next two and stored the others. In another test it reported every value during
+# uploads. That a queue was full is inferred.
+QUEUE, LOST = 21, 2
+
+
+def profile(name: str, *filters: tuple[int, int, int, int, int]) -> list[int]:
+    """Build the 78 numbers of a profile, with the same filters on both channels.
+
+    A filter is on, type, frequency, gain and Q in the units of the device.
+    """
+    text = name.encode()[:15].ljust(15, b"\0") + bytes((10,))
+    numbers = list(struct.unpack("<4I", text))
+    numbers += [1, UNITY, 1, UNITY]
+    unused = (0, 1, 1000, 0, 7070)
+    side: list[int] = []
+    for on, kind, frequency, gain, quality in (*filters, *[unused] * 11)[:11]:
+        side += [on + 256 * kind + 65536 * (gain % 256), frequency, quality]
+    return [*numbers, *side, *side, 0, 0, 0, 0]
+
+
+def place_of(register: int) -> tuple[int, str]:
+    """Return where an edit register is in a profile, and which value it has there."""
+    if register > 0x9C00:
+        # Preamp left, on, right, on.
+        number = register - 0x9C01
+        return 4 + (number ^ 1), "whole"
+    band, sub = (register >> 8) - 0x91, (register & 0xFF) - 1
+    side, value = divmod(sub, 5)
+    first = (8, 41)[side] + 3 * band
+    return {
+        0: (first, "type"),
+        1: (first + 1, "whole"),
+        2: (first, "gain"),
+        3: (first + 2, "whole"),
+        4: (first, "on"),
+    }[value]
 
 
 def checksum(data: bytes) -> bytes:
@@ -125,12 +180,13 @@ def report(register: int, value: int | bytes, count: int = 1, index: int = 0) ->
     return b"\x22\x33" + middle + checksum(middle) + b"\x66\x77\x00"
 
 
-def write_frame(register: int, value: int) -> bytes:
+def write_frame(register: int, value: int, count: int = 1, index: int = 1) -> bytes:
     """Build the only accepted form of a change."""
     if register == 0x7101:
         return bytes(1) + report(register, value)
     return (
-        bytes.fromhex("00 22 33 20 01 01")
+        bytes.fromhex("00 22 33 20")
+        + bytes((count, index))
         + struct.pack(">Hi", register, value)
         + bytes.fromhex("00 00 66 77 00")
     )
@@ -171,6 +227,39 @@ class UsbDac:
         # Replaces the answer to a change or to a request for the settings.
         self.on_change: Callable[[str, int], None] = self.change
         self.on_request: Callable[[], None] = self.answer
+        # The PEQ. The values of an edit are held until the on value of their channel.
+        self.peq_on = 1
+        self.active = 0
+        self.profiles = [
+            profile("Invented", (1, 1, 1000, 30, 7070)),
+            profile("Other", (1, 4, 105, -20, 7071)),
+        ]
+        self.held: dict[int, int] = {}
+        # Whether an on value applies everything that is held for its channel. The real
+        # device did not, with one sample for each case.
+        self.whole_channel = False
+        self.renamed = 0
+        # How much later than recorded the active profile is reported after a new name
+        # or a new profile. None if it is not, as after most names of the real device.
+        self.late: float | None = 0
+        self.parts: list[int] = []
+        # Whether edits, names and new profiles have an effect, which only reading shows.
+        self.effective = True
+        self.on_get_profiles: Callable[[], None] = self.upload
+        # Whether an upload takes as long as recorded, so that others get in between.
+        self.slow_upload = False
+        # The uploads that are running, and what was written to the PEQ during them.
+        self.uploading = 0
+        self.upload_lock = asyncio.Lock()
+        self.queue = QUEUE
+        self.queued = 0
+        # What a new name or profile has in the place of a lost value. For the real
+        # device this is unknown.
+        self.instead = 0
+        # Whether a selection is followed by the active profile. When another program
+        # made it, the real device did not do that in 6 of 6 cases.
+        self.reports_selected = True
+        self.heartbeats = 0
 
     # What happens at the device
 
@@ -224,6 +313,160 @@ class UsbDac:
             self.settings["brightness_type"] = 2
             self.report_setting("brightness_type")
 
+    def upload(self) -> None:
+        """Send all profiles, as was recorded."""
+        if self.slow_upload:
+            self.tasks.append(self.ports.loop.create_task(self.upload_slowly()))
+        else:
+            self.send(*self.upload_reports())
+
+    async def upload_slowly(self) -> None:
+        """Send all profiles after those of an earlier request.
+
+        What the real device does with a request during an upload is unknown.
+        """
+        self.uploading += 1
+        try:
+            async with self.upload_lock:
+                reports = self.upload_reports()
+                for at in range(0, len(reports), 4):
+                    if at:
+                        await asyncio.sleep(4 * UPLOAD_PACE)
+                    self.send(*reports[at : at + 4])
+        finally:
+            self.uploading -= 1
+            if not self.uploading:
+                self.queued = 0
+
+    def stores(self) -> bool:
+        """Whether a value that is written now is stored. It is reported in any case."""
+        if not self.uploading:
+            return True
+        self.queued += 1
+        return not self.queue < self.queued <= self.queue + LOST
+
+    def report_active(self) -> None:
+        """Report the active profile once, as after a new name or a new profile."""
+        self.send(report(ACTIVE, self.active, index=1))
+
+    def report_active_later(self, delay: float) -> None:
+        if (late := self.late) is None:
+            return
+
+        async def later() -> None:
+            await asyncio.sleep(delay + late)
+            self.report_active()
+
+        self.tasks.append(self.ports.loop.create_task(later()))
+
+    def upload_reports(self) -> list[bytes]:
+        result = [report(ACTIVE, self.active, index=1)]
+        # The second number is always the same.
+        for index, number in enumerate((len(self.profiles), 1)):
+            result.append(report(PROFILES, number, 2, index))
+        for numbers in self.profiles:
+            result += [
+                report(PROFILES, number, 78, index)
+                for index, number in enumerate(numbers)
+            ]
+        return result
+
+    def select(self, index: int) -> None:
+        """Select a profile, also for another program."""
+        self.active = index
+        active = [report(ACTIVE, index, index=1)] if self.reports_selected else []
+        self.send(report(SELECT, index), *active, report(PEQ_ON, self.peq_on), *active)
+
+    def change_peq(self, register: int, value: int, count: int, index: int) -> None:
+        """Do what was recorded for a write to a register of the PEQ."""
+        if register == GET_PROFILES:
+            assert value == 1
+            self.on_get_profiles()
+        elif register == HEARTBEAT:
+            assert value == 1
+            self.heartbeats += 1
+        elif register == PEQ_ON:
+            self.peq_on = value
+            self.send(report(0x1204, 0xC0 + value, index=1), report(PEQ_ON, value))
+        elif register == SELECT:
+            self.select(value)
+        elif register == RENAME_INDEX:
+            self.send(report(register, value, count, index))
+            if self.stores():
+                self.renamed = value
+        elif register == RENAME_NAME:
+            assert count == 4
+            self.send(report(register, value, count, index))
+            if index == 0:
+                self.parts = []
+            assert index == len(self.parts)
+            self.parts.append(value & 0xFFFFFFFF if self.stores() else self.instead)
+            if len(self.parts) == 4:
+                self.report_active_later(RENAMED_AFTER)
+            if len(self.parts) == 4 and self.effective:
+                # The 16th byte is the number of filters, which stays.
+                number = self.profiles[self.renamed][3] & 0xFF000000
+                last = self.parts[3] | number
+                self.profiles[self.renamed][:4] = [*self.parts[:3], last]
+        elif register == ADD:
+            assert count == 74
+            self.send(report(register, value, count, index))
+            if index == 0:
+                self.parts = []
+            assert index == len(self.parts)
+            self.parts.append(value & 0xFFFFFFFF if self.stores() else self.instead)
+            if len(self.parts) == 74 and self.effective:
+                self.profiles.append([*self.parts, 0, 0, 0, 0])
+                self.active = len(self.profiles) - 1
+                self.report_active_later(ADDED_AFTER)
+        else:
+            self.hold(register, value)
+
+    def hold(self, register: int, value: int) -> None:
+        """Report a value of an edit at once, and apply it with the on value."""
+        self.send(report(register, value))
+        if not self.stores():
+            return
+        self.held[register] = value
+        if register > 0x9C00:
+            if register % 2:
+                return
+            group = [register - 1, register]
+        else:
+            if (register & 0xFF) % 5:
+                return
+            group = [register - 4 + number for number in range(5)]
+        if self.whole_channel:
+            side = self.side_of(register)
+            group = [item for item in self.held if self.side_of(item) == side]
+        for item in group:
+            if item not in self.held:
+                continue
+            new = self.held.pop(item)
+            if not self.effective:
+                continue
+            place, kind = place_of(item)
+            numbers = self.profiles[self.active]
+            shift = {"on": 0, "type": 8, "gain": 16}.get(kind)
+            if shift is None:
+                numbers[place] = new
+            else:
+                numbers[place] &= ~(0xFF << shift)
+                numbers[place] |= (new & 0xFF) << shift
+
+    @staticmethod
+    def side_of(register: int) -> int:
+        return (register & 0xFF) > (2 if register > 0x9C00 else 5)
+
+    def send_level(self, left: int, right: int, bands: bytes = b"\xc4" * 30) -> None:
+        """Send one group of level reports."""
+        first = struct.pack(">hh", right, left)
+        self.send(report(0x7130, first, 2, 0), report(0x7130, 0, 2, 1))
+        padded = bands + bytes(2)
+        for index in range(8):
+            part = padded[4 * index : 4 * index + 4][::-1]
+            self.send(report(0x7131, part, 8, index))
+
     def report_setting(self, field: str) -> None:
         self.send(report(REGISTERS[field], self.settings[field]))
 
@@ -237,6 +480,7 @@ class UsbDac:
             (0x7133, part): self.serial[4 * part : 4 * part + 4] for part in range(12)
         }
         values: dict[tuple[int, int], int | bytes] = {**records}
+        values[PEQ_ON, 0] = self.peq_on
         for field, value in self.settings.items():
             if field in FOLLOWING:
                 values[FOLLOWING[field], 0] = value
@@ -309,6 +553,15 @@ class UsbDac:
             return
         assert len(data) == 17
         register, value = struct.unpack(">Hi", data[6:12])
+        if register not in NAMES:
+            count, index = data[4], data[5]
+            assert data == write_frame(register, value, count, index)
+            # Never written: delete a profile, and select one channel.
+            assert register in PEQ_REGISTERS
+            if register not in (ADD, RENAME_NAME):
+                assert (count, index) == (1, 1)
+            self.change_peq(register, value, count, index)
+            return
         assert data == write_frame(register, value)
         self.on_change(NAMES[register], value)
 

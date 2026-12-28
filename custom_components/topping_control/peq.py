@@ -121,6 +121,10 @@ class PeqState:
     together: bool | None = None
     # All names exactly as received, or None if one of them is in doubt.
     raw_names: tuple[str, ...] | None = field(default=None, repr=False)
+    # Whether every channel is written on its own, so that no edit depends on together.
+    by_channel: bool = False
+    # Whether the device has another filter in use, which is not one of these.
+    more_filters: bool = False
 
     def profile(self, slot: int) -> Profile:
         """Return what tells the profile in a slot from others. It must not be logged."""
@@ -129,7 +133,7 @@ class PeqState:
     @property
     def settings(self) -> tuple[object, ...]:
         """Return everything that an edit must leave as it is or change as planned."""
-        return self.slot, self.together, self.left, self.right
+        return self.slot, self.together, self.left, self.right, self.more_filters
 
     @property
     def contents(self) -> tuple[object, ...]:
@@ -139,6 +143,8 @@ class PeqState:
     @property
     def boost(self) -> float | None:
         """Return the largest possible boost in decibels, or None if unknown."""
+        if self.more_filters:
+            return None
         left, right = self.left.boost, self.right.boost
         return None if left is None or right is None else max(left, right)
 

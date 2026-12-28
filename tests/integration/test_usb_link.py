@@ -69,10 +69,10 @@ WRITES: dict[str, Any] = json.loads(
     ).read_bytes()
 )
 # Written in the session, and not allowed: the device replaced the first eight,
-# the next was written only with the value it had, and the last one belongs to the PEQ.
+# and the last one was written only with the value it had.
 REFUSED = {
     *((register, value) for register in (0x7118, 0x7123, 0x7124) for value in (10, 12)),
-    *((0x713D, 10), (0x713D, 12), (0x7106, 1), (0x7132, 0), (0x7132, 1)),
+    *((0x713D, 10), (0x713D, 12), (0x7106, 1)),
 }
 # 0 and 1 were tested, but are not in the recording.
 RECORDED: dict[int, list[int]] = {0x7121: [0, 1]}
@@ -1062,7 +1062,12 @@ REPORTED = NAMES | {
 
 @pytest.mark.parametrize(
     "item",
-    [item for item in WRITES["writes"] if place(item) not in REFUSED],
+    [
+        item
+        for item in WRITES["writes"]
+        # The PEQ is turned on and off in test_usb_peq.py.
+        if place(item) not in REFUSED and place(item)[0] in NAMES
+    ],
     ids=lambda item: item["sent"][10:22],
 )
 async def test_the_recorded_reports_are_understood(
@@ -1595,7 +1600,7 @@ async def test_the_session_ends_between_two_devices(
 async def test_the_event_loop_closes_first(usb_ports: UsbPorts, dac: UsbDac) -> None:
     device = usb_link._find("hidraw0")
     assert device is not None
-    link = usb_link._Link(device, lambda *_: None, lambda *_: None)
+    link = usb_link._Link(device, *[lambda *_: None] * 3)
     await link.open()
     with patch.object(
         link._loop, "call_soon_threadsafe", side_effect=RuntimeError("closed")

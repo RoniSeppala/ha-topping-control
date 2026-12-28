@@ -485,9 +485,11 @@ class PersistentMonitor:
                 else None
             )
             if edit is not None and (
-                command in PROFILE_COMMANDS or not session.peq_recent
+                command in PROFILE_COMMANDS
+                or not session.peq_recent
+                or session.peq_busy
             ):
-                # The filters are read too, and the status must be as new.
+                # The filters are read too or waited for, and the status must be as new.
                 baseline = None
             counts_slots = (
                 command == CMD_PEQ_SLOT

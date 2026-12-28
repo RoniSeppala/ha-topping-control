@@ -654,7 +654,7 @@ class DeviceSession(_Transaction):
     async def _transmit(self, request: _Request) -> None:
         """Write one request, with `_submit()` directly before it."""
 
-    # A connection may replace the next five.
+    # A connection may replace the next seven.
 
     @property
     def reception(self) -> str:
@@ -674,6 +674,14 @@ class DeviceSession(_Transaction):
 
     async def _until_complete(self) -> None:
         """Wait while a message is arriving, or until the session has ended."""
+
+    @property
+    def peq_busy(self) -> bool:
+        """Whether the device could lose a part of a PEQ edit that is written now."""
+        return False
+
+    async def _until_peq_ready(self, until: float | None = None) -> None:
+        """Wait until it no longer could, or refuse the edit when the time is up."""
 
     @property
     def awaiting_response(self) -> bool:
@@ -1147,6 +1155,12 @@ class DeviceSession(_Transaction):
             return state.contents if profiles else state.settings
 
         async with self._controlling(plan.command):
+            if self.peq_busy:
+                await self._until_peq_ready()
+                # Everything is read after this, so what changed meanwhile is no conflict.
+                assert self._control_events is not None
+                self._control_events.clear()
+                baseline = None
             reads_peq = profiles or not self.peq_recent
             if reads_peq:
                 if not queries_peq(peq, plan.context):
@@ -1157,11 +1171,13 @@ class DeviceSession(_Transaction):
             if reads_peq and not profiles:
                 # Before the status, which must be recent when the command is written.
                 await self.read_peq_for_control()
+                await self._until_peq_ready()
             before = await self.read_status() if baseline is None else baseline
             prepared_at = self._loop.time()
             if profiles:
                 # Last, because the next free slot must not be taken in between.
                 await self.read_peq_for_control()
+                await self._until_peq_ready()
                 if self._loop.time() - prepared_at > CONTROL_STATUS_MAX_AGE / 2:
                     # A slow answer must not use up the time the status is valid.
                     before = await self.read_status()
