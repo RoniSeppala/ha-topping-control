@@ -39,6 +39,7 @@ The safety-relevant column is the physical Home Assistant test. It includes test
 | Saving the scenes C1 and C2 | Captured using the official app and sent directly | Done | Done in a test installation (v1.1.0, local adapter, persistent mode) | [Results](#acceptance-session-v110) |
 | Media control, with play/pause, next and previous track | Functions assigned and pressed directly, and the keys received by the computer | Done | Done in a test installation (v1.1.0, local adapter), except the keys on the cards | [Results](#acceptance-session-v110) |
 | Shorter connection interval through a local adapter | Interval changed with a script, and replies compared | Done | Done in a test installation (v1.1.0, up to 10 minutes on one connection) | [Results](#acceptance-session-v110) |
+| USB connection: settings, PEQ and input level, and the automatic change to Bluetooth and back | Each command compared with Bluetooth, sent directly | Done | Done in a test installation (v1.2.0, one DAC, up to a few hours) | [Results](#acceptance-session-v120) |
 | New connection after an ESPHome proxy was lost for good | Not applicable | Done | Done in a test installation (v0.10.0) | [Results](#final-session-v0100) |
 | Sensors and action for the enabled choices | Not applicable | Done | Done (bridge, v0.7.0, both modes; names compared with the menus of the device) | [Results](#v070-acceptance-sessions) |
 
@@ -442,3 +443,40 @@ After each step, all settings were read [over USB](usb-protocol.md), independent
 At the end all settings, the seven profiles of the maintainer and their names were the same as in a backup from the start, and the maintainer compared the display. The device never became louder or unmuted unexpectedly.
 
 **Limits:** a test installation, one computer and one adapter. Not tested: everyday use, fresh mode, an ESPHome proxy, the media keys on the cards with the real device, a connection that is lost during a press, a function that is changed at the device just before a press, and hours on one connection. The device never asked for its own interval after the integration had asked for the shorter one, so that this is accepted is still inferred.
+
+### Acceptance session (v1.2.0)
+
+On 28 December 2026 the maintainer supervised a test of the code for v1.2.0 before the last pull requests were merged: `main` at `be43230` or later with the open pull requests for USB in the morning, and in the evening the tree of [#285](https://github.com/RoniSeppala/ha-topping-control/pull/285) and [#286](https://github.com/RoniSeppala/ha-topping-control/pull/286) together. The test Home Assistant (2026.12.3) ran in a container on Fedora 45 with Linux 7.3 and a local adapter, in persistent mode, with the DAC connected over USB and Bluetooth. The device had firmware V2.63, only power and USB were connected, and it was muted or at -82 dB or lower. The limits were -82 dB. While the cable was in, the settings were read over USB after each step, independently of Home Assistant.
+
+| Area | Result |
+| --- | --- |
+| Update from v1.1.0, then USB added to the existing DAC | Pass. The entry, 144 entity IDs, 13 options and all settings stayed the same. The serial number of the DAC was not found in the log, the diagnostics or the stored data |
+| Volume card on the phone, mute and input by touch over USB | Pass |
+| Knob turned at the DAC, 4 steps down and up | Pass. Each step was shown and is in the history |
+| Cable pulled while idle | Pass. On Bluetooth after 6.7 s, back on USB 63 s after the cable was in again. The same entities, no setting changed |
+| Cable pulled during a volume change | Pass. The step that was interrupted was applied once and reported as an error, and nothing was repeated. On Bluetooth after 4.6 s |
+| Every choice of every setting in this test over USB | Pass, about 130 changes, 0.6 s on average. One defect was found and fixed: Bluetooth audio could not be changed, because the DAC reports a restart of its Bluetooth |
+| The same over Bluetooth | Pass, 3.1 s on average. One change was refused before it was written, because the DAC reported its PEQ by itself at that moment. It worked when it was repeated, and in 4 more attempts |
+| Volume over USB, up to -82 dB | Pass, 0.5 s on average. -81.5 dB was refused |
+| All 4 inputs and 7 outputs over USB, muted | Pass |
+| USB mode over USB | 35 changes passed: back after 13.5 to 13.9 s in UAC 1.0 and 3.4 to 3.7 s in UAC 2.0. **After one earlier change to UAC 1.0, USB stayed away** until the mode was set over Bluetooth. Home Assistant said so and used Bluetooth meanwhile |
+| PEQ over USB: select, on and off, filters, preamp, import, export, rename also with accents, refusals | Pass, 3.5 s on average for an edit. Only the test profile changed |
+| PEQ values written during an upload of the profiles | 2 of 100 were lost in each of 4 rounds, and none in 4 rounds without an upload. [#285](https://github.com/RoniSeppala/ha-topping-control/pull/285) now waits for the end of an upload. In the evening every value of 6 edits and one new profile during uploads was stored |
+| Volume, inputs and outputs over Bluetooth | Pass. Volume 1.6 s on average, -81.5 dB refused by the limit; inputs and outputs 4.5 s on average, 5.5 s at most. The volume step was refused once before it was written, because a status read over USB by the test program made the DAC report its PEQ (12 of 12 reads) |
+| 12 V trigger, gain, volume memory and line out mode, over USB and over Bluetooth | Pass. 1.8 s on average over USB, 3.8 s over Bluetooth |
+| Scenes C1 and C2 recalled and saved, and the input level, over USB | Pass |
+| Media keys, also from the card on the phone, and standby and wake | Pass |
+| DAC set up with only USB | Pass. Two changes, unavailable with the cable out, back 0.7 s after it was in |
+| Choice of only Bluetooth, then automatic | Pass. 5.3 s and 2.8 s |
+| PEQ over USB: select, on and off, edits, export, rename, a new profile, edits during an upload | Pass. 3.2 s on average, 5.0 s during uploads, 8.2 s at most, and every value was stored. The own profiles were unchanged after every step |
+| 5 restarts of Home Assistant | The same entity IDs and settings. In 2 of 5 it started on Bluetooth and was on USB only after 70 to 79 s, because reports of the DAC were lost while Home Assistant started. [#286](https://github.com/RoniSeppala/ha-topping-control/pull/286) now asks again. With that change 5 of 5 starts used USB, although reports were lost in every one |
+
+**Lost PEQ profiles, once:** after the USB mode change after which USB stayed away, the DAC went into standby by itself and was woken over Bluetooth. Then it had its five factory presets instead of its nine profiles, and the double-press function of the knob had changed. All other readable settings were the same. The profiles were put back from a backup, value by value. The loss did not happen again with standby and wake alone (with 5, 7 and 9 profiles), after PEQ edits, or after 24 more USB mode changes, so the cause is unknown. In a later test, invalid values that a test script wrote by mistake also led to the factory presets after a standby. The integration refuses such values, and none were written before the first loss.
+
+**Volume memory:** after the scenes, a change from **Follow output** to **Disabled** took the volume from -90 to -99 dB while muted. Home Assistant showed it. Earlier in the session the same change had left the volume as it was.
+
+**The TOPPING app:** after a program has read the PEQ profiles over USB, the app locks its PEQ page and asks to close the TOPPING software on the computer. With the app left open, the page was still locked 8.5 minutes after the last read. When the app was closed and opened again, the page was locked about 2 minutes after a read, and usable after about 4 and 9 minutes. A status read did not lock it.
+
+**Limits:** Muted, or -82 dB or lower. One DAC, one computer, and a test Home Assistant in a container. Not tested: everyday use, **Only USB** as a choice, more than a few hours on one connection, and Home Assistant OS.
+
+At the end all readable settings were the same as at the start, the volume at -90 dB, and the seven profiles of the maintainer were equal to a backup from before the evening. The three test profiles were deleted with the TOPPING app.
