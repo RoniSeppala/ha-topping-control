@@ -136,6 +136,8 @@ class PersistentMonitor:
         self._pending_control_baseline: DeviceStatus | None = None
         self._full_status_at: float | None = None
         self._last_retrieve_at = 0.0
+        # The unconfirmed command for which a status was read when its time was over.
+        self._confirmation_read: float | None = None
         self._last_peq_at = 0.0
         self._event_during_control = False
 
@@ -576,6 +578,9 @@ class PersistentMonitor:
             return after
         finally:
             self._controlling = self._control_reconciling = False
+            if self.coordinator.confirmation_ends is not None:
+                # The monitor has to read a status when the time is over.
+                self._wake.set()
             if was_submitted and session.failure is not None:
                 self._change_settles_at = self._loop.time() + (
                     SCENE_SETTLE if command in SCENE_COMMANDS else RECALL_SETTLE
@@ -834,6 +839,10 @@ class PersistentMonitor:
                 deadlines.append(self._last_retrieve_at + self.interval)
             if self._manual_refresh:
                 deadlines.append(now)
+            ends = self.coordinator.confirmation_ends
+            if ends is not None and ends != self._confirmation_read:
+                # Otherwise control stays closed until the next poll or event.
+                deadlines.append(ends)
             if self._event_due is not None:
                 deadlines.append(self._event_due)
             if not deadlines:
@@ -844,6 +853,8 @@ class PersistentMonitor:
             if due > now:
                 await self._wait(self._until_presence(due - now))
                 continue
+            if ends is not None and now >= ends:
+                self._confirmation_read = ends
             await self._retrieve(session)
 
     async def _look_for(self, target: Target) -> object:

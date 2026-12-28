@@ -656,6 +656,68 @@ async def test_a_lost_power_change_is_uncertain_until_a_status_shows_it(
 
 
 @KINDS
+@pytest.mark.parametrize("polling", [True, False])
+@pytest.mark.parametrize("answers", [True, False])
+async def test_the_lock_after_a_lost_change_ends_in_time(
+    hass: HomeAssistant, dac: Dac, kind: str, polling: bool, answers: bool
+) -> None:
+    """One status is read when the time is over, not only at the next poll."""
+    entry = await start(hass, dac, kind)
+    hass.config_entries.async_update_entry(entry, pref_disable_polling=not polling)
+    runtime = entry.runtime_data
+    dac.faults[CMD_POWER] = "dropped"
+    with patch.object(coordinator, "CONFIRMATION_WINDOW", 0.3):
+        await failed(runtime.async_set_power(0))
+        await taken_over(entry, dac, OTHER[kind])
+        assert runtime.control_state == ("confirming", None)
+        await asyncio.sleep(0.1)
+        reads = len(dac.log)
+        if not answers:
+            # The next connection settles it.
+            dac.faults[CMD_STATUS] = "silent"
+        await wait_until(lambda: runtime.control_available)
+        await asyncio.sleep(0.1)
+    assert len(dac.log) == reads + (1 if answers else 2)
+    assert [command for _, command, _ in dac.changes] == [CMD_POWER]
+    await runtime.async_set_mute(1)
+
+
+async def test_the_lock_is_read_for_only_once(hass: HomeAssistant, dac: Dac) -> None:
+    entry = await start(hass, dac)
+    dac.faults[CMD_POWER] = "dropped"
+    runtime = entry.runtime_data
+    with (
+        patch.object(coordinator, "CONFIRMATION_WINDOW", 0.1),
+        patch.object(runtime, "confirm_pending", return_value=False),
+    ):
+        await failed(runtime.async_set_power(0))
+        await taken_over(entry, dac, BLUETOOTH)
+        await asyncio.sleep(0.3)
+    # The first one of the new connection, and one after the time.
+    assert [item[1:3] for item in dac.log[-2:]] == [(BLUETOOTH, CMD_STATUS)] * 2
+    assert dac.log[-3][2] == CMD_POWER
+    hass.data[coordinator._PENDING].clear()
+
+
+async def test_nothing_is_read_for_the_lock_after_an_unload(
+    hass: HomeAssistant, dac: Dac
+) -> None:
+    entry = await start(hass, dac)
+    dac.faults[CMD_POWER] = "dropped"
+    with patch.object(coordinator, "CONFIRMATION_WINDOW", 0.2):
+        await failed(entry.runtime_data.async_set_power(0))
+        await taken_over(entry, dac, BLUETOOTH)
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        reads = len(dac.log)
+        await asyncio.sleep(0.3)
+        assert len(dac.log) == reads
+        # The lock outlives it, and the first status of the next setup ends it.
+        assert hass.data[coordinator._PENDING]
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await wait_until(lambda: entry.runtime_data.control_available)
+
+
+@KINDS
 @pytest.mark.parametrize("dac_mode", [True, False])
 async def test_dac_mode_that_no_status_has_shown(
     hass: HomeAssistant, dac: Dac, kind: str, dac_mode: bool

@@ -1373,6 +1373,12 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             )
         await self._execute(request)
 
+    @property
+    def confirmation_ends(self) -> float | None:
+        """When any status ends the wait for an unconfirmed command, if there is one."""
+        pending = self.hass.data.get(_PENDING, {}).get(self.identity)
+        return None if pending is None else pending[3]
+
     def confirm_pending(self, status: DeviceStatus) -> bool:
         """Settle an unconfirmed power or aptX command from a full status read.
 
