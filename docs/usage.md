@@ -72,7 +72,7 @@ Since v0.8.0 the integration also works with a Bluetooth adapter connected direc
 
 Home Assistant can also reach the DX5 II with a USB cable between the DAC and the computer that runs Home Assistant. It can use USB alone, or USB and Bluetooth for the same DAC. If you do not add USB, nothing changes, and the integration never looks for a DAC on USB.
 
-**Nothing over USB has been tested with a real DAC in Home Assistant yet, and neither has the switch between USB and Bluetooth.** The commands were tested on a DX5 II, and the integration with a simulated one.
+The connection over USB was tested with a real DX5 II (V2.63) in a test installation of Home Assistant on Linux, in a container, but not yet in everyday use and not on Home Assistant OS.
 
 - **After a power cut**, the DAC answers over USB at once. Over Bluetooth it does not answer [until the TOPPING app has connected to it once](#after-the-dac-was-without-power).
 - **The cable must lead to the computer that runs Home Assistant.** If the DAC plays music from another computer, its USB port is already in use there, and only Bluetooth is possible.

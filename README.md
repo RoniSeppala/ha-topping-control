@@ -121,7 +121,7 @@ If the DX5 II is close to the computer that runs Home Assistant, you can connect
 - **DAC that is already set up:** select **Reconfigure** in the menu of its entry. Do not add it again.
 
 > [!NOTE]
-> This is new. **Nothing over USB has been tested with a real DAC in Home Assistant yet, and neither has the switch between USB and Bluetooth.** A container or your own Linux installation may need [access to the USB device](docs/usage.md#access-to-the-usb-connection).
+> This is new. It was tested with a real DX5 II (V2.63) in a test installation of Home Assistant on Linux, in a container, but not yet in everyday use and not on Home Assistant OS. A container or your own Linux installation may need [access to the USB device](docs/usage.md#access-to-the-usb-connection).
 
 [More about the connection over USB](docs/usage.md#connection-over-usb).
 
