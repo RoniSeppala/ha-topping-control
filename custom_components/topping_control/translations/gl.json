@@ -2,11 +2,19 @@
     "config": {
         "flow_title": "{name}",
         "step": {
-            "bluetooth_confirm": {
-                "title": "Confirmar TOPPING DX5 II",
-                "description": "Engadir o DX5 II co enderezo Bluetooth {address}? Pecha antes a aplicación TOPPING. Home Assistant só le o estado do dispositivo ata que actives o control do dispositivo nas opcións."
-            },
             "user": {
+                "title": "Configurar un TOPPING DX5 II",
+                "description": "Como chega Home Assistant ao DX5 II? Se este DX5 II xa está configurado, non o engadas outra vez. No canto diso, selecciona «Reconfigurar» no menú da súa entrada para engadir a outra conexión.",
+                "menu_options": {
+                    "bluetooth_device": "Bluetooth",
+                    "usb_device": "USB"
+                },
+                "menu_option_descriptions": {
+                    "bluetooth_device": "A través dun adaptador Bluetooth ou dun proxy ESPHome",
+                    "usb_device": "Cun cable ao computador que executa Home Assistant"
+                }
+            },
+            "bluetooth_device": {
                 "title": "Selecciona un TOPPING DX5 II",
                 "description": "Pecha antes a aplicación TOPPING. Home Assistant só le o estado do dispositivo ata que actives o control do dispositivo nas opcións.",
                 "data": {
@@ -15,6 +23,40 @@
                 "data_description": {
                     "address": "Cada DX5 II que Home Assistant ten agora ao seu alcance por Bluetooth, co seu enderezo Bluetooth."
                 }
+            },
+            "bluetooth_confirm": {
+                "title": "Confirmar TOPPING DX5 II",
+                "description": "Engadir o DX5 II co enderezo Bluetooth {address}? Pecha antes a aplicación TOPPING. Home Assistant só le o estado do dispositivo ata que actives o control do dispositivo nas opcións."
+            },
+            "bluetooth_confirm_usb": {
+                "title": "Confirmar TOPPING DX5 II",
+                "description": "Xa hai un DX5 II configurado por USB. Se este é o mesmo DAC, non o engadas outra vez: a segunda entrada tería os seus propios límites de volume. No canto diso, selecciona «Reconfigurar» no menú da entrada existente para engadir alí o Bluetooth. Continúa só se o DX5 II co enderezo Bluetooth {address} é outro DAC. Pecha antes a aplicación TOPPING. Home Assistant só le o estado do dispositivo ata que actives o control do dispositivo nas opcións."
+            },
+            "usb_device": {
+                "title": "Configurar o DX5 II por USB",
+                "description": "Conecta o DX5 II cun cable USB ao computador que executa Home Assistant e acéndeo. Non pode haber ningún outro DX5 II conectado a este computador. Home Assistant só le o estado do dispositivo ata que actives o control do dispositivo nas opcións."
+            },
+            "add_usb": {
+                "title": "Engadir USB a este DX5 II",
+                "description": "Conecta este DX5 II cun cable USB ao computador que executa Home Assistant. Continúa só se é o mesmo DAC ao que Home Assistant xa chega por Bluetooth. Se non, Home Assistant podería cambiar o volume do DAC equivocado. Antes de engadir o USB, compáranse os axustes por ambas conexións. Despois, a opción «Conexión» ponse en «Automático»: Home Assistant prefire USB e usa Bluetooth mentres USB non está dispoñible. Isto precisa o modo de conexión «Conexión permanente»."
+            },
+            "add_bluetooth": {
+                "title": "Engadir Bluetooth a este DX5 II",
+                "description": "Pecha antes a aplicación TOPPING. Continúa só se seleccionas o mesmo DAC ao que Home Assistant xa chega por USB. Se non, Home Assistant podería cambiar o volume do DAC equivocado. Antes de engadir o Bluetooth, compáranse os axustes por ambas conexións. Despois, a opción «Conexión» ponse en «Automático»: Home Assistant prefire USB e usa Bluetooth mentres USB non está dispoñible.",
+                "data": {
+                    "address": "Dispositivo"
+                },
+                "data_description": {
+                    "address": "Cada DX5 II que Home Assistant ten agora ao seu alcance por Bluetooth, co seu enderezo Bluetooth."
+                }
+            },
+            "remove_usb": {
+                "title": "Quitar o USB deste DX5 II",
+                "description": "Entón Home Assistant chega a este DX5 II só por Bluetooth. As entidades e os límites de volume quedan como están, e non se cambia ningún axuste do dispositivo. Podes volver engadir o USB en calquera momento."
+            },
+            "remove_bluetooth": {
+                "title": "Quitar o Bluetooth deste DX5 II",
+                "description": "Entón Home Assistant chega a este DX5 II só por USB. As entidades e os límites de volume quedan como están, e non se cambia ningún axuste do dispositivo. Podes volver engadir o Bluetooth en calquera momento."
             }
         },
         "error": {
@@ -25,14 +67,27 @@
             "response_timeout": "O dispositivo non respondeu a tempo. Se estivo sen corrente, conéctate a el unha vez coa aplicación TOPPING. Despois, pecha a aplicación, comproba que o dispositivo está ao alcance e téntao de novo.",
             "unsupported_fragmentation": "O dispositivo enviou unha resposta que esta integración non entende. Se volve ocorrer, notifícao cun rexistro de depuración.",
             "invalid_response": "O dispositivo enviou un estado non válido. Téntao de novo. Se volve ocorrer, notifícao cun rexistro de depuración.",
-            "cleanup_failed": "Non se puido pechar a conexión Bluetooth. Agarda un minuto e téntao de novo. Se non funciona, reinicia o proxy Bluetooth."
+            "cleanup_failed": "Non se puido pechar a conexión Bluetooth. Agarda un minuto e téntao de novo. Se non funciona, reinicia o proxy Bluetooth.",
+            "usb_not_found": "Non se atopou ningún DX5 II por USB. Comproba que está acendido e que o seu cable USB vai ao computador que executa Home Assistant.",
+            "usb_several": "Hai máis dun DX5 II conectado por USB, así que non está claro a cal te refires. Desconecta os outros e téntao de novo.",
+            "usb_no_access": "Atopouse o DX5 II por USB, pero Home Assistant non ten permiso para usalo. A documentación de TOPPING Control explica como darlle acceso. Despois, téntao de novo.",
+            "usb_failed": "Atopouse o DX5 II por USB, pero non se puido ler o seu estado. Desenchufa o seu cable USB, volve enchufalo e téntao de novo. Se volve ocorrer, informa diso cun rexistro de depuración.",
+            "settings_differ": "Os axustes por Bluetooth e por USB non son os mesmos, así que poden ser dous DAC distintos. Non se engadiu nada. Se tes a certeza de que é o mesmo DAC, non cambies nada nel durante un momento e téntao de novo."
         },
         "abort": {
             "no_adapters": "Non hai ningún adaptador Bluetooth dispoñible que admita conexións activas.",
             "no_devices": "Non se atopou ningún DX5 II. Comproba que está acendido e ao alcance, e que a aplicación TOPPING está pechada.",
             "already_configured": "Este dispositivo xa está configurado.",
             "incompatible_device": "O dispositivo non é un DX5 II.",
-            "no_connectable_path": "Ningún proxy ou adaptador Bluetooth ao alcance pode conectarse a este dispositivo."
+            "no_connectable_path": "Ningún proxy ou adaptador Bluetooth ao alcance pode conectarse a este dispositivo.",
+            "usb_other_entry": "Este DX5 II xa ten unha entrada propia para USB, así que non se engadiu nada. Dúas entradas nunca se combinan. Para usar ambas conexións cun DAC, elimina a outra entrada, o que tamén elimina as súas opcións, e despois engade aquí o USB outra vez.",
+            "bluetooth_other_entry": "Este DX5 II xa ten unha entrada propia para Bluetooth, así que non se engadiu nada. Dúas entradas nunca se combinan. Para usar ambas conexións cun DAC, elimina a outra entrada, o que tamén elimina as súas opcións, e despois engade aquí o Bluetooth outra vez.",
+            "usb_added": "Engadiuse o USB. A opción «Conexión» está agora en «Automático».",
+            "bluetooth_added": "Engadiuse o Bluetooth. A opción «Conexión» está agora en «Automático».",
+            "usb_removed": "Quitouse o USB. Agora Home Assistant usa só Bluetooth para este DX5 II.",
+            "bluetooth_removed": "Quitouse o Bluetooth. Agora Home Assistant usa só USB para este DX5 II.",
+            "entry_removed": "Esta entrada eliminouse mentres tanto, así que non se cambiou nada.",
+            "connection_changed": "As conexións desta entrada cambiáronse mentres tanto noutra xanela, así que aquí non se cambiou nada. Selecciona «Reconfigurar» outra vez."
         }
     },
     "options": {
@@ -42,6 +97,7 @@
                 "description": "Os límites de volume só se aplican aos cambios feitos desde Home Assistant.",
                 "data": {
                     "monitoring_enabled": "Supervisión activada",
+                    "connection": "Conexión",
                     "connection_mode": "Modo de conexión",
                     "polling_mode": "Intervalo de consulta",
                     "control_enabled": "Control do dispositivo",
@@ -57,6 +113,7 @@
                 },
                 "data_description": {
                     "monitoring_enabled": "Se esta opción está desactivada, a conexión Bluetooth queda libre, por exemplo para a aplicación TOPPING, e todas as entidades están non dispoñibles.",
+                    "connection": "«Automático» prefire USB e usa Bluetooth mentres USB non está dispoñible. «Automático» e «Só USB» precisan o modo de conexión «Conexión permanente». Con «Conexión nova cada vez», «Automático» usa só Bluetooth.",
                     "connection_mode": "«Conexión permanente» mostra a maioría dos cambios ao instante e reacciona máis rápido, pero é posible que a aplicación TOPPING non poida conectarse. «Conexión nova cada vez» só se conecta para ler o estado ou para facer un cambio.",
                     "polling_mode": "Con que frecuencia le Home Assistant o estado completo do dispositivo.",
                     "control_enabled": "Permite que Home Assistant cambie a configuración do dispositivo. Se esta opción está desactivada, só le o estado.",
@@ -72,9 +129,19 @@
                 }
             }
         },
-        "error": {"invalid_volume_limit": "Introduce un valor de -99 a 0 dB en pasos de 0,5."}
+        "error": {
+            "invalid_volume_limit": "Introduce un valor de -99 a 0 dB en pasos de 0,5.",
+            "usb_needs_persistent": "«Só USB» precisa o modo de conexión «Conexión permanente»."
+        }
     },
     "selector": {
+        "connection": {
+            "options": {
+                "auto": "Automático",
+                "bluetooth": "Só Bluetooth",
+                "usb": "Só USB"
+            }
+        },
         "connection_mode": {
             "options": {
                 "fresh": "Conexión nova cada vez",
@@ -608,6 +675,13 @@
                     "unsupported_setting": "Axuste non compatible"
                 }
             },
+            "connection": {
+                "name": "Conexión en uso",
+                "state": {
+                    "bluetooth": "Bluetooth",
+                    "usb": "USB"
+                }
+            },
             "aptx_enable_raw": {
                 "name": "aptX activado",
                 "state": {
@@ -1018,6 +1092,10 @@
         "adapter_permissions": {
             "title": "Home Assistant precisa máis permisos para Bluetooth",
             "description": "Sen os permisos NET_ADMIN e NET_RAW, a conexión co DAC a través do adaptador Bluetooth propio de Home Assistant pode fallar ou cortarse despois duns 50 segundos. Se Home Assistant se executa nun contedor, dálle estes permisos ao contedor e volve inicialo. Un proxy Bluetooth de ESPHome funciona sen eles."
+        },
+        "usb_no_access": {
+            "title": "Home Assistant non ten permiso para usar a conexión USB de {name}",
+            "description": "O DAC está conectado por USB, pero Home Assistant non ten acceso a el. Se Home Assistant se executa nun contedor, dálle ao contedor acceso ao dispositivo USB e volve inicialo. Se instalaches Home Assistant en Linux pola túa conta, dálle acceso ao seu usuario cunha regra udev. Con Home Assistant OS, informa diso, porque isto non se probou. A documentación describe cada paso. Esta mensaxe desaparece cando o acceso funciona ou cando o DAC xa non está conectado por USB."
         }
     }
 }

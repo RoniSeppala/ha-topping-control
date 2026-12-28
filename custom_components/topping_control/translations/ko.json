@@ -2,11 +2,19 @@
     "config": {
         "flow_title": "{name}",
         "step": {
-            "bluetooth_confirm": {
-                "title": "TOPPING DX5 II 확인",
-                "description": "블루투스 주소가 {address}인 DX5 II를 추가하시겠습니까? 먼저 TOPPING 앱을 닫아 주세요. 옵션에서 기기 제어를 활성화하기 전까지 Home Assistant는 기기의 상태를 읽기만 합니다."
-            },
             "user": {
+                "title": "TOPPING DX5 II 설정",
+                "description": "Home Assistant는 DX5 II에 어떻게 연결합니까? 이 DX5 II가 이미 설정되어 있으면 다시 추가하지 마세요. 대신 해당 구성 항목의 메뉴에서 “재구성”을 선택해 다른 연결을 추가해 주세요.",
+                "menu_options": {
+                    "bluetooth_device": "블루투스",
+                    "usb_device": "USB"
+                },
+                "menu_option_descriptions": {
+                    "bluetooth_device": "블루투스 어댑터 또는 ESPHome 프록시 사용",
+                    "usb_device": "Home Assistant를 실행하는 컴퓨터에 케이블로 연결"
+                }
+            },
+            "bluetooth_device": {
                 "title": "TOPPING DX5 II 선택",
                 "description": "먼저 TOPPING 앱을 닫아 주세요. 옵션에서 기기 제어를 활성화하기 전까지 Home Assistant는 기기의 상태를 읽기만 합니다.",
                 "data": {
@@ -15,6 +23,40 @@
                 "data_description": {
                     "address": "Home Assistant가 현재 블루투스로 연결할 수 있는 모든 DX5 II와 그 블루투스 주소입니다."
                 }
+            },
+            "bluetooth_confirm": {
+                "title": "TOPPING DX5 II 확인",
+                "description": "블루투스 주소가 {address}인 DX5 II를 추가하시겠습니까? 먼저 TOPPING 앱을 닫아 주세요. 옵션에서 기기 제어를 활성화하기 전까지 Home Assistant는 기기의 상태를 읽기만 합니다."
+            },
+            "bluetooth_confirm_usb": {
+                "title": "TOPPING DX5 II 확인",
+                "description": "DX5 II가 이미 USB로 설정되어 있습니다. 이것이 같은 DAC라면 다시 추가하지 마세요. 두 번째 구성 항목에는 자체 음량 제한이 적용됩니다. 대신 기존 구성 항목의 메뉴에서 “재구성”을 선택해 거기에 블루투스를 추가해 주세요. 블루투스 주소가 {address}인 DX5 II가 다른 DAC인 경우에만 계속하세요. 먼저 TOPPING 앱을 닫아 주세요. 옵션에서 기기 제어를 활성화하기 전까지 Home Assistant는 기기의 상태를 읽기만 합니다."
+            },
+            "usb_device": {
+                "title": "USB로 DX5 II 설정",
+                "description": "DX5 II를 Home Assistant를 실행하는 컴퓨터에 USB 케이블로 연결하고 전원을 켜 주세요. 이 컴퓨터에는 다른 DX5 II가 연결되어 있으면 안 됩니다. 옵션에서 기기 제어를 활성화하기 전까지 Home Assistant는 기기의 상태를 읽기만 합니다."
+            },
+            "add_usb": {
+                "title": "이 DX5 II에 USB 추가",
+                "description": "이 DX5 II를 Home Assistant를 실행하는 컴퓨터에 USB 케이블로 연결해 주세요. Home Assistant가 이미 블루투스로 연결하고 있는 것과 같은 DAC인 경우에만 계속하세요. 그렇지 않으면 Home Assistant가 다른 DAC의 음량을 변경할 수 있습니다. USB를 추가하기 전에 두 연결로 읽은 설정을 비교합니다. 그런 다음 “연결” 옵션이 “자동”으로 설정됩니다. Home Assistant는 USB를 우선 사용하고, USB를 사용할 수 없는 동안에는 블루투스를 사용합니다. 이를 위해서는 “지속 연결” 연결 모드가 필요합니다."
+            },
+            "add_bluetooth": {
+                "title": "이 DX5 II에 블루투스 추가",
+                "description": "먼저 TOPPING 앱을 닫아 주세요. Home Assistant가 이미 USB로 연결하고 있는 것과 같은 DAC를 선택하는 경우에만 계속하세요. 그렇지 않으면 Home Assistant가 다른 DAC의 음량을 변경할 수 있습니다. 블루투스를 추가하기 전에 두 연결로 읽은 설정을 비교합니다. 그런 다음 “연결” 옵션이 “자동”으로 설정됩니다. Home Assistant는 USB를 우선 사용하고, USB를 사용할 수 없는 동안에는 블루투스를 사용합니다.",
+                "data": {
+                    "address": "기기"
+                },
+                "data_description": {
+                    "address": "Home Assistant가 현재 블루투스로 연결할 수 있는 모든 DX5 II와 그 블루투스 주소입니다."
+                }
+            },
+            "remove_usb": {
+                "title": "이 DX5 II에서 USB 제거",
+                "description": "이후 Home Assistant는 이 DX5 II에 블루투스로만 연결합니다. 구성요소와 음량 제한은 그대로 유지되며, 기기의 설정은 변경되지 않습니다. USB는 언제든지 다시 추가할 수 있습니다."
+            },
+            "remove_bluetooth": {
+                "title": "이 DX5 II에서 블루투스 제거",
+                "description": "이후 Home Assistant는 이 DX5 II에 USB로만 연결합니다. 구성요소와 음량 제한은 그대로 유지되며, 기기의 설정은 변경되지 않습니다. 블루투스는 언제든지 다시 추가할 수 있습니다."
             }
         },
         "error": {
@@ -25,14 +67,27 @@
             "response_timeout": "기기가 제시간에 응답하지 않았습니다. 기기의 전원 공급이 끊긴 적이 있다면 TOPPING 앱으로 한 번 연결해 주세요. 그런 다음 앱을 닫고, 기기가 통신 범위 안에 있는지 확인한 후 다시 시도해 주세요.",
             "unsupported_fragmentation": "이 통합 구성 요소가 이해할 수 없는 응답을 기기가 보냈습니다. 다시 발생하면 디버그 로그와 함께 신고해 주세요.",
             "invalid_response": "기기가 잘못된 상태를 보냈습니다. 다시 시도해 주세요. 다시 발생하면 디버그 로그와 함께 신고해 주세요.",
-            "cleanup_failed": "블루투스 연결을 닫지 못했습니다. 1분 정도 기다린 후 다시 시도해 주세요. 그래도 해결되지 않으면 블루투스 프록시를 다시 시작해 주세요."
+            "cleanup_failed": "블루투스 연결을 닫지 못했습니다. 1분 정도 기다린 후 다시 시도해 주세요. 그래도 해결되지 않으면 블루투스 프록시를 다시 시작해 주세요.",
+            "usb_not_found": "USB에서 DX5 II를 찾지 못했습니다. 기기가 켜져 있는지, 기기의 USB 케이블이 Home Assistant를 실행하는 컴퓨터에 연결되어 있는지 확인해 주세요.",
+            "usb_several": "USB로 둘 이상의 DX5 II가 연결되어 있어 어느 것을 말하는지 알 수 없습니다. 다른 기기의 연결을 해제하고 다시 시도해 주세요.",
+            "usb_no_access": "USB에서 DX5 II를 찾았지만 Home Assistant에 사용 권한이 없습니다. 액세스 권한을 부여하는 방법은 TOPPING Control 문서에 설명되어 있습니다. 그런 다음 다시 시도해 주세요.",
+            "usb_failed": "USB에서 DX5 II를 찾았지만 상태를 읽을 수 없습니다. USB 케이블을 뽑았다가 다시 꽂고 다시 시도해 주세요. 같은 문제가 반복되면 디버그 로그와 함께 알려 주세요.",
+            "settings_differ": "블루투스와 USB로 읽은 설정이 같지 않으므로 서로 다른 두 DAC일 수 있습니다. 아무것도 추가되지 않았습니다. 같은 DAC가 확실하면 잠시 동안 DAC에서 아무것도 변경하지 말고 다시 시도해 주세요."
         },
         "abort": {
             "no_adapters": "능동 연결이 가능한 블루투스 어댑터가 없습니다.",
             "no_devices": "DX5 II를 찾을 수 없습니다. 기기가 켜져 있고 통신 범위 안에 있는지, TOPPING 앱이 닫혀 있는지 확인해 주세요.",
             "already_configured": "이 기기는 이미 구성되었습니다.",
             "incompatible_device": "이 기기는 DX5 II가 아닙니다.",
-            "no_connectable_path": "통신 범위 안에 이 기기에 연결할 수 있는 블루투스 프록시 또는 어댑터가 없습니다."
+            "no_connectable_path": "통신 범위 안에 이 기기에 연결할 수 있는 블루투스 프록시 또는 어댑터가 없습니다.",
+            "usb_other_entry": "이 DX5 II에는 이미 USB용 구성 항목이 따로 있어 아무것도 추가되지 않았습니다. 두 구성 항목은 절대 합쳐지지 않습니다. 하나의 DAC에 두 연결을 모두 사용하려면 다른 쪽 구성 항목을 삭제한 다음(해당 옵션도 함께 삭제됩니다) 여기에서 USB를 다시 추가해 주세요.",
+            "bluetooth_other_entry": "이 DX5 II에는 이미 블루투스용 구성 항목이 따로 있어 아무것도 추가되지 않았습니다. 두 구성 항목은 절대 합쳐지지 않습니다. 하나의 DAC에 두 연결을 모두 사용하려면 다른 쪽 구성 항목을 삭제한 다음(해당 옵션도 함께 삭제됩니다) 여기에서 블루투스를 다시 추가해 주세요.",
+            "usb_added": "USB가 추가되었습니다. 이제 “연결” 옵션이 “자동”으로 설정되었습니다.",
+            "bluetooth_added": "블루투스가 추가되었습니다. 이제 “연결” 옵션이 “자동”으로 설정되었습니다.",
+            "usb_removed": "USB가 제거되었습니다. 이제 Home Assistant는 이 DX5 II에 블루투스만 사용합니다.",
+            "bluetooth_removed": "블루투스가 제거되었습니다. 이제 Home Assistant는 이 DX5 II에 USB만 사용합니다.",
+            "entry_removed": "그사이에 이 구성 항목이 삭제되어 아무것도 변경되지 않았습니다.",
+            "connection_changed": "그사이에 다른 창에서 이 구성 항목의 연결이 변경되어 여기에서는 아무것도 변경되지 않았습니다. “재구성”을 다시 선택해 주세요."
         }
     },
     "options": {
@@ -42,6 +97,7 @@
                 "description": "음량 제한은 Home Assistant에서 변경할 때만 적용됩니다.",
                 "data": {
                     "monitoring_enabled": "모니터링 활성화",
+                    "connection": "연결",
                     "connection_mode": "연결 모드",
                     "polling_mode": "폴링 간격",
                     "control_enabled": "기기 제어",
@@ -57,6 +113,7 @@
                 },
                 "data_description": {
                     "monitoring_enabled": "이 옵션이 꺼져 있으면 블루투스 연결이 비어 있어 TOPPING 앱 등에서 사용할 수 있으며, 모든 구성요소는 사용할 수 없습니다.",
+                    "connection": "“자동”은 USB를 우선 사용하고, USB를 사용할 수 없는 동안에는 블루투스를 사용합니다. “자동”과 “USB만”에는 “지속 연결” 연결 모드가 필요합니다. “매번 새로 연결”에서는 “자동”이 블루투스만 사용합니다.",
                     "connection_mode": "“지속 연결”은 대부분의 변경 사항을 바로 표시하고 더 빠르게 반응하지만, TOPPING 앱이 연결하지 못할 수 있습니다. “매번 새로 연결”은 상태를 읽거나 설정을 변경할 때만 연결합니다.",
                     "polling_mode": "Home Assistant가 기기의 전체 상태를 읽는 주기입니다.",
                     "control_enabled": "Home Assistant가 기기의 설정을 변경할 수 있게 합니다. 이 옵션이 꺼져 있으면 Home Assistant는 상태를 읽기만 합니다.",
@@ -72,9 +129,19 @@
                 }
             }
         },
-        "error": {"invalid_volume_limit": "-99~0 dB 사이의 값을 0.5 단위로 입력해 주세요."}
+        "error": {
+            "invalid_volume_limit": "-99~0 dB 사이의 값을 0.5 단위로 입력해 주세요.",
+            "usb_needs_persistent": "“USB만”에는 “지속 연결” 연결 모드가 필요합니다."
+        }
     },
     "selector": {
+        "connection": {
+            "options": {
+                "auto": "자동",
+                "bluetooth": "블루투스만",
+                "usb": "USB만"
+            }
+        },
         "connection_mode": {
             "options": {
                 "fresh": "매번 새로 연결",
@@ -608,6 +675,13 @@
                     "unsupported_setting": "지원되지 않는 설정"
                 }
             },
+            "connection": {
+                "name": "사용 중인 연결",
+                "state": {
+                    "bluetooth": "블루투스",
+                    "usb": "USB"
+                }
+            },
             "aptx_enable_raw": {
                 "name": "aptX 활성화",
                 "state": {
@@ -1018,6 +1092,10 @@
         "adapter_permissions": {
             "title": "Home Assistant에 블루투스를 위한 추가 권한이 필요합니다",
             "description": "NET_ADMIN 및 NET_RAW 권한이 없으면 Home Assistant 자체 블루투스 어댑터를 통한 DAC 연결이 실패하거나 약 50초 후에 끊어질 수 있습니다. Home Assistant가 컨테이너에서 실행 중이면 컨테이너에 이 권한을 부여하고 다시 시작해 주세요. ESPHome 블루투스 프록시는 이 권한 없이도 작동합니다."
+        },
+        "usb_no_access": {
+            "title": "Home Assistant에 {name}의 USB 연결을 사용할 권한이 없습니다",
+            "description": "DAC가 USB로 연결되어 있지만 Home Assistant에 액세스 권한이 없습니다. Home Assistant가 컨테이너에서 실행 중이면 컨테이너에 USB 기기 액세스 권한을 부여하고 다시 시작해 주세요. Linux에 Home Assistant를 직접 설치했다면 udev 규칙으로 해당 사용자에게 액세스 권한을 부여해 주세요. Home Assistant OS를 사용하는 경우에는 아직 테스트되지 않았으므로 알려 주세요. 각 단계는 문서에 설명되어 있습니다. 액세스가 작동하거나 DAC가 더 이상 USB로 연결되어 있지 않으면 이 메시지는 사라집니다."
         }
     }
 }

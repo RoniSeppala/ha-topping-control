@@ -2,11 +2,19 @@
     "config": {
         "flow_title": "{name}",
         "step": {
-            "bluetooth_confirm": {
-                "title": "Confirm TOPPING DX5 II",
-                "description": "Add the DX5 II with Bluetooth address {address}? Close the TOPPING app first. Home Assistant only reads the status of the device, until you enable device control in the options."
-            },
             "user": {
+                "title": "Set up a TOPPING DX5 II",
+                "description": "How does Home Assistant reach the DX5 II? If this DX5 II is already set up, do not add it again. Select “Reconfigure” in the menu of its entry instead, to add the other connection.",
+                "menu_options": {
+                    "bluetooth_device": "Bluetooth",
+                    "usb_device": "USB"
+                },
+                "menu_option_descriptions": {
+                    "bluetooth_device": "Through a Bluetooth adapter or an ESPHome proxy",
+                    "usb_device": "With a cable to the computer that runs Home Assistant"
+                }
+            },
+            "bluetooth_device": {
                 "title": "Select a TOPPING DX5 II",
                 "description": "Close the TOPPING app first. Home Assistant only reads the status of the device, until you enable device control in the options.",
                 "data": {
@@ -15,6 +23,40 @@
                 "data_description": {
                     "address": "Every DX5 II that Home Assistant can reach over Bluetooth now, with its Bluetooth address."
                 }
+            },
+            "bluetooth_confirm": {
+                "title": "Confirm TOPPING DX5 II",
+                "description": "Add the DX5 II with Bluetooth address {address}? Close the TOPPING app first. Home Assistant only reads the status of the device, until you enable device control in the options."
+            },
+            "bluetooth_confirm_usb": {
+                "title": "Confirm TOPPING DX5 II",
+                "description": "A DX5 II is already set up over USB. If this is the same DAC, do not add it again: the second entry would have its own volume limits. Instead, select “Reconfigure” in the menu of the existing entry to add Bluetooth there. Continue only if the DX5 II with Bluetooth address {address} is another DAC. Close the TOPPING app first. Home Assistant only reads the status of the device, until you enable device control in the options."
+            },
+            "usb_device": {
+                "title": "Set up the DX5 II over USB",
+                "description": "Connect the DX5 II with a USB cable to the computer that runs Home Assistant, and turn it on. No other DX5 II may be connected to this computer. Home Assistant only reads the status of the device, until you enable device control in the options."
+            },
+            "add_usb": {
+                "title": "Add USB to this DX5 II",
+                "description": "Connect this DX5 II with a USB cable to the computer that runs Home Assistant. Continue only if it is the same DAC that Home Assistant already reaches over Bluetooth. Otherwise, Home Assistant could change the volume of the wrong DAC. Before USB is added, the settings over both connections are compared. The option “Connection” is then set to “Automatic”: Home Assistant prefers USB, and uses Bluetooth while USB is not available. This needs the connection mode “Persistent connection”."
+            },
+            "add_bluetooth": {
+                "title": "Add Bluetooth to this DX5 II",
+                "description": "Close the TOPPING app first. Continue only if you select the same DAC that Home Assistant already reaches over USB. Otherwise, Home Assistant could change the volume of the wrong DAC. Before Bluetooth is added, the settings over both connections are compared. The option “Connection” is then set to “Automatic”: Home Assistant prefers USB, and uses Bluetooth while USB is not available.",
+                "data": {
+                    "address": "Device"
+                },
+                "data_description": {
+                    "address": "Every DX5 II that Home Assistant can reach over Bluetooth now, with its Bluetooth address."
+                }
+            },
+            "remove_usb": {
+                "title": "Remove USB from this DX5 II",
+                "description": "Home Assistant then reaches this DX5 II only over Bluetooth. The entities and the volume limits stay as they are, and no setting of the device is changed. You can add USB again at any time."
+            },
+            "remove_bluetooth": {
+                "title": "Remove Bluetooth from this DX5 II",
+                "description": "Home Assistant then reaches this DX5 II only over USB. The entities and the volume limits stay as they are, and no setting of the device is changed. You can add Bluetooth again at any time."
             }
         },
         "error": {
@@ -25,14 +67,27 @@
             "response_timeout": "The device did not answer in time. If it has been without power, connect to it once with the TOPPING app. Then close the app, check that the device is in range and try again.",
             "unsupported_fragmentation": "The device sent an answer that this integration does not understand. If this happens again, report it with a debug log.",
             "invalid_response": "The device sent an invalid status. Try again. If this happens again, report it with a debug log.",
-            "cleanup_failed": "The Bluetooth connection could not be closed. Wait a minute and try again. If that does not help, restart the Bluetooth proxy."
+            "cleanup_failed": "The Bluetooth connection could not be closed. Wait a minute and try again. If that does not help, restart the Bluetooth proxy.",
+            "usb_not_found": "No DX5 II was found on USB. Check that it is on, and that its USB cable leads to the computer that runs Home Assistant.",
+            "usb_several": "More than one DX5 II is connected over USB, so it is not clear which one you mean. Disconnect the others and try again.",
+            "usb_no_access": "The DX5 II was found on USB, but Home Assistant is not allowed to use it. The documentation of TOPPING Control says how to give it access. Then try again.",
+            "usb_failed": "The DX5 II was found on USB, but its status could not be read. Unplug its USB cable, plug it in again and try again. If this happens again, report it with a debug log.",
+            "settings_differ": "The settings over Bluetooth and over USB are not the same, so these can be two different DACs. Nothing was added. If you are sure that it is the same DAC, do not change anything on it for a moment and try again."
         },
         "abort": {
             "no_adapters": "No Bluetooth adapter capable of active connections is available.",
             "no_devices": "No DX5 II was found. Check that it is on and in range, and that the TOPPING app is closed.",
             "already_configured": "This device is already configured.",
             "incompatible_device": "The device is not a DX5 II.",
-            "no_connectable_path": "No Bluetooth proxy or adapter in range can connect to this device."
+            "no_connectable_path": "No Bluetooth proxy or adapter in range can connect to this device.",
+            "usb_other_entry": "This DX5 II already has an entry of its own for USB, so nothing was added. Two entries are never combined. To use both connections for one DAC, delete the other entry, which also deletes its options, and then add USB here again.",
+            "bluetooth_other_entry": "This DX5 II already has an entry of its own for Bluetooth, so nothing was added. Two entries are never combined. To use both connections for one DAC, delete the other entry, which also deletes its options, and then add Bluetooth here again.",
+            "usb_added": "USB was added. The option “Connection” is now set to “Automatic”.",
+            "bluetooth_added": "Bluetooth was added. The option “Connection” is now set to “Automatic”.",
+            "usb_removed": "USB was removed. Home Assistant now uses only Bluetooth for this DX5 II.",
+            "bluetooth_removed": "Bluetooth was removed. Home Assistant now uses only USB for this DX5 II.",
+            "entry_removed": "This entry was deleted in the meantime, so nothing was changed.",
+            "connection_changed": "The connections of this entry were changed in another window in the meantime, so nothing was changed here. Select “Reconfigure” again."
         }
     },
     "options": {
@@ -42,6 +97,7 @@
                 "description": "Volume limits apply only to changes made from Home Assistant.",
                 "data": {
                     "monitoring_enabled": "Monitoring enabled",
+                    "connection": "Connection",
                     "connection_mode": "Connection mode",
                     "polling_mode": "Polling interval",
                     "control_enabled": "Device control",
@@ -57,6 +113,7 @@
                 },
                 "data_description": {
                     "monitoring_enabled": "If this is off, the Bluetooth connection is free, for example for the TOPPING app, and all entities are unavailable.",
+                    "connection": "“Automatic” prefers USB, and uses Bluetooth while USB is not available. “Automatic” and “Only USB” need the connection mode “Persistent connection”. With “Fresh connection”, “Automatic” uses only Bluetooth.",
                     "connection_mode": "“Persistent connection” shows most changes at once and reacts faster, but the TOPPING app may not be able to connect. “Fresh connection” connects only to read the status or to make a change.",
                     "polling_mode": "How often Home Assistant reads the full status of the device.",
                     "control_enabled": "Allows Home Assistant to change the settings of the device. If this is off, it only reads the status.",
@@ -72,9 +129,19 @@
                 }
             }
         },
-        "error": {"invalid_volume_limit": "Enter a value from -99 to 0 dB in steps of 0.5."}
+        "error": {
+            "invalid_volume_limit": "Enter a value from -99 to 0 dB in steps of 0.5.",
+            "usb_needs_persistent": "“Only USB” needs the connection mode “Persistent connection”."
+        }
     },
     "selector": {
+        "connection": {
+            "options": {
+                "auto": "Automatic",
+                "bluetooth": "Only Bluetooth",
+                "usb": "Only USB"
+            }
+        },
         "connection_mode": {
             "options": {
                 "fresh": "Fresh connection",
@@ -608,6 +675,13 @@
                     "unsupported_setting": "Unsupported setting"
                 }
             },
+            "connection": {
+                "name": "Connection in use",
+                "state": {
+                    "bluetooth": "Bluetooth",
+                    "usb": "USB"
+                }
+            },
             "aptx_enable_raw": {
                 "name": "aptX enable",
                 "state": {
@@ -1018,6 +1092,10 @@
         "adapter_permissions": {
             "title": "Home Assistant needs more permissions for Bluetooth",
             "description": "Without the permissions NET_ADMIN and NET_RAW, the connection to the DAC through Home Assistant’s own Bluetooth adapter may fail or end after about 50 seconds. If Home Assistant runs in a container, give these permissions to the container and start it again. An ESPHome Bluetooth proxy works without them."
+        },
+        "usb_no_access": {
+            "title": "Home Assistant is not allowed to use the USB connection of {name}",
+            "description": "The DAC is connected over USB, but Home Assistant has no access to it. If Home Assistant runs in a container, give the container access to the USB device and start it again. If you installed Home Assistant on Linux yourself, give its user access with a udev rule. With Home Assistant OS, please report it, because this has not been tested. The documentation describes each step. This message disappears when the access works or the DAC is no longer connected over USB."
         }
     }
 }

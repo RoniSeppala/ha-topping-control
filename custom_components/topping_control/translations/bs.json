@@ -2,11 +2,19 @@
     "config": {
         "flow_title": "{name}",
         "step": {
-            "bluetooth_confirm": {
-                "title": "Potvrdite TOPPING DX5 II",
-                "description": "Dodati DX5 II s Bluetooth adresom {address}? Prvo zatvorite aplikaciju TOPPING. Home Assistant samo čita status uređaja dok u opcijama ne omogućite upravljanje uređajem."
-            },
             "user": {
+                "title": "Postavljanje uređaja TOPPING DX5 II",
+                "description": "Kako Home Assistant dolazi do uređaja DX5 II? Ako je ovaj DX5 II već postavljen, nemojte ga ponovo dodavati. Umjesto toga, odaberite „Reconfigure“ u meniju njegovog unosa da dodate drugu konekciju.",
+                "menu_options": {
+                    "bluetooth_device": "Bluetooth",
+                    "usb_device": "USB"
+                },
+                "menu_option_descriptions": {
+                    "bluetooth_device": "Preko Bluetooth adaptera ili ESPHome proxyja",
+                    "usb_device": "Kablom do računara na kojem radi Home Assistant"
+                }
+            },
+            "bluetooth_device": {
                 "title": "Odaberite TOPPING DX5 II",
                 "description": "Prvo zatvorite aplikaciju TOPPING. Home Assistant samo čita status uređaja dok u opcijama ne omogućite upravljanje uređajem.",
                 "data": {
@@ -15,6 +23,40 @@
                 "data_description": {
                     "address": "Svaki DX5 II do kojeg Home Assistant trenutno može doći putem Bluetootha, s njegovom Bluetooth adresom."
                 }
+            },
+            "bluetooth_confirm": {
+                "title": "Potvrdite TOPPING DX5 II",
+                "description": "Dodati DX5 II s Bluetooth adresom {address}? Prvo zatvorite aplikaciju TOPPING. Home Assistant samo čita status uređaja dok u opcijama ne omogućite upravljanje uređajem."
+            },
+            "bluetooth_confirm_usb": {
+                "title": "Potvrdite TOPPING DX5 II",
+                "description": "Jedan DX5 II je već postavljen preko USB-a. Ako je ovo isti DAC, nemojte ga ponovo dodavati: drugi unos bi imao vlastita ograničenja jačine zvuka. Umjesto toga, odaberite „Reconfigure“ u meniju postojećeg unosa da tamo dodate Bluetooth. Nastavite samo ako je DX5 II s Bluetooth adresom {address} drugi DAC. Prvo zatvorite aplikaciju TOPPING. Home Assistant samo čita status uređaja dok u opcijama ne omogućite upravljanje uređajem."
+            },
+            "usb_device": {
+                "title": "Postavljanje uređaja DX5 II preko USB-a",
+                "description": "Povežite DX5 II USB kablom s računarom na kojem radi Home Assistant i uključite ga. Nijedan drugi DX5 II ne smije biti povezan s ovim računarom. Home Assistant samo čita status uređaja dok u opcijama ne omogućite upravljanje uređajem."
+            },
+            "add_usb": {
+                "title": "Dodavanje USB-a ovom uređaju DX5 II",
+                "description": "Povežite ovaj DX5 II USB kablom s računarom na kojem radi Home Assistant. Nastavite samo ako je to isti DAC do kojeg Home Assistant već dolazi putem Bluetootha. U suprotnom bi Home Assistant mogao promijeniti jačinu zvuka na pogrešnom DAC-u. Prije dodavanja USB-a upoređuju se postavke preko obje konekcije. Opcija „Konekcija“ se zatim postavlja na „Automatski“: Home Assistant daje prednost USB-u, a koristi Bluetooth dok USB nije dostupan. Za to je potreban način povezivanja „Trajna konekcija“."
+            },
+            "add_bluetooth": {
+                "title": "Dodavanje Bluetootha ovom uređaju DX5 II",
+                "description": "Prvo zatvorite aplikaciju TOPPING. Nastavite samo ako odaberete isti DAC do kojeg Home Assistant već dolazi preko USB-a. U suprotnom bi Home Assistant mogao promijeniti jačinu zvuka na pogrešnom DAC-u. Prije dodavanja Bluetootha upoređuju se postavke preko obje konekcije. Opcija „Konekcija“ se zatim postavlja na „Automatski“: Home Assistant daje prednost USB-u, a koristi Bluetooth dok USB nije dostupan.",
+                "data": {
+                    "address": "Uređaj"
+                },
+                "data_description": {
+                    "address": "Svaki DX5 II do kojeg Home Assistant trenutno može doći putem Bluetootha, s njegovom Bluetooth adresom."
+                }
+            },
+            "remove_usb": {
+                "title": "Uklanjanje USB-a s ovog uređaja DX5 II",
+                "description": "Home Assistant zatim dolazi do ovog uređaja DX5 II samo putem Bluetootha. Entiteti i ograničenja jačine zvuka ostaju isti, a nijedna postavka uređaja se ne mijenja. USB možete ponovo dodati bilo kada."
+            },
+            "remove_bluetooth": {
+                "title": "Uklanjanje Bluetootha s ovog uređaja DX5 II",
+                "description": "Home Assistant zatim dolazi do ovog uređaja DX5 II samo preko USB-a. Entiteti i ograničenja jačine zvuka ostaju isti, a nijedna postavka uređaja se ne mijenja. Bluetooth možete ponovo dodati bilo kada."
             }
         },
         "error": {
@@ -25,14 +67,27 @@
             "response_timeout": "Uređaj nije odgovorio na vrijeme. Ako je bio bez napajanja, jednom se povežite s njim pomoću aplikacije TOPPING. Zatim zatvorite aplikaciju, provjerite da li je uređaj u dometu i pokušajte ponovo.",
             "unsupported_fragmentation": "Uređaj je poslao odgovor koji ova integracija ne razumije. Ako se to ponovi, prijavite problem i priložite zapisnik za otklanjanje grešaka.",
             "invalid_response": "Uređaj je poslao nevažeći status. Pokušajte ponovo. Ako se to ponovi, prijavite problem i priložite zapisnik za otklanjanje grešaka.",
-            "cleanup_failed": "Bluetooth konekciju nije bilo moguće zatvoriti. Sačekajte minutu i pokušajte ponovo. Ako to ne pomogne, ponovo pokrenite Bluetooth proxy."
+            "cleanup_failed": "Bluetooth konekciju nije bilo moguće zatvoriti. Sačekajte minutu i pokušajte ponovo. Ako to ne pomogne, ponovo pokrenite Bluetooth proxy.",
+            "usb_not_found": "Na USB-u nije pronađen nijedan DX5 II. Provjerite da li je uključen i da li njegov USB kabl vodi do računara na kojem radi Home Assistant.",
+            "usb_several": "Preko USB-a je povezano više uređaja DX5 II, pa nije jasno na koji mislite. Isključite ostale iz veze i pokušajte ponovo.",
+            "usb_no_access": "DX5 II je pronađen na USB-u, ali Home Assistant nema dozvolu da ga koristi. U dokumentaciji TOPPING Control opisano je kako mu dati pristup. Zatim pokušajte ponovo.",
+            "usb_failed": "DX5 II je pronađen na USB-u, ali njegov status nije bilo moguće pročitati. Iskopčajte njegov USB kabl, ponovo ga ukopčajte i pokušajte ponovo. Ako se to ponovi, prijavite problem i priložite zapisnik za otklanjanje grešaka.",
+            "settings_differ": "Postavke preko Bluetootha i preko USB-a nisu iste, pa ovo mogu biti dva različita DAC-a. Ništa nije dodano. Ako ste sigurni da je to isti DAC, nakratko ništa ne mijenjajte na njemu i pokušajte ponovo."
         },
         "abort": {
             "no_adapters": "Nije dostupan nijedan Bluetooth adapter koji podržava aktivne konekcije.",
             "no_devices": "Nije pronađen nijedan DX5 II. Provjerite da li je uključen i u dometu i da li je aplikacija TOPPING zatvorena.",
             "already_configured": "Ovaj uređaj je već konfigurisan.",
             "incompatible_device": "Uređaj nije DX5 II.",
-            "no_connectable_path": "Nijedan Bluetooth proxy ili adapter u dometu ne može se povezati s ovim uređajem."
+            "no_connectable_path": "Nijedan Bluetooth proxy ili adapter u dometu ne može se povezati s ovim uređajem.",
+            "usb_other_entry": "Ovaj DX5 II već ima zaseban unos za USB, pa ništa nije dodano. Dva unosa se nikada ne spajaju. Da biste koristili obje konekcije za jedan DAC, izbrišite drugi unos, čime se brišu i njegove opcije, a zatim ovdje ponovo dodajte USB.",
+            "bluetooth_other_entry": "Ovaj DX5 II već ima zaseban unos za Bluetooth, pa ništa nije dodano. Dva unosa se nikada ne spajaju. Da biste koristili obje konekcije za jedan DAC, izbrišite drugi unos, čime se brišu i njegove opcije, a zatim ovdje ponovo dodajte Bluetooth.",
+            "usb_added": "USB je dodan. Opcija „Konekcija“ je sada postavljena na „Automatski“.",
+            "bluetooth_added": "Bluetooth je dodan. Opcija „Konekcija“ je sada postavljena na „Automatski“.",
+            "usb_removed": "USB je uklonjen. Home Assistant sada koristi samo Bluetooth za ovaj DX5 II.",
+            "bluetooth_removed": "Bluetooth je uklonjen. Home Assistant sada koristi samo USB za ovaj DX5 II.",
+            "entry_removed": "Ovaj unos je u međuvremenu izbrisan, pa ništa nije promijenjeno.",
+            "connection_changed": "Konekcije ovog unosa su u međuvremenu promijenjene u drugom prozoru, pa ovdje ništa nije promijenjeno. Ponovo odaberite „Reconfigure“."
         }
     },
     "options": {
@@ -42,6 +97,7 @@
                 "description": "Ograničenja jačine zvuka važe samo za promjene iz Home Assistanta.",
                 "data": {
                     "monitoring_enabled": "Praćenje omogućeno",
+                    "connection": "Konekcija",
                     "connection_mode": "Način povezivanja",
                     "polling_mode": "Interval očitavanja",
                     "control_enabled": "Upravljanje uređajem",
@@ -57,6 +113,7 @@
                 },
                 "data_description": {
                     "monitoring_enabled": "Ako je ovo isključeno, Bluetooth konekcija je slobodna, na primjer za aplikaciju TOPPING, a svi entiteti su nedostupni.",
+                    "connection": "„Automatski“ daje prednost USB-u, a koristi Bluetooth dok USB nije dostupan. „Automatski“ i „Samo USB“ zahtijevaju način povezivanja „Trajna konekcija“. Uz „Nova konekcija svaki put“, „Automatski“ koristi samo Bluetooth.",
                     "connection_mode": "„Trajna konekcija“ odmah prikazuje većinu promjena i brže reaguje, ali se aplikacija TOPPING možda neće moći povezati. „Nova konekcija svaki put“ povezuje se samo da pročita status ili izvrši promjenu.",
                     "polling_mode": "Koliko često Home Assistant čita potpuni status uređaja.",
                     "control_enabled": "Dozvoljava da Home Assistant mijenja postavke uređaja. Ako je ovo isključeno, Home Assistant samo čita status.",
@@ -72,9 +129,19 @@
                 }
             }
         },
-        "error": {"invalid_volume_limit": "Unesite vrijednost od -99 do 0 dB u koracima od 0,5."}
+        "error": {
+            "invalid_volume_limit": "Unesite vrijednost od -99 do 0 dB u koracima od 0,5.",
+            "usb_needs_persistent": "„Samo USB“ zahtijeva način povezivanja „Trajna konekcija“."
+        }
     },
     "selector": {
+        "connection": {
+            "options": {
+                "auto": "Automatski",
+                "bluetooth": "Samo Bluetooth",
+                "usb": "Samo USB"
+            }
+        },
         "connection_mode": {
             "options": {
                 "fresh": "Nova konekcija svaki put",
@@ -608,6 +675,13 @@
                     "unsupported_setting": "Nepodržana postavka"
                 }
             },
+            "connection": {
+                "name": "Konekcija u upotrebi",
+                "state": {
+                    "bluetooth": "Bluetooth",
+                    "usb": "USB"
+                }
+            },
             "aptx_enable_raw": {
                 "name": "Omogućenje aptX-a",
                 "state": {
@@ -1018,6 +1092,10 @@
         "adapter_permissions": {
             "title": "Home Assistant treba više dozvola za Bluetooth",
             "description": "Bez dozvola NET_ADMIN i NET_RAW konekcija s DAC-om preko vlastitog Bluetooth adaptera Home Assistanta možda neće uspjeti ili se može prekinuti nakon oko 50 sekundi. Ako Home Assistant radi u kontejneru, dajte te dozvole kontejneru i ponovo ga pokrenite. ESPHome Bluetooth proxy radi i bez njih."
+        },
+        "usb_no_access": {
+            "title": "Home Assistant nema dozvolu da koristi USB konekciju uređaja {name}",
+            "description": "DAC je povezan preko USB-a, ali Home Assistant nema pristup njemu. Ako Home Assistant radi u kontejneru, dajte kontejneru pristup USB uređaju i ponovo ga pokrenite. Ako ste sami instalirali Home Assistant na Linux, dajte njegovom korisniku pristup pomoću udev pravila. Uz Home Assistant OS, prijavite problem, jer ovo nije testirano. Dokumentacija opisuje svaki korak. Ova poruka nestaje kada pristup proradi ili kada DAC više nije povezan preko USB-a."
         }
     }
 }

@@ -2,11 +2,19 @@
     "config": {
         "flow_title": "{name}",
         "step": {
-            "bluetooth_confirm": {
-                "title": "TOPPING DX5 II befêstigje",
-                "description": "De DX5 II mei Bluetooth-adres {address} tafoegje? Slút earst de TOPPING-app. Home Assistant lêst allinnich de status fan it apparaat, oantst yn de opsjes de apparaatbetsjinning ynskeakelest."
-            },
             "user": {
+                "title": "In TOPPING DX5 II ynstelle",
+                "description": "Hoe berikt Home Assistant de DX5 II? As dizze DX5 II al ynsteld is, foegje him dan net nochris ta. Kies yn stee dêrfan “Opnij konfigurearje” yn it menu fan syn item, om de oare ferbining ta te foegjen.",
+                "menu_options": {
+                    "bluetooth_device": "Bluetooth",
+                    "usb_device": "USB"
+                },
+                "menu_option_descriptions": {
+                    "bluetooth_device": "Fia in Bluetooth-adapter of in ESPHome-proxy",
+                    "usb_device": "Mei in kabel nei de kompjûter dêr’t Home Assistant op draait"
+                }
+            },
+            "bluetooth_device": {
                 "title": "Kies in TOPPING DX5 II",
                 "description": "Slút earst de TOPPING-app. Home Assistant lêst allinnich de status fan it apparaat, oantst yn de opsjes de apparaatbetsjinning ynskeakelest.",
                 "data": {
@@ -15,6 +23,40 @@
                 "data_description": {
                     "address": "Eltse DX5 II dy’t Home Assistant no fia Bluetooth berikke kin, mei syn Bluetooth-adres."
                 }
+            },
+            "bluetooth_confirm": {
+                "title": "TOPPING DX5 II befêstigje",
+                "description": "De DX5 II mei Bluetooth-adres {address} tafoegje? Slút earst de TOPPING-app. Home Assistant lêst allinnich de status fan it apparaat, oantst yn de opsjes de apparaatbetsjinning ynskeakelest."
+            },
+            "bluetooth_confirm_usb": {
+                "title": "TOPPING DX5 II befêstigje",
+                "description": "In DX5 II is al fia USB ynsteld. As dit deselde DAC is, foegje him dan net nochris ta: it twadde item soe syn eigen folumelimiten hawwe. Kies yn stee dêrfan “Opnij konfigurearje” yn it menu fan it besteande item, om dêr Bluetooth ta te foegjen. Gean allinnich fierder as de DX5 II mei Bluetooth-adres {address} in oare DAC is. Slút earst de TOPPING-app. Home Assistant lêst allinnich de status fan it apparaat, oantst yn de opsjes de apparaatbetsjinning ynskeakelest."
+            },
+            "usb_device": {
+                "title": "De DX5 II fia USB ynstelle",
+                "description": "Slút de DX5 II mei in USB-kabel oan op de kompjûter dêr’t Home Assistant op draait, en set him oan. Der mei gjin oare DX5 II op dizze kompjûter oansletten wêze. Home Assistant lêst allinnich de status fan it apparaat, oantst yn de opsjes de apparaatbetsjinning ynskeakelest."
+            },
+            "add_usb": {
+                "title": "USB oan dizze DX5 II tafoegje",
+                "description": "Slút dizze DX5 II mei in USB-kabel oan op de kompjûter dêr’t Home Assistant op draait. Gean allinnich fierder as it deselde DAC is dy’t Home Assistant al fia Bluetooth berikt. Oars soe Home Assistant it folume fan de ferkearde DAC feroarje kinne. Foardat USB tafoege wurdt, wurde de ynstellingen fia beide ferbiningen fergelike. De opsje “Ferbining” wurdt dêrnei op “Automatysk” set: Home Assistant hat leafst USB en brûkt Bluetooth salang’t USB net beskikber is. Hjirfoar is de ferbiningsmodus “Fêste ferbining” nedich."
+            },
+            "add_bluetooth": {
+                "title": "Bluetooth oan dizze DX5 II tafoegje",
+                "description": "Slút earst de TOPPING-app. Gean allinnich fierder asto deselde DAC kiest dy’t Home Assistant al fia USB berikt. Oars soe Home Assistant it folume fan de ferkearde DAC feroarje kinne. Foardat Bluetooth tafoege wurdt, wurde de ynstellingen fia beide ferbiningen fergelike. De opsje “Ferbining” wurdt dêrnei op “Automatysk” set: Home Assistant hat leafst USB en brûkt Bluetooth salang’t USB net beskikber is.",
+                "data": {
+                    "address": "Apparaat"
+                },
+                "data_description": {
+                    "address": "Eltse DX5 II dy’t Home Assistant no fia Bluetooth berikke kin, mei syn Bluetooth-adres."
+                }
+            },
+            "remove_usb": {
+                "title": "USB fan dizze DX5 II fuortsmite",
+                "description": "Home Assistant berikt dizze DX5 II dan allinnich noch fia Bluetooth. De entiteiten en de folumelimiten bliuwe sa’t se binne, en der wurdt gjin ynstelling fan it apparaat feroare. Do kinst USB altyd wer tafoegje."
+            },
+            "remove_bluetooth": {
+                "title": "Bluetooth fan dizze DX5 II fuortsmite",
+                "description": "Home Assistant berikt dizze DX5 II dan allinnich noch fia USB. De entiteiten en de folumelimiten bliuwe sa’t se binne, en der wurdt gjin ynstelling fan it apparaat feroare. Do kinst Bluetooth altyd wer tafoegje."
             }
         },
         "error": {
@@ -25,14 +67,27 @@
             "response_timeout": "It apparaat hat net op ’e tiid antwurde. As it sûnder stroom west hat, meitsje der dan ien kear ferbining mei fia de TOPPING-app. Slút dêrnei de app, kontrolearje oft it apparaat binnen berik is en probearje it opnij.",
             "unsupported_fragmentation": "It apparaat hat in antwurd stjoerd dat dizze yntegraasje net begrypt. As dit wer bart, meld it dan mei in debuglochboek.",
             "invalid_response": "It apparaat hat in ûnjildige status stjoerd. Probearje it opnij. As dit wer bart, meld it dan mei in debuglochboek.",
-            "cleanup_failed": "De Bluetooth-ferbining koe net sluten wurde. Wachtsje in minút en probearje it opnij. As dat net helpt, start de Bluetooth-proxy dan opnij."
+            "cleanup_failed": "De Bluetooth-ferbining koe net sluten wurde. Wachtsje in minút en probearje it opnij. As dat net helpt, start de Bluetooth-proxy dan opnij.",
+            "usb_not_found": "Der is gjin DX5 II fûn op USB. Kontrolearje oft er oan stiet en oft syn USB-kabel nei de kompjûter giet dêr’t Home Assistant op draait.",
+            "usb_several": "Der is mear as ien DX5 II fia USB ferbûn, dus it is net dúdlik hokker ast bedoelst. Keppelje de oaren los en probearje it opnij.",
+            "usb_no_access": "De DX5 II is fûn op USB, mar Home Assistant mei him net brûke. De dokumintaasje fan TOPPING Control fertelt hoe’tst tagong jaan kinst. Probearje it dêrnei opnij.",
+            "usb_failed": "De DX5 II is fûn op USB, mar syn status koe net lêzen wurde. Lûk syn USB-kabel derút, stek him der wer yn en probearje it opnij. As dit wer bart, meld it dan mei in debuglochboek.",
+            "settings_differ": "De ynstellingen fia Bluetooth en fia USB binne net gelyk, dus dit kinne twa ferskillende DAC’s wêze. Der is neat tafoege. Asto wis bist dat it deselde DAC is, feroarje der dan efkes neat oan en probearje it opnij."
         },
         "abort": {
             "no_adapters": "Der is gjin Bluetooth-adapter beskikber dy’t aktive ferbiningen meitsje kin.",
             "no_devices": "Der is gjin DX5 II fûn. Kontrolearje oft it apparaat oan stiet en binnen berik is, en oft de TOPPING-app sluten is.",
             "already_configured": "Dit apparaat is al konfigurearre.",
             "incompatible_device": "It apparaat is gjin DX5 II.",
-            "no_connectable_path": "Gjin inkelde Bluetooth-proxy of -adapter binnen berik kin ferbining meitsje mei dit apparaat."
+            "no_connectable_path": "Gjin inkelde Bluetooth-proxy of -adapter binnen berik kin ferbining meitsje mei dit apparaat.",
+            "usb_other_entry": "Dizze DX5 II hat al in eigen item foar USB, dus der is neat tafoege. Twa items wurde nea gearfoege. Om beide ferbiningen foar ien DAC te brûken, wiskje it oare item, wêrmei’t ek syn opsjes wiske wurde, en foegje dan hjir USB opnij ta.",
+            "bluetooth_other_entry": "Dizze DX5 II hat al in eigen item foar Bluetooth, dus der is neat tafoege. Twa items wurde nea gearfoege. Om beide ferbiningen foar ien DAC te brûken, wiskje it oare item, wêrmei’t ek syn opsjes wiske wurde, en foegje dan hjir Bluetooth opnij ta.",
+            "usb_added": "USB is tafoege. De opsje “Ferbining” stiet no op “Automatysk”.",
+            "bluetooth_added": "Bluetooth is tafoege. De opsje “Ferbining” stiet no op “Automatysk”.",
+            "usb_removed": "USB is fuortsmiten. Home Assistant brûkt no allinnich Bluetooth foar dizze DX5 II.",
+            "bluetooth_removed": "Bluetooth is fuortsmiten. Home Assistant brûkt no allinnich USB foar dizze DX5 II.",
+            "entry_removed": "Dit item is yntusken wiske, dus der is neat feroare.",
+            "connection_changed": "De ferbiningen fan dit item binne yntusken yn in oar finster feroare, dus hjir is neat feroare. Kies “Opnij konfigurearje” opnij."
         }
     },
     "options": {
@@ -42,6 +97,7 @@
                 "description": "Folumelimiten jilde allinnich foar feroarings dy’t fan Home Assistant út makke wurde.",
                 "data": {
                     "monitoring_enabled": "Monitoring ynskeakele",
+                    "connection": "Ferbining",
                     "connection_mode": "Ferbiningsmodus",
                     "polling_mode": "Pollingynterfal",
                     "control_enabled": "Apparaatbetsjinning",
@@ -57,6 +113,7 @@
                 },
                 "data_description": {
                     "monitoring_enabled": "As dizze opsje út stiet, is de Bluetooth-ferbining frij, bygelyks foar de TOPPING-app, en binne alle entiteiten net beskikber.",
+                    "connection": "“Automatysk” hat leafst USB en brûkt Bluetooth salang’t USB net beskikber is. Foar “Automatysk” en “Allinnich USB” is de ferbiningsmodus “Fêste ferbining” nedich. Mei “Eltse kear in nije ferbining” brûkt “Automatysk” allinnich Bluetooth.",
                     "connection_mode": "“Fêste ferbining” lit de measte feroarings daliks sjen en reagearret flugger, mar de TOPPING-app kin dan miskien gjin ferbining meitsje. “Eltse kear in nije ferbining” makket allinnich ferbining om de status te lêzen of om wat te feroarjen.",
                     "polling_mode": "Hoe faak Home Assistant de folsleine status fan it apparaat lêst.",
                     "control_enabled": "Jout Home Assistant tastimming om de ynstellingen fan it apparaat te feroarjen. As dizze opsje út stiet, lêst Home Assistant allinnich de status.",
@@ -72,9 +129,19 @@
                 }
             }
         },
-        "error": {"invalid_volume_limit": "Fier in wearde yn fan -99 oant 0 dB, yn stappen fan 0,5."}
+        "error": {
+            "invalid_volume_limit": "Fier in wearde yn fan -99 oant 0 dB, yn stappen fan 0,5.",
+            "usb_needs_persistent": "Foar “Allinnich USB” is de ferbiningsmodus “Fêste ferbining” nedich."
+        }
     },
     "selector": {
+        "connection": {
+            "options": {
+                "auto": "Automatysk",
+                "bluetooth": "Allinnich Bluetooth",
+                "usb": "Allinnich USB"
+            }
+        },
         "connection_mode": {
             "options": {
                 "fresh": "Eltse kear in nije ferbining",
@@ -608,6 +675,13 @@
                     "unsupported_setting": "Net-stipe ynstelling"
                 }
             },
+            "connection": {
+                "name": "Brûkte ferbining",
+                "state": {
+                    "bluetooth": "Bluetooth",
+                    "usb": "USB"
+                }
+            },
             "aptx_enable_raw": {
                 "name": "aptX ynskeakele",
                 "state": {
@@ -1018,6 +1092,10 @@
         "adapter_permissions": {
             "title": "Home Assistant hat mear rjochten nedich foar Bluetooth",
             "description": "Sûnder de rjochten NET_ADMIN en NET_RAW kin de ferbining mei de DAC fia de eigen Bluetooth-adapter fan Home Assistant mislearje of nei sa’n 50 sekonden ophâlde. As Home Assistant yn in container draait, jou de container dan dizze rjochten en start him opnij. In ESPHome-Bluetooth-proxy wurket sûnder dizze rjochten."
+        },
+        "usb_no_access": {
+            "title": "Home Assistant mei de USB-ferbining fan {name} net brûke",
+            "description": "De DAC is fia USB ferbûn, mar Home Assistant hat der gjin tagong ta. As Home Assistant yn in container draait, jou de container dan tagong ta it USB-apparaat en start him opnij. Asto Home Assistant sels op Linux ynstallearre hast, jou syn brûker dan tagong mei in udev-regel. Mei Home Assistant OS, meld it asjebleaft, want dit is net test. De dokumintaasje beskriuwt eltse stap. Dit berjocht ferdwynt as de tagong wurket of de DAC net mear fia USB ferbûn is."
         }
     }
 }

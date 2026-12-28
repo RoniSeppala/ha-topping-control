@@ -54,9 +54,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> b
 
     from .connection import check_entry
     from .coordinator import ToppingCoordinator
+    from .issues import async_note_usb_access
+    from .transport import USB
 
     check_entry(entry)
     coordinator = ToppingCoordinator(hass, entry)
+    if not coordinator.monitoring_enabled or all(
+        target.kind != USB for target in coordinator.targets
+    ):
+        # USB is not used, so nothing else would take the message back.
+        async_note_usb_access(hass, entry, permitted=True)
 
     await coordinator.media.async_load()
 

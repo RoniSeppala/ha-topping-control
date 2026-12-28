@@ -2,11 +2,19 @@
     "config": {
         "flow_title": "{name}",
         "step": {
-            "bluetooth_confirm": {
-                "title": "Kinnita TOPPING DX5 II",
-                "description": "Kas lisada DX5 II, mille Bluetoothi aadress on {address}? Sulge esmalt TOPPINGu rakendus. Home Assistant ainult loeb seadme olekut, kuni lubad seadetes seadme juhtimise."
-            },
             "user": {
+                "title": "TOPPING DX5 II seadistamine",
+                "description": "Kuidas Home Assistant DX5 II-ga ühendust saab? Kui see DX5 II on juba seadistatud, ära lisa seda uuesti. Teise ühenduse lisamiseks vali hoopis selle kirje menüüst „Seadista uuesti“.",
+                "menu_options": {
+                    "bluetooth_device": "Bluetooth",
+                    "usb_device": "USB"
+                },
+                "menu_option_descriptions": {
+                    "bluetooth_device": "Bluetoothi adapteri või ESPHome’i puhverserveri kaudu",
+                    "usb_device": "Kaabliga arvutisse, milles töötab Home Assistant"
+                }
+            },
+            "bluetooth_device": {
                 "title": "Vali TOPPING DX5 II",
                 "description": "Sulge esmalt TOPPINGu rakendus. Home Assistant ainult loeb seadme olekut, kuni lubad seadetes seadme juhtimise.",
                 "data": {
@@ -15,6 +23,40 @@
                 "data_description": {
                     "address": "Kõik DX5 II seadmed, millega Home Assistant saab praegu Bluetoothi kaudu ühendust, koos Bluetoothi aadressiga."
                 }
+            },
+            "bluetooth_confirm": {
+                "title": "Kinnita TOPPING DX5 II",
+                "description": "Kas lisada DX5 II, mille Bluetoothi aadress on {address}? Sulge esmalt TOPPINGu rakendus. Home Assistant ainult loeb seadme olekut, kuni lubad seadetes seadme juhtimise."
+            },
+            "bluetooth_confirm_usb": {
+                "title": "Kinnita TOPPING DX5 II",
+                "description": "Üks DX5 II on juba USB kaudu seadistatud. Kui see on sama DAC, ära lisa seda uuesti: teisel kirjel oleksid oma helitugevuse piirangud. Selle asemel vali olemasoleva kirje menüüst „Seadista uuesti“, et lisada Bluetooth sinna. Jätka ainult siis, kui DX5 II, mille Bluetoothi aadress on {address}, on teine DAC. Sulge esmalt TOPPINGu rakendus. Home Assistant ainult loeb seadme olekut, kuni lubad seadetes seadme juhtimise."
+            },
+            "usb_device": {
+                "title": "DX5 II seadistamine USB kaudu",
+                "description": "Ühenda DX5 II USB-kaabliga arvutisse, milles töötab Home Assistant, ja lülita see sisse. Selle arvutiga ei tohi olla ühendatud ühtegi teist DX5 II seadet. Home Assistant ainult loeb seadme olekut, kuni lubad seadetes seadme juhtimise."
+            },
+            "add_usb": {
+                "title": "USB lisamine sellele DX5 II-le",
+                "description": "Ühenda see DX5 II USB-kaabliga arvutisse, milles töötab Home Assistant. Jätka ainult siis, kui see on sama DAC, millega Home Assistant saab juba Bluetoothi kaudu ühendust. Muidu võib Home Assistant muuta vale DAC-i helitugevust. Enne USB lisamist võrreldakse mõlema ühenduse kaudu loetud seadeid. Seejärel määratakse valiku „Ühendus“ väärtuseks „Automaatne“: Home Assistant eelistab USB-d ja kasutab Bluetoothi, kui USB pole saadaval. Selleks on vaja ühenduse režiimi „Püsiühendus“."
+            },
+            "add_bluetooth": {
+                "title": "Bluetoothi lisamine sellele DX5 II-le",
+                "description": "Sulge esmalt TOPPINGu rakendus. Jätka ainult siis, kui valid sama DAC-i, millega Home Assistant saab juba USB kaudu ühendust. Muidu võib Home Assistant muuta vale DAC-i helitugevust. Enne Bluetoothi lisamist võrreldakse mõlema ühenduse kaudu loetud seadeid. Seejärel määratakse valiku „Ühendus“ väärtuseks „Automaatne“: Home Assistant eelistab USB-d ja kasutab Bluetoothi, kui USB pole saadaval.",
+                "data": {
+                    "address": "Seade"
+                },
+                "data_description": {
+                    "address": "Kõik DX5 II seadmed, millega Home Assistant saab praegu Bluetoothi kaudu ühendust, koos Bluetoothi aadressiga."
+                }
+            },
+            "remove_usb": {
+                "title": "USB eemaldamine sellelt DX5 II-lt",
+                "description": "Seejärel saab Home Assistant selle DX5 II-ga ühendust ainult Bluetoothi kaudu. Olemid ja helitugevuse piirangud jäävad samaks ning ühtegi seadme seadet ei muudeta. USB saab igal ajal uuesti lisada."
+            },
+            "remove_bluetooth": {
+                "title": "Bluetoothi eemaldamine sellelt DX5 II-lt",
+                "description": "Seejärel saab Home Assistant selle DX5 II-ga ühendust ainult USB kaudu. Olemid ja helitugevuse piirangud jäävad samaks ning ühtegi seadme seadet ei muudeta. Bluetoothi saab igal ajal uuesti lisada."
             }
         },
         "error": {
@@ -25,14 +67,27 @@
             "response_timeout": "Seade ei vastanud õigel ajal. Kui see on olnud vooluta, ühenda sellega üks kord TOPPINGu rakendusest. Seejärel sulge rakendus, kontrolli, et seade on levialas, ja proovi uuesti.",
             "unsupported_fragmentation": "Seade saatis vastuse, millest see sidumine aru ei saa. Kui see kordub, teata sellest ja lisa silumislogi.",
             "invalid_response": "Seade saatis vigase oleku. Proovi uuesti. Kui see kordub, teata sellest ja lisa silumislogi.",
-            "cleanup_failed": "Bluetoothi ühendust ei õnnestunud sulgeda. Oota minut ja proovi uuesti. Kui see ei aita, taaskäivita Bluetoothi puhverserver."
+            "cleanup_failed": "Bluetoothi ühendust ei õnnestunud sulgeda. Oota minut ja proovi uuesti. Kui see ei aita, taaskäivita Bluetoothi puhverserver.",
+            "usb_not_found": "USB-ühendusel ei leitud ühtegi DX5 II seadet. Kontrolli, et see on sisse lülitatud ja et selle USB-kaabel läheb arvutisse, milles töötab Home Assistant.",
+            "usb_several": "USB kaudu on ühendatud mitu DX5 II seadet, mistõttu pole selge, millist mõtled. Ühenda teised lahti ja proovi uuesti.",
+            "usb_no_access": "DX5 II leiti USB-ühendusel, kuid Home Assistantil pole lubatud seda kasutada. TOPPING Controli dokumentatsioon selgitab, kuidas talle juurdepääs anda. Seejärel proovi uuesti.",
+            "usb_failed": "DX5 II leiti USB-ühendusel, kuid selle olekut ei õnnestunud lugeda. Eemalda selle USB-kaabel, ühenda see uuesti ja proovi uuesti. Kui see kordub, teata sellest ja lisa silumislogi.",
+            "settings_differ": "Bluetoothi ja USB kaudu loetud seaded ei ole samad, seega võivad need olla kaks erinevat DAC-i. Midagi ei lisatud. Kui oled kindel, et see on sama DAC, ära muuda sellel hetkeks midagi ja proovi uuesti."
         },
         "abort": {
             "no_adapters": "Aktiivseid ühendusi võimaldavat Bluetoothi adapterit pole saadaval.",
             "no_devices": "Ühtegi DX5 II seadet ei leitud. Kontrolli, et see on sisse lülitatud ja levialas ning et TOPPINGu rakendus on suletud.",
             "already_configured": "See seade on juba häälestatud.",
             "incompatible_device": "See seade pole DX5 II.",
-            "no_connectable_path": "Ükski levialas olev Bluetoothi puhverserver ega adapter ei saa selle seadmega ühendust luua."
+            "no_connectable_path": "Ükski levialas olev Bluetoothi puhverserver ega adapter ei saa selle seadmega ühendust luua.",
+            "usb_other_entry": "Sellel DX5 II-l on juba oma kirje USB jaoks, seega midagi ei lisatud. Kahte kirjet ei ühendata kunagi. Mõlema ühenduse kasutamiseks ühe DAC-i jaoks kustuta teine kirje, millega kustutatakse ka selle seaded, ja seejärel lisa siin USB uuesti.",
+            "bluetooth_other_entry": "Sellel DX5 II-l on juba oma kirje Bluetoothi jaoks, seega midagi ei lisatud. Kahte kirjet ei ühendata kunagi. Mõlema ühenduse kasutamiseks ühe DAC-i jaoks kustuta teine kirje, millega kustutatakse ka selle seaded, ja seejärel lisa siin Bluetooth uuesti.",
+            "usb_added": "USB lisati. Valiku „Ühendus“ väärtus on nüüd „Automaatne“.",
+            "bluetooth_added": "Bluetooth lisati. Valiku „Ühendus“ väärtus on nüüd „Automaatne“.",
+            "usb_removed": "USB eemaldati. Home Assistant kasutab selle DX5 II jaoks nüüd ainult Bluetoothi.",
+            "bluetooth_removed": "Bluetooth eemaldati. Home Assistant kasutab selle DX5 II jaoks nüüd ainult USB-d.",
+            "entry_removed": "See kirje kustutati vahepeal, seega midagi ei muudetud.",
+            "connection_changed": "Selle kirje ühendusi muudeti vahepeal teises aknas, seega siin midagi ei muudetud. Vali uuesti „Seadista uuesti“."
         }
     },
     "options": {
@@ -42,6 +97,7 @@
                 "description": "Helitugevuse piirangud kehtivad ainult Home Assistantist tehtud muudatustele.",
                 "data": {
                     "monitoring_enabled": "Jälgimine lubatud",
+                    "connection": "Ühendus",
                     "connection_mode": "Ühenduse režiim",
                     "polling_mode": "Küsitluste intervall",
                     "control_enabled": "Seadme juhtimine",
@@ -57,6 +113,7 @@
                 },
                 "data_description": {
                     "monitoring_enabled": "Kui see valik on välja lülitatud, on Bluetoothi ühendus vaba, näiteks TOPPINGu rakenduse jaoks, ja ükski olem pole saadaval.",
+                    "connection": "„Automaatne“ eelistab USB-d ja kasutab Bluetoothi, kui USB pole saadaval. „Automaatne“ ja „Ainult USB“ vajavad ühenduse režiimi „Püsiühendus“. Režiimiga „Iga kord uus ühendus“ kasutab „Automaatne“ ainult Bluetoothi.",
                     "connection_mode": "„Püsiühendus“ näitab enamikku muudatusi kohe ja reageerib kiiremini, kuid TOPPINGu rakendus ei pruugi saada ühendust luua. „Iga kord uus ühendus“ loob ühenduse ainult oleku lugemiseks või muudatuse tegemiseks.",
                     "polling_mode": "Kui sageli Home Assistant loeb seadme täielikku olekut.",
                     "control_enabled": "Lubab Home Assistantil muuta seadme seadeid. Kui see valik on välja lülitatud, loeb Home Assistant ainult olekut.",
@@ -72,9 +129,19 @@
                 }
             }
         },
-        "error": {"invalid_volume_limit": "Sisesta väärtus vahemikus -99 kuni 0 dB sammuga 0,5."}
+        "error": {
+            "invalid_volume_limit": "Sisesta väärtus vahemikus -99 kuni 0 dB sammuga 0,5.",
+            "usb_needs_persistent": "„Ainult USB“ vajab ühenduse režiimi „Püsiühendus“."
+        }
     },
     "selector": {
+        "connection": {
+            "options": {
+                "auto": "Automaatne",
+                "bluetooth": "Ainult Bluetooth",
+                "usb": "Ainult USB"
+            }
+        },
         "connection_mode": {
             "options": {
                 "fresh": "Iga kord uus ühendus",
@@ -608,6 +675,13 @@
                     "unsupported_setting": "Toetamata seadistus"
                 }
             },
+            "connection": {
+                "name": "Kasutatav ühendus",
+                "state": {
+                    "bluetooth": "Bluetooth",
+                    "usb": "USB"
+                }
+            },
             "aptx_enable_raw": {
                 "name": "aptX lubatud",
                 "state": {
@@ -1018,6 +1092,10 @@
         "adapter_permissions": {
             "title": "Home Assistant vajab Bluetoothi jaoks rohkem õigusi",
             "description": "Ilma õigusteta NET_ADMIN ja NET_RAW võib ühendus DAC-iga Home Assistanti enda Bluetoothi adapteri kaudu nurjuda või umbes 50 sekundi pärast katkeda. Kui Home Assistant töötab konteineris, anna konteinerile need õigused ja käivita see uuesti. ESPHome’i Bluetoothi puhverserver töötab ilma nendeta."
+        },
+        "usb_no_access": {
+            "title": "Home Assistantil pole lubatud kasutada seadme {name} USB-ühendust",
+            "description": "DAC on ühendatud USB kaudu, kuid Home Assistantil puudub sellele juurdepääs. Kui Home Assistant töötab konteineris, anna konteinerile juurdepääs USB-seadmele ja käivita see uuesti. Kui paigaldasid Home Assistanti Linuxisse ise, anna selle kasutajale juurdepääs udev-reegliga. Home Assistant OS-i puhul teata sellest, sest seda pole testitud. Dokumentatsioon kirjeldab iga sammu. See teade kaob, kui juurdepääs töötab või DAC ei ole enam USB kaudu ühendatud."
         }
     }
 }

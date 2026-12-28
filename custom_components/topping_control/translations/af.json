@@ -2,11 +2,19 @@
     "config": {
         "flow_title": "{name}",
         "step": {
-            "bluetooth_confirm": {
-                "title": "Bevestig TOPPING DX5 II",
-                "description": "Voeg die DX5 II met Bluetooth-adres {address} by? Maak eers die TOPPING-toep toe. Home Assistant lees net die status van die toestel totdat jy toestelbeheer in die opsies aktiveer."
-            },
             "user": {
+                "title": "Stel ’n TOPPING DX5 II op",
+                "description": "Hoe bereik Home Assistant die DX5 II? As hierdie DX5 II reeds opgestel is, moenie dit weer byvoeg nie. Kies eerder “Reconfigure” in die kieslys van sy inskrywing om die ander verbinding by te voeg.",
+                "menu_options": {
+                    "bluetooth_device": "Bluetooth",
+                    "usb_device": "USB"
+                },
+                "menu_option_descriptions": {
+                    "bluetooth_device": "Deur ’n Bluetooth-adapter of ’n ESPHome-proxy",
+                    "usb_device": "Met ’n kabel na die rekenaar waarop Home Assistant loop"
+                }
+            },
+            "bluetooth_device": {
                 "title": "Kies ’n TOPPING DX5 II",
                 "description": "Maak eers die TOPPING-toep toe. Home Assistant lees net die status van die toestel totdat jy toestelbeheer in die opsies aktiveer.",
                 "data": {
@@ -15,6 +23,40 @@
                 "data_description": {
                     "address": "Elke DX5 II wat Home Assistant nou oor Bluetooth kan bereik, met sy Bluetooth-adres."
                 }
+            },
+            "bluetooth_confirm": {
+                "title": "Bevestig TOPPING DX5 II",
+                "description": "Voeg die DX5 II met Bluetooth-adres {address} by? Maak eers die TOPPING-toep toe. Home Assistant lees net die status van die toestel totdat jy toestelbeheer in die opsies aktiveer."
+            },
+            "bluetooth_confirm_usb": {
+                "title": "Bevestig TOPPING DX5 II",
+                "description": "’n DX5 II is reeds oor USB opgestel. As dit dieselfde DAC is, moenie dit weer byvoeg nie: die tweede inskrywing sou sy eie volumegrense hê. Kies eerder “Reconfigure” in die kieslys van die bestaande inskrywing om Bluetooth daar by te voeg. Gaan slegs voort as die DX5 II met Bluetooth-adres {address} ’n ander DAC is. Maak eers die TOPPING-toep toe. Home Assistant lees net die status van die toestel totdat jy toestelbeheer in die opsies aktiveer."
+            },
+            "usb_device": {
+                "title": "Stel die DX5 II oor USB op",
+                "description": "Koppel die DX5 II met ’n USB-kabel aan die rekenaar waarop Home Assistant loop, en skakel dit aan. Geen ander DX5 II mag aan hierdie rekenaar gekoppel wees nie. Home Assistant lees net die status van die toestel totdat jy toestelbeheer in die opsies aktiveer."
+            },
+            "add_usb": {
+                "title": "Voeg USB by hierdie DX5 II",
+                "description": "Koppel hierdie DX5 II met ’n USB-kabel aan die rekenaar waarop Home Assistant loop. Gaan slegs voort as dit dieselfde DAC is wat Home Assistant reeds oor Bluetooth bereik. Anders kan Home Assistant die volume van die verkeerde DAC verander. Voordat USB bygevoeg word, word die instellings oor albei verbindings vergelyk. Die opsie “Verbinding” word dan op “Outomaties” gestel: Home Assistant verkies USB, en gebruik Bluetooth terwyl USB nie beskikbaar is nie. Dit vereis die verbindingsmodus “Blywende verbinding”."
+            },
+            "add_bluetooth": {
+                "title": "Voeg Bluetooth by hierdie DX5 II",
+                "description": "Maak eers die TOPPING-toep toe. Gaan slegs voort as jy dieselfde DAC kies wat Home Assistant reeds oor USB bereik. Anders kan Home Assistant die volume van die verkeerde DAC verander. Voordat Bluetooth bygevoeg word, word die instellings oor albei verbindings vergelyk. Die opsie “Verbinding” word dan op “Outomaties” gestel: Home Assistant verkies USB, en gebruik Bluetooth terwyl USB nie beskikbaar is nie.",
+                "data": {
+                    "address": "Toestel"
+                },
+                "data_description": {
+                    "address": "Elke DX5 II wat Home Assistant nou oor Bluetooth kan bereik, met sy Bluetooth-adres."
+                }
+            },
+            "remove_usb": {
+                "title": "Verwyder USB van hierdie DX5 II",
+                "description": "Home Assistant bereik hierdie DX5 II dan slegs oor Bluetooth. Die entiteite en die volumeperke bly soos hulle is, en geen instelling van die toestel word verander nie. Jy kan USB enige tyd weer byvoeg."
+            },
+            "remove_bluetooth": {
+                "title": "Verwyder Bluetooth van hierdie DX5 II",
+                "description": "Home Assistant bereik hierdie DX5 II dan slegs oor USB. Die entiteite en die volumeperke bly soos hulle is, en geen instelling van die toestel word verander nie. Jy kan Bluetooth enige tyd weer byvoeg."
             }
         },
         "error": {
@@ -25,14 +67,27 @@
             "response_timeout": "Die toestel het nie betyds geantwoord nie. As dit sonder krag was, koppel een keer met die TOPPING-toep daaraan. Maak dan die toep toe, kyk of die toestel binne bereik is en probeer weer.",
             "unsupported_fragmentation": "Die toestel het ’n antwoord gestuur wat hierdie integrasie nie verstaan nie. As dit weer gebeur, rapporteer dit met ’n ontfoutlog.",
             "invalid_response": "Die toestel het ’n ongeldige status gestuur. Probeer weer. As dit weer gebeur, rapporteer dit met ’n ontfoutlog.",
-            "cleanup_failed": "Die Bluetooth-verbinding kon nie gesluit word nie. Wag ’n minuut en probeer weer. As dit nie help nie, herbegin die Bluetooth-proxy."
+            "cleanup_failed": "Die Bluetooth-verbinding kon nie gesluit word nie. Wag ’n minuut en probeer weer. As dit nie help nie, herbegin die Bluetooth-proxy.",
+            "usb_not_found": "Geen DX5 II is op USB gevind nie. Kyk of dit aan is en of sy USB-kabel na die rekenaar lei waarop Home Assistant loop.",
+            "usb_several": "Meer as een DX5 II is oor USB gekoppel, dus is dit nie duidelik watter een jy bedoel nie. Ontkoppel die ander en probeer weer.",
+            "usb_no_access": "Die DX5 II is op USB gevind, maar Home Assistant word nie toegelaat om dit te gebruik nie. Die dokumentasie van TOPPING Control verduidelik hoe om toegang te gee. Probeer dan weer.",
+            "usb_failed": "Die DX5 II is op USB gevind, maar sy status kon nie gelees word nie. Trek sy USB-kabel uit, prop dit weer in en probeer weer. As dit weer gebeur, rapporteer dit met ’n ontfoutlog.",
+            "settings_differ": "Die instellings oor Bluetooth en oor USB is nie dieselfde nie, dus kan dit twee verskillende DAC’s wees. Niks is bygevoeg nie. As jy seker is dat dit dieselfde DAC is, moet ’n oomblik lank niks daarop verander nie en probeer weer."
         },
         "abort": {
             "no_adapters": "Geen Bluetooth-adapter wat aktiewe verbindings kan maak, is beskikbaar nie.",
             "no_devices": "Geen DX5 II is gevind nie. Kyk of dit aan is en binne bereik is, en of die TOPPING-toep toe is.",
             "already_configured": "Hierdie toestel is reeds opgestel.",
             "incompatible_device": "Die toestel is nie ’n DX5 II nie.",
-            "no_connectable_path": "Geen Bluetooth-proxy of -adapter binne bereik kan aan hierdie toestel koppel nie."
+            "no_connectable_path": "Geen Bluetooth-proxy of -adapter binne bereik kan aan hierdie toestel koppel nie.",
+            "usb_other_entry": "Hierdie DX5 II het reeds ’n eie inskrywing vir USB, dus is niks bygevoeg nie. Twee inskrywings word nooit saamgevoeg nie. Om albei verbindings vir een DAC te gebruik, vee die ander inskrywing uit, wat ook sy opsies uitvee, en voeg dan USB weer hier by.",
+            "bluetooth_other_entry": "Hierdie DX5 II het reeds ’n eie inskrywing vir Bluetooth, dus is niks bygevoeg nie. Twee inskrywings word nooit saamgevoeg nie. Om albei verbindings vir een DAC te gebruik, vee die ander inskrywing uit, wat ook sy opsies uitvee, en voeg dan Bluetooth weer hier by.",
+            "usb_added": "USB is bygevoeg. Die opsie “Verbinding” is nou op “Outomaties” gestel.",
+            "bluetooth_added": "Bluetooth is bygevoeg. Die opsie “Verbinding” is nou op “Outomaties” gestel.",
+            "usb_removed": "USB is verwyder. Home Assistant gebruik nou slegs Bluetooth vir hierdie DX5 II.",
+            "bluetooth_removed": "Bluetooth is verwyder. Home Assistant gebruik nou slegs USB vir hierdie DX5 II.",
+            "entry_removed": "Hierdie inskrywing is intussen uitgevee, dus is niks verander nie.",
+            "connection_changed": "Die verbindings van hierdie inskrywing is intussen in ’n ander venster verander, dus is niks hier verander nie. Kies weer “Reconfigure”."
         }
     },
     "options": {
@@ -42,6 +97,7 @@
                 "description": "Volumeperke geld net vir veranderinge wat vanuit Home Assistant gemaak word.",
                 "data": {
                     "monitoring_enabled": "Monitering geaktiveer",
+                    "connection": "Verbinding",
                     "connection_mode": "Verbindingsmodus",
                     "polling_mode": "Peilinterval",
                     "control_enabled": "Toestelbeheer",
@@ -57,6 +113,7 @@
                 },
                 "data_description": {
                     "monitoring_enabled": "As hierdie opsie af is, is die Bluetooth-verbinding vry, byvoorbeeld vir die TOPPING-toep, en is geen entiteit beskikbaar nie.",
+                    "connection": "“Outomaties” verkies USB, en gebruik Bluetooth terwyl USB nie beskikbaar is nie. “Outomaties” en “Net USB” vereis die verbindingsmodus “Blywende verbinding”. Met “Nuwe verbinding elke keer” gebruik “Outomaties” slegs Bluetooth.",
                     "connection_mode": "“Blywende verbinding” wys die meeste veranderinge onmiddellik en reageer vinniger, maar die TOPPING-toep kan dan dalk nie koppel nie. “Nuwe verbinding elke keer” koppel net om die status te lees of om ’n verandering te maak.",
                     "polling_mode": "Hoe dikwels Home Assistant die volledige status van die toestel lees.",
                     "control_enabled": "Laat Home Assistant toe om die instellings van die toestel te verander. As hierdie opsie af is, lees Home Assistant net die status.",
@@ -72,9 +129,19 @@
                 }
             }
         },
-        "error": {"invalid_volume_limit": "Voer ’n waarde van -99 tot 0 dB in, in stappe van 0,5."}
+        "error": {
+            "invalid_volume_limit": "Voer ’n waarde van -99 tot 0 dB in, in stappe van 0,5.",
+            "usb_needs_persistent": "“Net USB” vereis die verbindingsmodus “Blywende verbinding”."
+        }
     },
     "selector": {
+        "connection": {
+            "options": {
+                "auto": "Outomaties",
+                "bluetooth": "Net Bluetooth",
+                "usb": "Net USB"
+            }
+        },
         "connection_mode": {
             "options": {
                 "fresh": "Nuwe verbinding elke keer",
@@ -608,6 +675,13 @@
                     "unsupported_setting": "Nie-ondersteunde instelling"
                 }
             },
+            "connection": {
+                "name": "Verbinding in gebruik",
+                "state": {
+                    "bluetooth": "Bluetooth",
+                    "usb": "USB"
+                }
+            },
             "aptx_enable_raw": {
                 "name": "aptX geaktiveer",
                 "state": {
@@ -1018,6 +1092,10 @@
         "adapter_permissions": {
             "title": "Home Assistant het meer toestemmings vir Bluetooth nodig",
             "description": "Sonder die toestemmings NET_ADMIN en NET_RAW kan die verbinding met die DAC deur Home Assistant se eie Bluetooth-adapter dalk misluk of ná ongeveer 50 sekondes eindig. As Home Assistant in ’n houer (container) loop, gee hierdie toestemmings aan die houer en begin dit weer. ’n ESPHome-Bluetooth-proxy werk daarsonder."
+        },
+        "usb_no_access": {
+            "title": "Home Assistant word nie toegelaat om die USB-verbinding van {name} te gebruik nie",
+            "description": "Die DAC is oor USB gekoppel, maar Home Assistant het nie toegang daartoe nie. As Home Assistant in ’n houer (container) loop, gee die houer toegang tot die USB-toestel en begin dit weer. As jy Home Assistant self op Linux geïnstalleer het, gee sy gebruiker toegang met ’n udev-reël. Met Home Assistant OS, rapporteer dit asseblief, want dit is nog nie getoets nie. Die dokumentasie beskryf elke stap. Hierdie boodskap verdwyn wanneer die toegang werk of die DAC nie meer oor USB gekoppel is nie."
         }
     }
 }

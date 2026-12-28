@@ -2,7 +2,7 @@
 
 The full reference for options, entities, volume limits and troubleshooting. Start with the [README](../README.md) for installation and setup. The DX5 II is the only supported device so far, and everything here is based on one with firmware V2.63.
 
-- [Options](#options) and [connection modes](#connection-modes)
+- [Options](#options), [connection modes](#connection-modes) and the [connection over USB](#connection-over-usb)
 - [Move from TOPPING BLE](#move-from-topping-ble), the old name of this integration
 - [Entities](#entities): [status](#status), [controls](#controls), [values in automations](#values-in-automations), [diagnostics](#diagnostic-sensors)
 - [Media control](#media-control): play/pause, next and previous track, and [where it works](#where-media-control-works)
@@ -17,8 +17,9 @@ Open **Settings > Devices & services > TOPPING Control** and select the options 
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| Monitoring enabled | On | Off releases the Bluetooth connection, for example to use the TOPPING app. All entities are then unavailable |
-| Connection mode | Persistent connection | See [connection modes](#connection-modes) |
+| Monitoring enabled | On | Off releases the connection, for example to use the TOPPING app. All entities are then unavailable |
+| Connection | Automatic | Only if the entry has both Bluetooth and [USB](#connection-over-usb). **Automatic** prefers USB and uses Bluetooth while USB is not available. **Only Bluetooth** and **Only USB** never use the other one |
+| Connection mode | Persistent connection | See [connection modes](#connection-modes). Not shown for an entry that has only USB, which always stays connected |
 | Polling interval | 60 seconds | How often the full status is read: every 15, 30 or 60 seconds |
 | Device control | Off | Makes the [control entities](#controls) available |
 | Allow changes that can recall a louder level | Only while muted | See [changes that can recall a louder level](#changes-that-can-recall-a-louder-level) |
@@ -67,6 +68,79 @@ Since v0.8.0 the integration also works with a Bluetooth adapter connected direc
 
 **Please [fill in this short form](https://github.com/RoniSeppala/ha-topping-control/issues/new?template=direct-adapter.yml) and tell us how it went, also if everything works.** If something does not work, attach the [diagnostics download](#diagnostics-download) and the [log](#diagnostic-logging). Issues are public, so remove Bluetooth addresses, network details and credentials first.
 
+## Connection over USB
+
+Home Assistant can also reach the DX5 II with a USB cable between the DAC and the computer that runs Home Assistant. It can use USB alone, or USB and Bluetooth for the same DAC. If you do not add USB, nothing changes, and the integration never looks for a DAC on USB.
+
+**Nothing over USB has been tested with a real DAC in Home Assistant yet, and neither has the switch between USB and Bluetooth.** The commands were tested on a DX5 II, and the integration with a simulated one.
+
+- **After a power cut**, the DAC answers over USB at once. Over Bluetooth it does not answer [until the TOPPING app has connected to it once](#after-the-dac-was-without-power).
+- **The cable must lead to the computer that runs Home Assistant.** If the DAC plays music from another computer, its USB port is already in use there, and only Bluetooth is possible.
+
+### Set up USB
+
+**A DAC that is not in Home Assistant yet:**
+
+1. Connect the DAC to the computer that runs Home Assistant, and turn it on. No other DX5 II may be connected to that computer.
+2. Open **Settings > Devices & services**, select **Add integration**, search for **TOPPING Control** and select **USB**.
+
+**A DAC that is already in Home Assistant:** do not add it again. Two entries for one DAC would each have their own volume limits. If Home Assistant offers the DAC as discovered over Bluetooth although you have set it up over USB, it warns you about this. Ignore that offer then, and add Bluetooth like this:
+
+1. Open **Settings > Devices & services > TOPPING Control**, open the menu of the entry and select **Reconfigure**.
+2. Confirm that it is the same DAC. Home Assistant reads all settings over both connections, and adds the new one only if they are equal. This cannot tell two DACs with exactly the same settings apart, so check it yourself.
+3. The option **Connection** is now set to **Automatic**. This needs the **Persistent connection** [mode](#connection-modes). With **Fresh connection**, Home Assistant keeps using only Bluetooth.
+
+Entities, history, volume limits and the other options stay as they are. **Reconfigure** also removes the added connection again. The connection with which the entry was created cannot be removed. To get rid of that one, delete the entry and set the DAC up again.
+
+If the DAC already has two entries, Home Assistant does not combine them. Write down the options of the one you do not want to keep, delete it, and then add its connection to the other one.
+
+### What is missing over USB
+
+While USB is in use, these are unavailable, also if you have added Bluetooth:
+
+- everything about the PEQ: the switch, the slot, **PEQ maximum boost**, the curve on the cards, and the actions that change filters and profiles
+- the [input level](#input-level)
+- **Bluetooth audio**, **aptX**, **USB mode** and **Line out mode**
+- the choice **12V** of **Power trigger**. The other two work
+
+**If you need one of them, set the option Connection to Only Bluetooth.**
+
+### If a connection is lost
+
+The sensor **Connection in use** shows which connection is used now. With **Automatic**, this happens if you pull out the USB cable:
+
+- The entities are unavailable for a moment, until Home Assistant has read the full status over Bluetooth.
+- A change that was running may or may not have been made, so check its value. Waiting changes are dropped. Nothing is sent again over the other connection.
+- When the cable is back, Home Assistant returns to USB after about a minute, and only while no change is running.
+
+It works the same way if Bluetooth is in use and gets lost while the DAC is on USB. With **Only USB**, or without Bluetooth, the entities stay unavailable until the DAC is back.
+
+### Access to the USB connection
+
+Home Assistant may need permission to use the DAC. If it is missing, the setup says so, or a message appears under **Settings > System > Repairs**. That message disappears when the access works, or when the DAC is no longer connected over USB.
+
+**None of these ways has been tested in a real installation yet.** They follow the documentation of each system.
+
+| Where Home Assistant runs | What to do |
+| --- | --- |
+| Home Assistant OS | Probably nothing. If access is missing, please [report it](https://github.com/RoniSeppala/ha-topping-control/issues/new) |
+| Home Assistant OS in a virtual machine | Pass the USB device of the DAC through to the virtual machine. The computer itself can then probably not play music through the DAC |
+| Container on Linux | See [below](#container-or-your-own-linux-installation). Docker Desktop on Windows and macOS cannot do this |
+| Your own installation on Linux | See [below](#container-or-your-own-linux-installation) |
+
+#### Container or your own Linux installation
+
+Linux shows the control interface of the DAC as `/dev/hidraw` with a number. The number can change whenever the DAC is connected again.
+
+- **Container:** the [installation guide](https://www.home-assistant.io/installation/linux/) of Home Assistant starts the container with `--privileged`, which includes the devices of the computer. The container may see a DAC that was connected later only after it has been started again. Mounting `/dev` as well, with `-v /dev:/dev`, should avoid that. A single `--device` stops working when the number changes.
+- **Without a container:** the device belongs to root. Give the group of the user that runs Home Assistant access with a udev rule, for example in `/etc/udev/rules.d/70-topping-dx5-ii.rules`. Replace `homeassistant` with the name of that group:
+
+    ```text
+    SUBSYSTEM=="hidraw", ATTRS{idVendor}=="152a", ATTRS{idProduct}=="8750", GROUP="homeassistant", MODE="0660"
+    ```
+
+    Then run `sudo udevadm control --reload` and connect the DAC again. Other devices with a chip of the same manufacturer can have the same numbers, and the rule then also applies to them.
+
 ## Entities
 
 The integration creates one device with all entities. Home Assistant shows them as **TOPPING DX5 II** followed by the names below. Names such as HPA BAL and LO SE are the ones the device uses: HPA is a headphone output, LO is a line output, SE is single-ended and BAL is balanced.
@@ -89,6 +163,7 @@ These entities show only what the device has reported.
 | Sampling rate | 48.0 kHz | PCM rates from 44.1 to 384 kHz. It keeps the last rate after playback stops, so it does not show that music is playing. It is unknown in standby, without a signal, for DSD and above 384 kHz |
 | PEQ maximum boost | 6.5 dB | The most that the active PEQ slot can add at any frequency, see [PEQ slot and filters](#peq-slot-and-filters) |
 | Control state | Available | Whether the device can be controlled, and why not, see [control state](#control-state) |
+| Connection in use | Bluetooth | Bluetooth or USB, in automations `bluetooth` and `usb`. See [connection over USB](#connection-over-usb). A diagnostic entity |
 
 A value that the integration does not know is shown as unknown.
 
@@ -700,7 +775,7 @@ If a card is missing or shows "Custom element doesn't exist":
 
 | Problem | What to do |
 | --- | --- |
-| The DX5 II is not discovered | Check that the device has power, that Bluetooth is available and that a proxy is close to it. Close the TOPPING app on all phones and disconnect the DX5 II from other Bluetooth devices. Then use **Add integration > TOPPING Control** |
+| The DX5 II is not discovered | Check that the device has power, that Bluetooth is available and that a proxy is close to it. Close the TOPPING app on all phones and disconnect the DX5 II from other Bluetooth devices. Then use **Add integration > TOPPING Control > Bluetooth** |
 | The DX5 II is still not discovered after you turned it on | Just after power-on it advertises for about two seconds as `QCC5125`, the name of its Bluetooth chip, and Home Assistant can keep that name. Restart Home Assistant while the device is on |
 | The DX5 II is not discovered through a new Bluetooth proxy | Home Assistant mostly listens passively, which can delay the discovery. Wait 5 minutes after the start. If that does not help, set the [scanning mode](https://www.home-assistant.io/integrations/esphome/#bluetooth-proxy-scanning-mode) of the proxy to **Active** |
 | "No Bluetooth adapter capable of active connections is available" | Set up Home Assistant's Bluetooth integration, and check that your ESPHome proxy has [active connections](https://esphome.io/components/bluetooth_proxy/) turned on |
@@ -713,6 +788,9 @@ If a card is missing or shows "Custom element doesn't exist":
 | Home Assistant says that a request expired | The connection took too long, and nothing was sent. Try again. If it happens often, use the persistent [connection mode](#connection-modes) |
 | Changes made on the device appear late | Use the persistent [connection mode](#connection-modes) or a shorter polling interval |
 | "The Bluetooth connection could not be closed" | Wait a minute. The integration keeps trying, and connects again only after the old connection is closed. If that does not help, restart the Bluetooth proxy |
+| Home Assistant does not find the DAC on USB, or is not allowed to use it | See [set up USB](#set-up-usb) and [access to the USB connection](#access-to-the-usb-connection) |
+| Setup says that the settings over Bluetooth and over USB are not the same | Check that both connections lead to the same DAC. Then do not change anything on it for a moment, and try again |
+| The PEQ or the input level is unavailable | They are missing [over USB](#what-is-missing-over-usb) |
 | The TOPPING app cannot connect | Turn off **Monitoring enabled** in the options while you use the app |
 
 ### Another Bluetooth connection
@@ -733,7 +811,7 @@ As far as we know, the DAC waits until the app has identified itself once after 
 
 Open **Settings > Devices & services > TOPPING Control**, open the menu of the entry and select **Download diagnostics**. This does not connect to the device.
 
-The integration's part of the file leaves out the Bluetooth address, the device name, the entry title and all raw Bluetooth data. It contains the options, the state of the connection and the last status. Home Assistant adds general information about your system and your custom integrations. **Read the file before you share it.**
+The integration's part of the file leaves out the Bluetooth address, everything that identifies the DAC over USB, the device name, the entry title and all raw Bluetooth data. It contains the options, the state of the connection, whether Bluetooth or USB is in use, and the last status. Home Assistant adds general information about your system and your custom integrations. **Read the file before you share it.**
 
 ### Diagnostic logging
 
@@ -763,7 +841,7 @@ Messages of this integration contain no device addresses, names or raw data. Oth
 
 This section is for authors of cards and templates.
 
-A dashboard card finds an entity by device, integration (`topping_control`) and translation key, because users can rename entity IDs. The translation key is the last part of the unique ID, `<address>_<key>`. The switches of one range are the exception: they share a key, such as `pcm_options_control`, and their `code` attribute tells them apart. A test fixes the list of keys, and none of them is renamed or removed without a release note.
+A dashboard card finds an entity by device, integration (`topping_control`) and translation key, because users can rename entity IDs. The translation key is the last part of the unique ID, `<address>_<key>`, or `usb:<identifier>_<key>` if the entry was created over USB. The switches of one range are the exception: they share a key, such as `pcm_options_control`, and their `code` attribute tells them apart. A test fixes the list of keys, and none of them is renamed or removed without a release note.
 
 | Entities | Attribute | Meaning |
 | --- | --- | --- |

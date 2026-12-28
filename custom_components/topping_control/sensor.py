@@ -45,6 +45,7 @@ from .protocol import (
     SETTING_OPTIONS,
     ProtocolError,
 )
+from .transport import BLUETOOTH, USB
 
 # The coordinator reads the device, so entities never do.
 PARALLEL_UPDATES = 0
@@ -169,6 +170,7 @@ async def async_setup_entry(
             ToppingSamplingRateSensor(coordinator, "sampling_rate"),
             ToppingPeqBoostSensor(coordinator, "peq_boost"),
             ToppingControlStateSensor(coordinator, "control_state"),
+            ToppingConnectionSensor(coordinator, "connection"),
             *(ToppingRawSensor(coordinator, field) for field in RAW_FIELDS),
         ]
     )
@@ -513,6 +515,21 @@ class ToppingControlStateSensor(ToppingEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, str | None]:
         return {"detail": self.coordinator.control_state[1]}
+
+
+class ToppingConnectionSensor(ToppingEntity, SensorEntity):
+    """Show whether the device is reached over Bluetooth or USB at the moment."""
+
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator: ToppingCoordinator, key: str) -> None:
+        super().__init__(coordinator, key)
+        self._attr_options = [BLUETOOTH, USB]
+
+    @property
+    def native_value(self) -> str:
+        return self.coordinator.target.kind
 
 
 class ToppingRawSensor(ToppingEntity, SensorEntity):

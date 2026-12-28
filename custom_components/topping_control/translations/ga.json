@@ -2,11 +2,19 @@
     "config": {
         "flow_title": "{name}",
         "step": {
-            "bluetooth_confirm": {
-                "title": "Deimhnigh TOPPING DX5 II",
-                "description": "Ar mhaith leat an DX5 II leis an seoladh Bluetooth {address} a chur leis? Dún an aip TOPPING ar dtús. Ní léann Home Assistant ach stádas an ghléis, go dtí go gcumasaíonn tú “Rialú gléis” sna roghanna."
-            },
             "user": {
+                "title": "Socraigh TOPPING DX5 II",
+                "description": "Conas a shroicheann Home Assistant an DX5 II? Má tá an DX5 II seo socraithe cheana, ná cuir leis arís é. Ina ionad sin, roghnaigh “Athchumrú” i roghchlár a iontrála, chun an nasc eile a chur leis.",
+                "menu_options": {
+                    "bluetooth_device": "Bluetooth",
+                    "usb_device": "USB"
+                },
+                "menu_option_descriptions": {
+                    "bluetooth_device": "Trí chuibheoir Bluetooth nó seachfhreastalaí ESPHome",
+                    "usb_device": "Le cábla chuig an ríomhaire a ritheann Home Assistant"
+                }
+            },
+            "bluetooth_device": {
                 "title": "Roghnaigh TOPPING DX5 II",
                 "description": "Dún an aip TOPPING ar dtús. Ní léann Home Assistant ach stádas an ghléis, go dtí go gcumasaíonn tú “Rialú gléis” sna roghanna.",
                 "data": {
@@ -15,6 +23,40 @@
                 "data_description": {
                     "address": "Gach DX5 II ar féidir le Home Assistant teacht air trí Bluetooth anois, lena sheoladh Bluetooth."
                 }
+            },
+            "bluetooth_confirm": {
+                "title": "Deimhnigh TOPPING DX5 II",
+                "description": "Ar mhaith leat an DX5 II leis an seoladh Bluetooth {address} a chur leis? Dún an aip TOPPING ar dtús. Ní léann Home Assistant ach stádas an ghléis, go dtí go gcumasaíonn tú “Rialú gléis” sna roghanna."
+            },
+            "bluetooth_confirm_usb": {
+                "title": "Deimhnigh TOPPING DX5 II",
+                "description": "Tá DX5 II socraithe thar USB cheana. Más é seo an DAC céanna, ná cuir leis arís é: bheadh a teorainneacha toirte féin ag an dara hiontráil. Ina ionad sin, roghnaigh “Athchumrú” i roghchlár na hiontrála atá ann cheana, chun Bluetooth a chur léi. Ná lean ar aghaidh ach amháin más DAC eile é an DX5 II leis an seoladh Bluetooth {address}. Dún an aip TOPPING ar dtús. Ní léann Home Assistant ach stádas an ghléis, go dtí go gcumasaíonn tú rialú gléis sna roghanna."
+            },
+            "usb_device": {
+                "title": "Socraigh an DX5 II thar USB",
+                "description": "Ceangail an DX5 II le cábla USB leis an ríomhaire a ritheann Home Assistant, agus cuir ar siúl é. Ní mór gan aon DX5 II eile a bheith ceangailte leis an ríomhaire seo. Ní léann Home Assistant ach stádas an ghléis, go dtí go gcumasaíonn tú rialú gléis sna roghanna."
+            },
+            "add_usb": {
+                "title": "Cuir USB leis an DX5 II seo",
+                "description": "Ceangail an DX5 II seo le cábla USB leis an ríomhaire a ritheann Home Assistant. Ná lean ar aghaidh ach amháin más é an DAC céanna é a shroicheann Home Assistant cheana féin thar Bluetooth. Seachas sin, d’fhéadfadh Home Assistant toirt an DAC mhíchirt a athrú. Sula gcuirtear USB leis, cuirtear na socruithe thar an dá nasc i gcomparáid le chéile. Socraítear an rogha “Nasc” go “Uathoibríoch” ansin: tugann Home Assistant tús áite do USB, agus úsáideann sé Bluetooth fad nach bhfuil USB ar fáil. Teastaíonn an mód nasctha “Nasc buan” chuige seo."
+            },
+            "add_bluetooth": {
+                "title": "Cuir Bluetooth leis an DX5 II seo",
+                "description": "Dún an aip TOPPING ar dtús. Ná lean ar aghaidh ach amháin má roghnaíonn tú an DAC céanna a shroicheann Home Assistant cheana féin thar USB. Seachas sin, d’fhéadfadh Home Assistant toirt an DAC mhíchirt a athrú. Sula gcuirtear Bluetooth leis, cuirtear na socruithe thar an dá nasc i gcomparáid le chéile. Socraítear an rogha “Nasc” go “Uathoibríoch” ansin: tugann Home Assistant tús áite do USB, agus úsáideann sé Bluetooth fad nach bhfuil USB ar fáil.",
+                "data": {
+                    "address": "Gléas"
+                },
+                "data_description": {
+                    "address": "Gach DX5 II ar féidir le Home Assistant teacht air trí Bluetooth anois, lena sheoladh Bluetooth."
+                }
+            },
+            "remove_usb": {
+                "title": "Bain USB den DX5 II seo",
+                "description": "Ansin ní shroicheann Home Assistant an DX5 II seo ach thar Bluetooth. Fanann na haonáin agus na teorainneacha toirte mar atá siad, agus ní athraítear aon socrú ar an ngléas. Is féidir leat USB a chur leis arís am ar bith."
+            },
+            "remove_bluetooth": {
+                "title": "Bain Bluetooth den DX5 II seo",
+                "description": "Ansin ní shroicheann Home Assistant an DX5 II seo ach thar USB. Fanann na haonáin agus na teorainneacha toirte mar atá siad, agus ní athraítear aon socrú ar an ngléas. Is féidir leat Bluetooth a chur leis arís am ar bith."
             }
         },
         "error": {
@@ -25,14 +67,27 @@
             "response_timeout": "Níor fhreagair an gléas in am. Má bhí sé gan chumhacht, ceangail leis uair amháin tríd an aip TOPPING. Ansin dún an aip, seiceáil go bhfuil an gléas laistigh de raon agus déan iarracht arís.",
             "unsupported_fragmentation": "Sheol an gléas freagra nach dtuigeann an comhtháthú seo. Má tharlaíonn sé seo arís, tuairiscigh é le loga dífhabhtaithe.",
             "invalid_response": "Sheol an gléas stádas neamhbhailí. Déan iarracht arís. Má tharlaíonn sé seo arís, tuairiscigh é le loga dífhabhtaithe.",
-            "cleanup_failed": "Níorbh fhéidir an nasc Bluetooth a dhúnadh. Fan nóiméad agus déan iarracht arís. Mura gcabhraíonn sé sin, atosaigh an seachfhreastalaí Bluetooth."
+            "cleanup_failed": "Níorbh fhéidir an nasc Bluetooth a dhúnadh. Fan nóiméad agus déan iarracht arís. Mura gcabhraíonn sé sin, atosaigh an seachfhreastalaí Bluetooth.",
+            "usb_not_found": "Níor aimsíodh aon DX5 II ar USB. Seiceáil go bhfuil sé ar siúl, agus go dtéann a chábla USB chuig an ríomhaire a ritheann Home Assistant.",
+            "usb_several": "Tá níos mó ná DX5 II amháin ceangailte thar USB, mar sin ní léir cé acu atá i gceist agat. Dícheangail na cinn eile agus déan iarracht arís.",
+            "usb_no_access": "Aimsíodh an DX5 II ar USB, ach níl cead ag Home Assistant é a úsáid. Míníonn doiciméadacht TOPPING Control conas rochtain a thabhairt dó. Ansin déan iarracht arís.",
+            "usb_failed": "Aimsíodh an DX5 II ar USB, ach níorbh fhéidir a stádas a léamh. Bain amach a chábla USB, plugáil isteach arís é agus déan iarracht arís. Má tharlaíonn sé seo arís, tuairiscigh é le loga dífhabhtaithe.",
+            "settings_differ": "Níl na socruithe thar Bluetooth agus thar USB mar an gcéanna, mar sin d’fhéadfadh gur dhá DAC dhifriúla iad seo. Níor cuireadh aon rud leis. Má tá tú cinnte gurb é an DAC céanna é, ná hathraigh aon rud air ar feadh nóiméid agus déan iarracht arís."
         },
         "abort": {
             "no_adapters": "Níl aon chuibheoir Bluetooth ar fáil atá in ann naisc ghníomhacha a dhéanamh.",
             "no_devices": "Níor aimsíodh aon DX5 II. Seiceáil go bhfuil sé ar siúl agus laistigh de raon, agus go bhfuil an aip TOPPING dúnta.",
             "already_configured": "Tá an gléas seo cumraithe cheana féin.",
             "incompatible_device": "Ní DX5 II an gléas.",
-            "no_connectable_path": "Ní féidir le haon seachfhreastalaí Bluetooth ná cuibheoir laistigh de raon nascadh leis an ngléas seo."
+            "no_connectable_path": "Ní féidir le haon seachfhreastalaí Bluetooth ná cuibheoir laistigh de raon nascadh leis an ngléas seo.",
+            "usb_other_entry": "Tá a iontráil féin ag an DX5 II seo do USB cheana, mar sin níor cuireadh aon rud leis. Ní chumasctar dhá iontráil le chéile riamh. Chun an dá nasc a úsáid do DAC amháin, scrios an iontráil eile, rud a scriosann a roghanna freisin, agus ansin cuir USB leis anseo arís.",
+            "bluetooth_other_entry": "Tá a iontráil féin ag an DX5 II seo do Bluetooth cheana, mar sin níor cuireadh aon rud leis. Ní chumasctar dhá iontráil le chéile riamh. Chun an dá nasc a úsáid do DAC amháin, scrios an iontráil eile, rud a scriosann a roghanna freisin, agus ansin cuir Bluetooth leis anseo arís.",
+            "usb_added": "Cuireadh USB leis. Tá an rogha “Nasc” socraithe go “Uathoibríoch” anois.",
+            "bluetooth_added": "Cuireadh Bluetooth leis. Tá an rogha “Nasc” socraithe go “Uathoibríoch” anois.",
+            "usb_removed": "Baineadh USB. Ní úsáideann Home Assistant ach Bluetooth anois don DX5 II seo.",
+            "bluetooth_removed": "Baineadh Bluetooth. Ní úsáideann Home Assistant ach USB anois don DX5 II seo.",
+            "entry_removed": "Scriosadh an iontráil seo idir an dá linn, mar sin níor athraíodh aon rud.",
+            "connection_changed": "Athraíodh naisc na hiontrála seo i bhfuinneog eile idir an dá linn, mar sin níor athraíodh aon rud anseo. Roghnaigh “Athchumrú” arís."
         }
     },
     "options": {
@@ -42,6 +97,7 @@
                 "description": "Ní bhaineann na teorainneacha toirte ach le hathruithe a dhéantar ó Home Assistant.",
                 "data": {
                     "monitoring_enabled": "Monatóireacht ar siúl",
+                    "connection": "Nasc",
                     "connection_mode": "Mód nasctha",
                     "polling_mode": "Eatramh nuashonraithe",
                     "control_enabled": "Rialú gléis",
@@ -57,6 +113,7 @@
                 },
                 "data_description": {
                     "monitoring_enabled": "Má tá an rogha seo múchta, tá an nasc Bluetooth saor, mar shampla don aip TOPPING, agus níl aon eintiteas ar fáil.",
+                    "connection": "Tugann “Uathoibríoch” tús áite do USB, agus úsáideann sé Bluetooth fad nach bhfuil USB ar fáil. Teastaíonn an mód nasctha “Nasc buan” le haghaidh “Uathoibríoch” agus “USB amháin”. Le “Nasc nua”, ní úsáideann “Uathoibríoch” ach Bluetooth.",
                     "connection_mode": "Taispeánann “Nasc buan” formhór na n-athruithe láithreach agus freagraíonn sé níos tapúla, ach b’fhéidir nach mbeidh an aip TOPPING in ann nascadh. Ní nascann “Nasc nua” ach chun an stádas a léamh nó chun athrú a dhéanamh.",
                     "polling_mode": "Cé chomh minic is a léann Home Assistant stádas iomlán an ghléis.",
                     "control_enabled": "Tugann sé cead do Home Assistant socruithe an ghléis a athrú. Má tá an rogha seo múchta, ní léann Home Assistant ach an stádas.",
@@ -72,9 +129,19 @@
                 }
             }
         },
-        "error": {"invalid_volume_limit": "Cuir isteach luach ó -99 go 0 dB i gcéimeanna 0.5."}
+        "error": {
+            "invalid_volume_limit": "Cuir isteach luach ó -99 go 0 dB i gcéimeanna 0.5.",
+            "usb_needs_persistent": "Teastaíonn an mód nasctha “Nasc buan” le haghaidh “USB amháin”."
+        }
     },
     "selector": {
+        "connection": {
+            "options": {
+                "auto": "Uathoibríoch",
+                "bluetooth": "Bluetooth amháin",
+                "usb": "USB amháin"
+            }
+        },
         "connection_mode": {
             "options": {
                 "fresh": "Nasc nua",
@@ -608,6 +675,13 @@
                     "unsupported_setting": "Socrú nach dtacaítear leis"
                 }
             },
+            "connection": {
+                "name": "Nasc in úsáid",
+                "state": {
+                    "bluetooth": "Bluetooth",
+                    "usb": "USB"
+                }
+            },
             "aptx_enable_raw": {
                 "name": "Cumasú aptX",
                 "state": {
@@ -1018,6 +1092,10 @@
         "adapter_permissions": {
             "title": "Tá tuilleadh ceadanna ag teastáil ó Home Assistant le haghaidh Bluetooth",
             "description": "Gan na ceadanna NET_ADMIN agus NET_RAW, d’fhéadfadh an nasc leis an DAC trí chuibheoir Bluetooth Home Assistant féin teip nó briseadh tar éis thart ar 50 soicind. Má tá Home Assistant ag rith i gcoimeádán, tabhair na ceadanna seo don choimeádán agus atosaigh é. Oibríonn seachfhreastalaí Bluetooth ESPHome gan iad."
+        },
+        "usb_no_access": {
+            "title": "Níl cead ag Home Assistant nasc USB {name} a úsáid",
+            "description": "Tá an DAC ceangailte thar USB, ach níl rochtain ag Home Assistant air. Má ritheann Home Assistant i gcoimeádán, tabhair rochtain don choimeádán ar an ngléas USB agus tosaigh arís é. Má shuiteáil tú féin Home Assistant ar Linux, tabhair rochtain dá úsáideoir le riail udev. Le Home Assistant OS, tuairiscigh é le do thoil, mar níor tástáladh é seo. Déanann an doiciméadacht cur síos ar gach céim. Imíonn an teachtaireacht seo nuair a oibríonn an rochtain nó nuair nach bhfuil an DAC ceangailte thar USB a thuilleadh."
         }
     }
 }

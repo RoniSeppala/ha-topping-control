@@ -22,6 +22,7 @@ from homeassistant.helpers import device_registry
 from pytest_homeassistant.common import MockConfigEntry  # type: ignore[import-untyped]
 
 from custom_components.topping_control import (
+    config_flow,
     connection,
     coordinator,
     persistent,
@@ -270,6 +271,8 @@ async def dac(
         )
         for kind, capability in capabilities.items()
     }
+    # Loaded here with the real one, or it would keep this one for the next tests.
+    assert vars(config_flow)["async_devices"] is usb_link.async_devices
     monkeypatch.setattr(usb_link, "async_devices", device.devices)
     with (
         patch.dict(transport._SESSIONS, sessions),

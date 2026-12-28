@@ -2,11 +2,19 @@
     "config": {
         "flow_title": "{name}",
         "step": {
-            "bluetooth_confirm": {
-                "title": "TOPPING DX5 II cihazını onaylayın",
-                "description": "Bluetooth adresi {address} olan DX5 II eklensin mi? Önce TOPPING uygulamasını kapatın. Seçeneklerde cihaz kontrolünü etkinleştirene kadar Home Assistant yalnızca cihazın durumunu okur."
-            },
             "user": {
+                "title": "TOPPING DX5 II kurulumu",
+                "description": "Home Assistant DX5 II’ye nasıl ulaşıyor? Bu DX5 II zaten kuruluysa tekrar eklemeyin. Bunun yerine, diğer bağlantıyı eklemek için girişinin menüsünden “Yeniden Yapılandır” seçeneğini seçin.",
+                "menu_options": {
+                    "bluetooth_device": "Bluetooth",
+                    "usb_device": "USB"
+                },
+                "menu_option_descriptions": {
+                    "bluetooth_device": "Bir Bluetooth adaptörü veya ESPHome vekili üzerinden",
+                    "usb_device": "Home Assistant’ı çalıştıran bilgisayara kabloyla"
+                }
+            },
+            "bluetooth_device": {
                 "title": "Bir TOPPING DX5 II seçin",
                 "description": "Önce TOPPING uygulamasını kapatın. Seçeneklerde cihaz kontrolünü etkinleştirene kadar Home Assistant yalnızca cihazın durumunu okur.",
                 "data": {
@@ -15,6 +23,40 @@
                 "data_description": {
                     "address": "Home Assistant’ın şu anda Bluetooth üzerinden ulaşabildiği tüm DX5 II cihazları, Bluetooth adresleriyle birlikte."
                 }
+            },
+            "bluetooth_confirm": {
+                "title": "TOPPING DX5 II cihazını onaylayın",
+                "description": "Bluetooth adresi {address} olan DX5 II eklensin mi? Önce TOPPING uygulamasını kapatın. Seçeneklerde cihaz kontrolünü etkinleştirene kadar Home Assistant yalnızca cihazın durumunu okur."
+            },
+            "bluetooth_confirm_usb": {
+                "title": "TOPPING DX5 II cihazını onaylayın",
+                "description": "USB üzerinden zaten bir DX5 II kurulu. Bu aynı DAC ise tekrar eklemeyin: ikinci girişin kendi ses seviyesi sınırları olurdu. Bunun yerine, Bluetooth’u oraya eklemek için mevcut girişin menüsünden “Yeniden Yapılandır” seçeneğini seçin. Yalnızca Bluetooth adresi {address} olan DX5 II başka bir DAC ise devam edin. Önce TOPPING uygulamasını kapatın. Siz seçeneklerde cihaz kontrolünü etkinleştirene kadar Home Assistant yalnızca cihazın durumunu okur."
+            },
+            "usb_device": {
+                "title": "DX5 II’yi USB üzerinden kurun",
+                "description": "DX5 II’yi bir USB kablosuyla Home Assistant’ı çalıştıran bilgisayara bağlayın ve açın. Bu bilgisayara başka bir DX5 II bağlı olmamalıdır. Siz seçeneklerde cihaz kontrolünü etkinleştirene kadar Home Assistant yalnızca cihazın durumunu okur."
+            },
+            "add_usb": {
+                "title": "Bu DX5 II’ye USB ekle",
+                "description": "Bu DX5 II’yi bir USB kablosuyla Home Assistant’ı çalıştıran bilgisayara bağlayın. Yalnızca Home Assistant’ın Bluetooth üzerinden zaten ulaştığı DAC ile aynı DAC ise devam edin. Aksi takdirde Home Assistant yanlış DAC’ın ses seviyesini değiştirebilir. USB eklenmeden önce iki bağlantı üzerinden okunan ayarlar karşılaştırılır. Ardından “Bağlantı” seçeneği “Otomatik” olarak ayarlanır: Home Assistant USB’yi tercih eder, USB kullanılamadığı sürece Bluetooth kullanır. Bunun için “Kalıcı bağlantı” bağlantı modu gerekir."
+            },
+            "add_bluetooth": {
+                "title": "Bu DX5 II’ye Bluetooth ekle",
+                "description": "Önce TOPPING uygulamasını kapatın. Yalnızca Home Assistant’ın USB üzerinden zaten ulaştığı DAC’ın aynısını seçerseniz devam edin. Aksi takdirde Home Assistant yanlış DAC’ın ses seviyesini değiştirebilir. Bluetooth eklenmeden önce iki bağlantı üzerinden okunan ayarlar karşılaştırılır. Ardından “Bağlantı” seçeneği “Otomatik” olarak ayarlanır: Home Assistant USB’yi tercih eder, USB kullanılamadığı sürece Bluetooth kullanır.",
+                "data": {
+                    "address": "Cihaz"
+                },
+                "data_description": {
+                    "address": "Home Assistant’ın şu anda Bluetooth üzerinden ulaşabildiği tüm DX5 II cihazları, Bluetooth adresleriyle birlikte."
+                }
+            },
+            "remove_usb": {
+                "title": "Bu DX5 II’den USB’yi kaldır",
+                "description": "Bundan sonra Home Assistant bu DX5 II’ye yalnızca Bluetooth üzerinden ulaşır. Varlıklar ve ses seviyesi sınırları olduğu gibi kalır ve cihazın hiçbir ayarı değiştirilmez. USB’yi istediğiniz zaman tekrar ekleyebilirsiniz."
+            },
+            "remove_bluetooth": {
+                "title": "Bu DX5 II’den Bluetooth’u kaldır",
+                "description": "Bundan sonra Home Assistant bu DX5 II’ye yalnızca USB üzerinden ulaşır. Varlıklar ve ses seviyesi sınırları olduğu gibi kalır ve cihazın hiçbir ayarı değiştirilmez. Bluetooth’u istediğiniz zaman tekrar ekleyebilirsiniz."
             }
         },
         "error": {
@@ -25,14 +67,27 @@
             "response_timeout": "Cihaz zamanında yanıt vermedi. Cihazın elektriği kesildiyse TOPPING uygulamasıyla bir kez bağlanın. Ardından uygulamayı kapatın, cihazın kapsama alanında olduğundan emin olun ve tekrar deneyin.",
             "unsupported_fragmentation": "Cihaz, bu entegrasyonun anlamadığı bir yanıt gönderdi. Bu durum yinelenirse hata ayıklama günlüğüyle birlikte bildirin.",
             "invalid_response": "Cihaz geçersiz bir durum gönderdi. Tekrar deneyin. Bu durum yinelenirse hata ayıklama günlüğüyle birlikte bildirin.",
-            "cleanup_failed": "Bluetooth bağlantısı kapatılamadı. Bir dakika bekleyip tekrar deneyin. Sorun çözülmezse Bluetooth vekilini yeniden başlatın."
+            "cleanup_failed": "Bluetooth bağlantısı kapatılamadı. Bir dakika bekleyip tekrar deneyin. Sorun çözülmezse Bluetooth vekilini yeniden başlatın.",
+            "usb_not_found": "USB’de DX5 II bulunamadı. Cihazın açık olduğundan ve USB kablosunun Home Assistant’ı çalıştıran bilgisayara gittiğinden emin olun.",
+            "usb_several": "USB üzerinden birden fazla DX5 II bağlı, bu yüzden hangisini kastettiğiniz belli değil. Diğerlerinin bağlantısını kesip tekrar deneyin.",
+            "usb_no_access": "DX5 II USB’de bulundu, ancak Home Assistant’ın onu kullanmasına izin verilmiyor. Erişimin nasıl verileceği TOPPING Control belgelerinde anlatılır. Ardından tekrar deneyin.",
+            "usb_failed": "DX5 II USB’de bulundu, ancak durumu okunamadı. USB kablosunu çıkarın, yeniden takın ve tekrar deneyin. Bu durum yinelenirse hata ayıklama günlüğüyle birlikte bildirin.",
+            "settings_differ": "Bluetooth ve USB üzerinden okunan ayarlar aynı değil, bu yüzden bunlar iki farklı DAC olabilir. Hiçbir şey eklenmedi. Aynı DAC olduğundan eminseniz, bir süre üzerinde hiçbir şeyi değiştirmeyin ve tekrar deneyin."
         },
         "abort": {
             "no_adapters": "Aktif bağlantı kurabilen bir Bluetooth adaptörü yok.",
             "no_devices": "DX5 II bulunamadı. Cihazın açık ve kapsama alanında, TOPPING uygulamasının ise kapalı olduğundan emin olun.",
             "already_configured": "Bu cihaz zaten yapılandırılmış.",
             "incompatible_device": "Cihaz bir DX5 II değil.",
-            "no_connectable_path": "Kapsama alanındaki hiçbir Bluetooth vekili veya adaptörü bu cihaza bağlanamıyor."
+            "no_connectable_path": "Kapsama alanındaki hiçbir Bluetooth vekili veya adaptörü bu cihaza bağlanamıyor.",
+            "usb_other_entry": "Bu DX5 II’nin USB için zaten kendi girişi var, bu yüzden hiçbir şey eklenmedi. İki giriş asla birleştirilmez. Tek bir DAC için her iki bağlantıyı da kullanmak istiyorsanız diğer girişi silin (bu, seçeneklerini de siler) ve ardından USB’yi burada tekrar ekleyin.",
+            "bluetooth_other_entry": "Bu DX5 II’nin Bluetooth için zaten kendi girişi var, bu yüzden hiçbir şey eklenmedi. İki giriş asla birleştirilmez. Tek bir DAC için her iki bağlantıyı da kullanmak istiyorsanız diğer girişi silin (bu, seçeneklerini de siler) ve ardından Bluetooth’u burada tekrar ekleyin.",
+            "usb_added": "USB eklendi. “Bağlantı” seçeneği artık “Otomatik” olarak ayarlı.",
+            "bluetooth_added": "Bluetooth eklendi. “Bağlantı” seçeneği artık “Otomatik” olarak ayarlı.",
+            "usb_removed": "USB kaldırıldı. Home Assistant artık bu DX5 II için yalnızca Bluetooth kullanıyor.",
+            "bluetooth_removed": "Bluetooth kaldırıldı. Home Assistant artık bu DX5 II için yalnızca USB kullanıyor.",
+            "entry_removed": "Bu giriş bu arada silindi, bu yüzden hiçbir şey değiştirilmedi.",
+            "connection_changed": "Bu girişin bağlantıları bu arada başka bir pencerede değiştirildi, bu yüzden burada hiçbir şey değiştirilmedi. “Yeniden Yapılandır” seçeneğini tekrar seçin."
         }
     },
     "options": {
@@ -42,6 +97,7 @@
                 "description": "Ses seviyesi sınırları yalnızca Home Assistant’tan yapılan değişikliklere uygulanır.",
                 "data": {
                     "monitoring_enabled": "İzleme etkin",
+                    "connection": "Bağlantı",
                     "connection_mode": "Bağlantı modu",
                     "polling_mode": "Yoklama aralığı",
                     "control_enabled": "Cihaz kontrolü",
@@ -57,6 +113,7 @@
                 },
                 "data_description": {
                     "monitoring_enabled": "Bu seçenek kapalıysa Bluetooth bağlantısı örneğin TOPPING uygulaması için boşta olur ve tüm varlıklar kullanım dışı kalır.",
+                    "connection": "“Otomatik” USB’yi tercih eder, USB kullanılamadığı sürece Bluetooth kullanır. “Otomatik” ve “Yalnızca USB” için “Kalıcı bağlantı” bağlantı modu gerekir. “Her seferinde yeni bağlantı” ile “Otomatik” yalnızca Bluetooth kullanır.",
                     "connection_mode": "“Kalıcı bağlantı” çoğu değişikliği hemen gösterir ve daha hızlı tepki verir, ancak TOPPING uygulaması bağlanamayabilir. “Her seferinde yeni bağlantı” yalnızca durumu okumak veya bir değişiklik yapmak için bağlanır.",
                     "polling_mode": "Home Assistant’ın cihazın tam durumunu ne sıklıkta okuduğu.",
                     "control_enabled": "Home Assistant’ın cihazın ayarlarını değiştirmesine izin verir. Bu seçenek kapalıysa yalnızca durumu okur.",
@@ -72,9 +129,19 @@
                 }
             }
         },
-        "error": {"invalid_volume_limit": "-99 ile 0 dB arasında, 0,5’lik adımlarla bir değer girin."}
+        "error": {
+            "invalid_volume_limit": "-99 ile 0 dB arasında, 0,5’lik adımlarla bir değer girin.",
+            "usb_needs_persistent": "“Yalnızca USB” için “Kalıcı bağlantı” bağlantı modu gerekir."
+        }
     },
     "selector": {
+        "connection": {
+            "options": {
+                "auto": "Otomatik",
+                "bluetooth": "Yalnızca Bluetooth",
+                "usb": "Yalnızca USB"
+            }
+        },
         "connection_mode": {
             "options": {
                 "fresh": "Her seferinde yeni bağlantı",
@@ -608,6 +675,13 @@
                     "unsupported_setting": "Desteklenmeyen ayar"
                 }
             },
+            "connection": {
+                "name": "Kullanılan bağlantı",
+                "state": {
+                    "bluetooth": "Bluetooth",
+                    "usb": "USB"
+                }
+            },
             "aptx_enable_raw": {
                 "name": "aptX etkinleştirme",
                 "state": {
@@ -1018,6 +1092,10 @@
         "adapter_permissions": {
             "title": "Home Assistant’ın Bluetooth için daha fazla izne ihtiyacı var",
             "description": "NET_ADMIN ve NET_RAW izinleri olmadan, Home Assistant’ın kendi Bluetooth adaptörü üzerinden DAC ile kurulan bağlantı başarısız olabilir veya yaklaşık 50 saniye sonra kesilebilir. Home Assistant bir konteynerde çalışıyorsa bu izinleri konteynere verin ve konteyneri yeniden başlatın. ESPHome Bluetooth vekili bu izinler olmadan çalışır."
+        },
+        "usb_no_access": {
+            "title": "Home Assistant’ın {name} cihazının USB bağlantısını kullanmasına izin verilmiyor",
+            "description": "DAC USB üzerinden bağlı, ancak Home Assistant’ın ona erişimi yok. Home Assistant bir container içinde çalışıyorsa container’a USB cihazı için erişim verin ve onu yeniden başlatın. Home Assistant’ı Linux’a kendiniz kurduysanız, kullanıcısına bir udev kuralıyla erişim verin. Home Assistant OS kullanıyorsanız lütfen bunu bildirin, çünkü bu durum test edilmedi. Belgeler her adımı açıklar. Bu mesaj, erişim çalıştığında veya DAC artık USB üzerinden bağlı olmadığında kaybolur."
         }
     }
 }

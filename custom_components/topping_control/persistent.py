@@ -857,8 +857,10 @@ class PersistentMonitor:
         if not presence:
             # What is connected next can be this DAC, even if it looks the same.
             self._usb_other = None
+            self.coordinator.note_usb_solved()
         elif presence == self._usb_other:
             # Only opening it shows which DAC it is, so once is enough.
+            self.coordinator.note_usb_solved()
             return None
         self._usb_seen = presence
         return presence

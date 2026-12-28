@@ -152,6 +152,7 @@ ENTITY_KEYS = {
         "sampling_rate",
         "peq_boost",
         "control_state",
+        "connection",
     },
     "switch": {
         "mute_control",
@@ -368,6 +369,9 @@ def registered_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, st
 def assert_states(
     hass: HomeAssistant, entities: dict[str, str], expected: dict[str, str]
 ) -> None:
+    # It follows the availability of the other entities, over the only connection.
+    unavailable = expected["power"] == "unavailable"
+    expected = {**expected, "connection": "unavailable" if unavailable else "bluetooth"}
     assert set(entities) == set(expected)
     for key, entity_id in entities.items():
         state = hass.states.get(entity_id)

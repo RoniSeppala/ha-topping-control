@@ -2,11 +2,19 @@
     "config": {
         "flow_title": "{name}",
         "step": {
-            "bluetooth_confirm": {
-                "title": "TOPPING DX5 II confirméieren",
-                "description": "Den DX5 II mat der Bluetooth-Adress {address} dobäisetzen? Maach fir d’éischt d’TOPPING-App zou. Den Home Assistant liest nëmmen de Status vum Apparat, bis s du an den Optiounen d’Apparatsteierung aktivéiers."
-            },
             "user": {
+                "title": "En TOPPING DX5 II ariichten",
+                "description": "Wéi erreecht den Home Assistant den DX5 II? Wann dësen DX5 II scho ageriicht ass, setz en net nach eng Kéier derbäi. Wiel amplaz am Menü vu senger Entrée „Reconfigure“, fir déi aner Verbindung derbäizesetzen.",
+                "menu_options": {
+                    "bluetooth_device": "Bluetooth",
+                    "usb_device": "USB"
+                },
+                "menu_option_descriptions": {
+                    "bluetooth_device": "Iwwer e Bluetooth-Adapter oder en ESPHome-Proxy",
+                    "usb_device": "Mat engem Kabel un de Computer, op deem den Home Assistant leeft"
+                }
+            },
+            "bluetooth_device": {
                 "title": "TOPPING DX5 II auswielen",
                 "description": "Maach fir d’éischt d’TOPPING-App zou. Den Home Assistant liest nëmmen de Status vum Apparat, bis s du an den Optiounen d’Apparatsteierung aktivéiers.",
                 "data": {
@@ -15,6 +23,40 @@
                 "data_description": {
                     "address": "All DX5 II, deen den Home Assistant grad iwwer Bluetooth erreeche kann, mat senger Bluetooth-Adress."
                 }
+            },
+            "bluetooth_confirm": {
+                "title": "TOPPING DX5 II confirméieren",
+                "description": "Den DX5 II mat der Bluetooth-Adress {address} dobäisetzen? Maach fir d’éischt d’TOPPING-App zou. Den Home Assistant liest nëmmen de Status vum Apparat, bis s du an den Optiounen d’Apparatsteierung aktivéiers."
+            },
+            "bluetooth_confirm_usb": {
+                "title": "TOPPING DX5 II confirméieren",
+                "description": "En DX5 II ass scho iwwer USB ageriicht. Wann dat deeselwechten DAC ass, setz en net nach eng Kéier derbäi: Déi zweet Entrée hätt hir eege Lautstäerktlimitten. Wiel amplaz am Menü vun der bestoender Entrée „Reconfigure“, fir do Bluetooth derbäizesetzen. Maach nëmme weider, wann den DX5 II mat der Bluetooth-Adress {address} en aneren DAC ass. Maach fir d’éischt d’TOPPING-App zou. Den Home Assistant liest nëmmen de Status vum Apparat, bis s du an den Optiounen d’Apparatsteierung aktivéiers."
+            },
+            "usb_device": {
+                "title": "Den DX5 II iwwer USB ariichten",
+                "description": "Verbann den DX5 II mat engem USB-Kabel mam Computer, op deem den Home Assistant leeft, a schalt en un. Keen aneren DX5 II däerf mat dësem Computer verbonne sinn. Den Home Assistant liest nëmmen de Status vum Apparat, bis s du an den Optiounen d’Apparatsteierung aktivéiers."
+            },
+            "add_usb": {
+                "title": "USB bei dësen DX5 II dobäisetzen",
+                "description": "Verbann dësen DX5 II mat engem USB-Kabel mam Computer, op deem den Home Assistant leeft. Maach nëmme weider, wann et deeselwechten DAC ass, deen den Home Assistant schonn iwwer Bluetooth erreecht. Soss kéint den Home Assistant d’Lautstäerkt vum falschen DAC änneren. Ier USB derbäigesat gëtt, ginn d’Astellungen iwwer béid Verbindunge verglach. D’Optioun „Verbindung“ gëtt dann op „Automatesch“ gesat: Den Home Assistant huet léiwer USB a benotzt Bluetooth, soulaang USB net verfügbar ass. Dofir brauch et de Verbindungsmodus „Dauerhaft Verbindung“."
+            },
+            "add_bluetooth": {
+                "title": "Bluetooth bei dësen DX5 II dobäisetzen",
+                "description": "Maach fir d’éischt d’TOPPING-App zou. Maach nëmme weider, wann s du deeselwechten DAC auswiels, deen den Home Assistant schonn iwwer USB erreecht. Soss kéint den Home Assistant d’Lautstäerkt vum falschen DAC änneren. Ier Bluetooth derbäigesat gëtt, ginn d’Astellungen iwwer béid Verbindunge verglach. D’Optioun „Verbindung“ gëtt dann op „Automatesch“ gesat: Den Home Assistant huet léiwer USB a benotzt Bluetooth, soulaang USB net verfügbar ass.",
+                "data": {
+                    "address": "Apparat"
+                },
+                "data_description": {
+                    "address": "All DX5 II, deen den Home Assistant grad iwwer Bluetooth erreeche kann, mat senger Bluetooth-Adress."
+                }
+            },
+            "remove_usb": {
+                "title": "USB vun dësem DX5 II ewechhuelen",
+                "description": "Den Home Assistant erreecht dësen DX5 II dann nëmmen nach iwwer Bluetooth. D’Entitéiten an d’Lautstäerktlimitte bleiwen, wéi se sinn, a keng Astellung vum Apparat gëtt geännert. Du kanns USB zu all Moment nees derbäisetzen."
+            },
+            "remove_bluetooth": {
+                "title": "Bluetooth vun dësem DX5 II ewechhuelen",
+                "description": "Den Home Assistant erreecht dësen DX5 II dann nëmmen nach iwwer USB. D’Entitéiten an d’Lautstäerktlimitte bleiwen, wéi se sinn, a keng Astellung vum Apparat gëtt geännert. Du kanns Bluetooth zu all Moment nees derbäisetzen."
             }
         },
         "error": {
@@ -25,14 +67,27 @@
             "response_timeout": "Den Apparat huet net zäiteg geäntwert. Wann en ouni Stroum war, verbann dech eemol mat der TOPPING-App. Maach dann d’App zou, kuck no, ob den Apparat a Reechwäit ass, a probéier nach eng Kéier.",
             "unsupported_fragmentation": "Den Apparat huet eng Äntwert geschéckt, déi dës Integratioun net versteet. Wann dat nach eng Kéier geschitt, mell et mat engem Debug-Log.",
             "invalid_response": "Den Apparat huet en ongëltege Status geschéckt. Probéier nach eng Kéier. Wann dat nach eng Kéier geschitt, mell et mat engem Debug-Log.",
-            "cleanup_failed": "D’Bluetooth-Verbindung konnt net zougemaach ginn. Waart eng Minutt a probéier nach eng Kéier. Wann dat net hëlleft, start de Bluetooth-Proxy nei."
+            "cleanup_failed": "D’Bluetooth-Verbindung konnt net zougemaach ginn. Waart eng Minutt a probéier nach eng Kéier. Wann dat net hëlleft, start de Bluetooth-Proxy nei.",
+            "usb_not_found": "Iwwer USB gouf keen DX5 II fonnt. Kuck no, ob en ugeschalt ass an ob säin USB-Kabel bei de Computer féiert, op deem den Home Assistant leeft.",
+            "usb_several": "Méi wéi een DX5 II ass iwwer USB verbonnen, dofir ass net kloer, wéi een s du mengs. Trenn déi aner of a probéier nach eng Kéier.",
+            "usb_no_access": "Den DX5 II gouf iwwer USB fonnt, mä den Home Assistant däerf en net benotzen. D’Dokumentatioun vun TOPPING Control erkläert, wéi s du den Zougrëff gëss. Probéier dann nach eng Kéier.",
+            "usb_failed": "Den DX5 II gouf iwwer USB fonnt, mä säi Status konnt net gelies ginn. Zéi säin USB-Kabel eraus, stiech en nees eran a probéier nach eng Kéier. Wann dat nach eng Kéier geschitt, mell et mat engem Debug-Log.",
+            "settings_differ": "D’Astellungen iwwer Bluetooth an iwwer USB sinn net d’selwecht, dofir kënnen dat zwee verschidden DACe sinn. Näischt gouf derbäigesat. Wann s du sécher bass, datt et deeselwechten DAC ass, änner e Moment näischt drun a probéier nach eng Kéier."
         },
         "abort": {
             "no_adapters": "Et ass kee Bluetooth-Adapter disponibel, deen aktiv Verbindungen ënnerstëtzt.",
             "no_devices": "Et gouf keen DX5 II fonnt. Kuck no, ob en ugeschalt an a Reechwäit ass an ob d’TOPPING-App zou ass.",
             "already_configured": "Dësen Apparat ass scho konfiguréiert.",
             "incompatible_device": "Den Apparat ass keen DX5 II.",
-            "no_connectable_path": "Kee Bluetooth-Proxy oder -Adapter a Reechwäit ka sech mat dësem Apparat verbannen."
+            "no_connectable_path": "Kee Bluetooth-Proxy oder -Adapter a Reechwäit ka sech mat dësem Apparat verbannen.",
+            "usb_other_entry": "Dësen DX5 II huet schonn eng eegen Entrée fir USB, dofir gouf näischt derbäigesat. Zwou Entréeë ginn ni zesummegeluecht. Fir béid Verbindunge fir een DAC ze benotzen, läsch déi aner Entrée, woubäi och hir Optioune geläscht ginn, a setz dann USB hei nach eng Kéier derbäi.",
+            "bluetooth_other_entry": "Dësen DX5 II huet schonn eng eegen Entrée fir Bluetooth, dofir gouf näischt derbäigesat. Zwou Entréeë ginn ni zesummegeluecht. Fir béid Verbindunge fir een DAC ze benotzen, läsch déi aner Entrée, woubäi och hir Optioune geläscht ginn, a setz dann Bluetooth hei nach eng Kéier derbäi.",
+            "usb_added": "USB gouf derbäigesat. D’Optioun „Verbindung“ steet elo op „Automatesch“.",
+            "bluetooth_added": "Bluetooth gouf derbäigesat. D’Optioun „Verbindung“ steet elo op „Automatesch“.",
+            "usb_removed": "USB gouf ewechgeholl. Den Home Assistant benotzt fir dësen DX5 II elo nëmme Bluetooth.",
+            "bluetooth_removed": "Bluetooth gouf ewechgeholl. Den Home Assistant benotzt fir dësen DX5 II elo nëmmen USB.",
+            "entry_removed": "Dës Entrée gouf an der Zwëschenzäit geläscht, dofir gouf näischt geännert.",
+            "connection_changed": "D’Verbindunge vun dëser Entrée goufen an der Zwëschenzäit an enger anerer Fënster geännert, dofir gouf hei näischt geännert. Wiel nach eng Kéier „Reconfigure“."
         }
     },
     "options": {
@@ -42,6 +97,7 @@
                 "description": "D’Lautstäerktlimitte gëllen nëmme fir Ännerungen, déi vum Home Assistant aus gemaach ginn.",
                 "data": {
                     "monitoring_enabled": "Iwwerwaachung aktivéiert",
+                    "connection": "Verbindung",
                     "connection_mode": "Verbindungsmodus",
                     "polling_mode": "Offrointervall",
                     "control_enabled": "Apparatsteierung",
@@ -57,6 +113,7 @@
                 },
                 "data_description": {
                     "monitoring_enabled": "Wann dës Optioun ausgeschalt ass, ass d’Bluetooth-Verbindung fräi, zum Beispill fir d’TOPPING-App, an all Entitéite sinn net erreechbar.",
+                    "connection": "„Automatesch“ huet léiwer USB a benotzt Bluetooth, soulaang USB net verfügbar ass. „Automatesch“ an „Nëmmen USB“ brauchen de Verbindungsmodus „Dauerhaft Verbindung“. Mat „All Kéier eng nei Verbindung“ benotzt „Automatesch“ nëmme Bluetooth.",
                     "connection_mode": "„Dauerhaft Verbindung“ weist déi meescht Ännerungen direkt a reagéiert méi séier, mä d’TOPPING-App ka sech dann eventuell net verbannen. „All Kéier eng nei Verbindung“ verbënnt sech nëmme fir de Status ze liesen oder eppes z’änneren.",
                     "polling_mode": "Wéi dacks den Home Assistant de komplette Status vum Apparat liest.",
                     "control_enabled": "Erlaabt dem Home Assistant, d’Astellunge vum Apparat z’änneren. Wann dës Optioun ausgeschalt ass, liest den Home Assistant nëmmen de Status.",
@@ -72,9 +129,19 @@
                 }
             }
         },
-        "error": {"invalid_volume_limit": "Gëff e Wäert tëscht -99 an 0 dB a Schrëtt vun 0,5 an."}
+        "error": {
+            "invalid_volume_limit": "Gëff e Wäert tëscht -99 an 0 dB a Schrëtt vun 0,5 an.",
+            "usb_needs_persistent": "„Nëmmen USB“ brauch de Verbindungsmodus „Dauerhaft Verbindung“."
+        }
     },
     "selector": {
+        "connection": {
+            "options": {
+                "auto": "Automatesch",
+                "bluetooth": "Nëmme Bluetooth",
+                "usb": "Nëmmen USB"
+            }
+        },
         "connection_mode": {
             "options": {
                 "fresh": "All Kéier eng nei Verbindung",
@@ -608,6 +675,13 @@
                     "unsupported_setting": "Net ënnerstëtzt Astellung"
                 }
             },
+            "connection": {
+                "name": "Benotzt Verbindung",
+                "state": {
+                    "bluetooth": "Bluetooth",
+                    "usb": "USB"
+                }
+            },
             "aptx_enable_raw": {
                 "name": "aptX aktivéiert",
                 "state": {
@@ -1018,6 +1092,10 @@
         "adapter_permissions": {
             "title": "Den Home Assistant brauch méi Berechtegunge fir Bluetooth",
             "description": "Ouni d’Berechtegungen NET_ADMIN an NET_RAW kann d’Verbindung mam DAC iwwer den eegene Bluetooth-Adapter vum Home Assistant feelschloen oder no ongeféier 50 Sekonnen ofbriechen. Wann den Home Assistant an engem Container leeft, gëff dem Container dës Berechtegungen a start en nei. E Bluetooth-Proxy mat ESPHome funktionéiert ouni si."
+        },
+        "usb_no_access": {
+            "title": "Den Home Assistant däerf d’USB-Verbindung vun {name} net benotzen",
+            "description": "Den DAC ass iwwer USB verbonnen, mä den Home Assistant huet keen Zougrëff drop. Wann den Home Assistant an engem Container leeft, gëff dem Container Zougrëff op den USB-Apparat a start en nei. Wann s du den Home Assistant selwer op Linux installéiert hues, gëff sengem Benotzer mat enger udev-Reegel Zougrëff. Mat Home Assistant OS, mell et w.e.g., well dat nach net getest gouf. D’Dokumentatioun beschreift all Schrëtt. Dëse Message verschwënnt, wann den Zougrëff funktionéiert oder den DAC net méi iwwer USB verbonnen ass."
         }
     }
 }

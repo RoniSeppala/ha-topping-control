@@ -86,6 +86,7 @@ Tests use the official plugin's temporary Home Assistant configuration directory
 | Test file | Covers |
 | --- | --- |
 | `tests/integration/test_config_flow.py` | Discovery confirmation, manual selection, validation, options |
+| `tests/integration/test_usb_setup.py` | Setup over USB, adding and removing the second connection, its refusals and option, the message about missing access, private data |
 | `tests/integration/test_transport.py` | GATT transactions, fragments, failures, 100 transactions with recovery |
 | `tests/integration/test_connection.py` | The checks, uncertain results and refusals of the shared session with a minimal connection that is not Bluetooth, and what entities do when a connection cannot do something |
 | `tests/integration/test_usb_link.py` | The USB connection with simulated devices and files: search, identity, reading, changes, lost cable, blocked writes, cancellation at every stage, no thread or open file left, no serial number anywhere |
@@ -156,7 +157,7 @@ These apply to every change of a card, because a card must never make the sound 
 
 ### Browser test
 
-`frontend/e2e/run.sh` starts the Home Assistant container of the targeted version with the integration, an invented device address and paused monitoring, so it needs no Bluetooth. Playwright then adds and operates the committed card in Chromium, Firefox and WebKit. Build the card first.
+`frontend/e2e/run.sh` starts the Home Assistant container of the targeted version with the integration, an invented DAC that is linked over Bluetooth and USB, and paused monitoring, so it needs neither connection. Playwright then adds and operates the committed card in Chromium, Firefox and WebKit. Build the card first.
 
 In Chromium, it also shows every card, the editor of the filters, the forms of the PEQ profiles, the setup and the options in all languages. For the editor and these forms, the tests answer the actions and the subscription to the input level themselves. The test fails if a text is missing, or if a text on a card is cut off or covers something else. It cannot tell whether a translation is good.
 

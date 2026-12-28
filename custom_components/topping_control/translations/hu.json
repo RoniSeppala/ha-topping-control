@@ -2,11 +2,19 @@
     "config": {
         "flow_title": "{name}",
         "step": {
-            "bluetooth_confirm": {
-                "title": "TOPPING DX5 II megerősítése",
-                "description": "Hozzáadja a következő Bluetooth-című DX5 II eszközt: {address}? Előbb zárja be a TOPPING alkalmazást. A Home Assistant csak olvassa az eszköz állapotát, amíg nem engedélyezi az eszközvezérlést az opciókban."
-            },
             "user": {
+                "title": "TOPPING DX5 II beállítása",
+                "description": "Hogyan éri el a Home Assistant a DX5 II eszközt? Ha ez a DX5 II már be van állítva, ne adja hozzá újra. Ehelyett a másik kapcsolat hozzáadásához válassza az „Újrakonfigurálás” lehetőséget a bejegyzésének menüjében.",
+                "menu_options": {
+                    "bluetooth_device": "Bluetooth",
+                    "usb_device": "USB"
+                },
+                "menu_option_descriptions": {
+                    "bluetooth_device": "Bluetooth-adapteren vagy ESPHome-proxyn keresztül",
+                    "usb_device": "Kábellel a Home Assistantot futtató számítógéphez"
+                }
+            },
+            "bluetooth_device": {
                 "title": "Válasszon egy TOPPING DX5 II eszközt",
                 "description": "Előbb zárja be a TOPPING alkalmazást. A Home Assistant csak olvassa az eszköz állapotát, amíg nem engedélyezi az eszközvezérlést az opciókban.",
                 "data": {
@@ -15,6 +23,40 @@
                 "data_description": {
                     "address": "Minden DX5 II, amelyet a Home Assistant most elér Bluetoothon keresztül, a Bluetooth-címével együtt."
                 }
+            },
+            "bluetooth_confirm": {
+                "title": "TOPPING DX5 II megerősítése",
+                "description": "Hozzáadja a következő Bluetooth-című DX5 II eszközt: {address}? Előbb zárja be a TOPPING alkalmazást. A Home Assistant csak olvassa az eszköz állapotát, amíg nem engedélyezi az eszközvezérlést az opciókban."
+            },
+            "bluetooth_confirm_usb": {
+                "title": "TOPPING DX5 II megerősítése",
+                "description": "Egy DX5 II már be van állítva USB-n. Ha ez ugyanaz a DAC, ne adja hozzá újra: a második bejegyzésnek saját hangerőkorlátai lennének. Ehelyett a Bluetooth hozzáadásához válassza az „Újrakonfigurálás” lehetőséget a meglévő bejegyzés menüjében. Csak akkor folytassa, ha a következő Bluetooth-című DX5 II egy másik DAC: {address}. Előbb zárja be a TOPPING alkalmazást. A Home Assistant csak olvassa az eszköz állapotát, amíg nem engedélyezi az eszközvezérlést az opciókban."
+            },
+            "usb_device": {
+                "title": "A DX5 II beállítása USB-n keresztül",
+                "description": "Csatlakoztassa a DX5 II eszközt USB-kábellel a Home Assistantot futtató számítógéphez, és kapcsolja be. Ehhez a számítógéphez nem lehet másik DX5 II csatlakoztatva. A Home Assistant csak olvassa az eszköz állapotát, amíg nem engedélyezi az eszközvezérlést az opciókban."
+            },
+            "add_usb": {
+                "title": "USB hozzáadása ehhez a DX5 II eszközhöz",
+                "description": "Csatlakoztassa ezt a DX5 II eszközt USB-kábellel a Home Assistantot futtató számítógéphez. Csak akkor folytassa, ha ez ugyanaz a DAC, amelyet a Home Assistant már Bluetooth-on keresztül elér. Ellenkező esetben a Home Assistant a rossz DAC hangerejét módosíthatja. Az USB hozzáadása előtt a két kapcsolaton olvasott beállítások összehasonlításra kerülnek. Ezután a „Kapcsolat” beállítás értéke „Automatikus” lesz: a Home Assistant az USB-t részesíti előnyben, és Bluetooth-t használ, amíg az USB nem érhető el. Ehhez az „Állandó kapcsolat” csatlakozási mód szükséges."
+            },
+            "add_bluetooth": {
+                "title": "Bluetooth hozzáadása ehhez a DX5 II eszközhöz",
+                "description": "Előbb zárja be a TOPPING alkalmazást. Csak akkor folytassa, ha ugyanazt a DAC-ot választja ki, amelyet a Home Assistant már USB-n keresztül elér. Ellenkező esetben a Home Assistant a rossz DAC hangerejét módosíthatja. A Bluetooth hozzáadása előtt a két kapcsolaton olvasott beállítások összehasonlításra kerülnek. Ezután a „Kapcsolat” beállítás értéke „Automatikus” lesz: a Home Assistant az USB-t részesíti előnyben, és Bluetooth-t használ, amíg az USB nem érhető el.",
+                "data": {
+                    "address": "Eszköz"
+                },
+                "data_description": {
+                    "address": "Minden DX5 II, amelyet a Home Assistant most elér Bluetoothon keresztül, a Bluetooth-címével együtt."
+                }
+            },
+            "remove_usb": {
+                "title": "USB eltávolítása erről a DX5 II eszközről",
+                "description": "Ezután a Home Assistant csak Bluetooth-on keresztül éri el ezt a DX5 II eszközt. Az entitások és a hangerőkorlátok változatlanok maradnak, és az eszköz egyetlen beállítása sem módosul. Az USB-t bármikor újra hozzáadhatja."
+            },
+            "remove_bluetooth": {
+                "title": "Bluetooth eltávolítása erről a DX5 II eszközről",
+                "description": "Ezután a Home Assistant csak USB-n keresztül éri el ezt a DX5 II eszközt. Az entitások és a hangerőkorlátok változatlanok maradnak, és az eszköz egyetlen beállítása sem módosul. A Bluetooth-t bármikor újra hozzáadhatja."
             }
         },
         "error": {
@@ -25,14 +67,27 @@
             "response_timeout": "Az eszköz nem válaszolt időben. Ha áram nélkül volt, csatlakozzon hozzá egyszer a TOPPING alkalmazással. Ezután zárja be az alkalmazást, ellenőrizze, hogy az eszköz hatókörben van-e, és próbálja újra.",
             "unsupported_fragmentation": "Az eszköz olyan választ küldött, amelyet ez az integráció nem ért. Ha ez újra előfordul, jelentse egy hibakeresési naplóval együtt.",
             "invalid_response": "Az eszköz érvénytelen állapotot küldött. Próbálja újra. Ha ez újra előfordul, jelentse egy hibakeresési naplóval együtt.",
-            "cleanup_failed": "Nem sikerült bezárni a Bluetooth-kapcsolatot. Várjon egy percet, és próbálja újra. Ha ez nem segít, indítsa újra a Bluetooth-proxyt."
+            "cleanup_failed": "Nem sikerült bezárni a Bluetooth-kapcsolatot. Várjon egy percet, és próbálja újra. Ha ez nem segít, indítsa újra a Bluetooth-proxyt.",
+            "usb_not_found": "Nem található DX5 II USB-n. Ellenőrizze, hogy be van-e kapcsolva, és hogy az USB-kábele a Home Assistantot futtató számítógéphez vezet-e.",
+            "usb_several": "Egynél több DX5 II csatlakozik USB-n, ezért nem egyértelmű, melyikre gondol. Válassza le a többit, és próbálja újra.",
+            "usb_no_access": "A DX5 II megtalálható USB-n, de a Home Assistant nem használhatja. A TOPPING Control dokumentációja leírja, hogyan adhat neki hozzáférést. Ezután próbálja újra.",
+            "usb_failed": "A DX5 II megtalálható USB-n, de az állapotát nem sikerült kiolvasni. Húzza ki az USB-kábelét, dugja vissza, és próbálja újra. Ha ez újra előfordul, jelentse egy hibakeresési naplóval együtt.",
+            "settings_differ": "A Bluetooth-on és az USB-n olvasott beállítások nem egyeznek, ezért ez két különböző DAC is lehet. Semmi nem lett hozzáadva. Ha biztos benne, hogy ugyanarról a DAC-ról van szó, egy pillanatig ne módosítson rajta semmit, és próbálja újra."
         },
         "abort": {
             "no_adapters": "Nincs elérhető Bluetooth-adapter, amely képes aktív kapcsolatokra.",
             "no_devices": "Nem található DX5 II. Ellenőrizze, hogy be van-e kapcsolva és hatókörben van-e, valamint hogy a TOPPING alkalmazás be van-e zárva.",
             "already_configured": "Ez az eszköz már konfigurálva van.",
             "incompatible_device": "Az eszköz nem DX5 II.",
-            "no_connectable_path": "Egyetlen hatókörben lévő Bluetooth-proxy vagy -adapter sem tud csatlakozni ehhez az eszközhöz."
+            "no_connectable_path": "Egyetlen hatókörben lévő Bluetooth-proxy vagy -adapter sem tud csatlakozni ehhez az eszközhöz.",
+            "usb_other_entry": "Ennek a DX5 II eszköznek már van saját bejegyzése USB-hez, ezért semmi nem lett hozzáadva. Két bejegyzés soha nem kerül összevonásra. Ha mindkét kapcsolatot egy DAC-hoz szeretné használni, törölje a másik bejegyzést, amellyel annak opciói is törlődnek, majd itt adja hozzá újra az USB-t.",
+            "bluetooth_other_entry": "Ennek a DX5 II eszköznek már van saját bejegyzése Bluetooth-hoz, ezért semmi nem lett hozzáadva. Két bejegyzés soha nem kerül összevonásra. Ha mindkét kapcsolatot egy DAC-hoz szeretné használni, törölje a másik bejegyzést, amellyel annak opciói is törlődnek, majd itt adja hozzá újra a Bluetooth-t.",
+            "usb_added": "Az USB hozzá lett adva. A „Kapcsolat” beállítás értéke most „Automatikus”.",
+            "bluetooth_added": "A Bluetooth hozzá lett adva. A „Kapcsolat” beállítás értéke most „Automatikus”.",
+            "usb_removed": "Az USB el lett távolítva. A Home Assistant mostantól csak Bluetooth-t használ ehhez a DX5 II eszközhöz.",
+            "bluetooth_removed": "A Bluetooth el lett távolítva. A Home Assistant mostantól csak USB-t használ ehhez a DX5 II eszközhöz.",
+            "entry_removed": "Ezt a bejegyzést időközben törölték, ezért semmi nem változott.",
+            "connection_changed": "A bejegyzés kapcsolatait időközben egy másik ablakban módosították, ezért itt semmi nem változott. Válassza újra az „Újrakonfigurálás” lehetőséget."
         }
     },
     "options": {
@@ -42,6 +97,7 @@
                 "description": "A hangerőkorlátok csak a Home Assistantból végzett módosításokra vonatkoznak.",
                 "data": {
                     "monitoring_enabled": "Figyelés engedélyezve",
+                    "connection": "Kapcsolat",
                     "connection_mode": "Csatlakozási mód",
                     "polling_mode": "Lekérdezési időköz",
                     "control_enabled": "Eszközvezérlés",
@@ -57,6 +113,7 @@
                 },
                 "data_description": {
                     "monitoring_enabled": "Ha ez a beállítás ki van kapcsolva, a Bluetooth-kapcsolat szabad, például a TOPPING alkalmazás számára, és egyik entitás sem elérhető.",
+                    "connection": "Az „Automatikus” az USB-t részesíti előnyben, és Bluetooth-t használ, amíg az USB nem érhető el. Az „Automatikus” és a „Csak USB” az „Állandó kapcsolat” csatlakozási módot igényli. „Új kapcsolat” módban az „Automatikus” csak Bluetooth-t használ.",
                     "connection_mode": "Az „Állandó kapcsolat” a legtöbb módosítást azonnal megjeleníti, és gyorsabban reagál, de előfordulhat, hogy a TOPPING alkalmazás nem tud csatlakozni. Az „Új kapcsolat” csak az állapot olvasásához vagy egy módosítás elvégzéséhez csatlakozik.",
                     "polling_mode": "Milyen gyakran olvassa be a Home Assistant az eszköz teljes állapotát.",
                     "control_enabled": "Lehetővé teszi, hogy a Home Assistant módosítsa az eszköz beállításait. Ha ez a beállítás ki van kapcsolva, csak az állapotot olvassa.",
@@ -72,9 +129,19 @@
                 }
             }
         },
-        "error": {"invalid_volume_limit": "Adjon meg egy értéket -99 és 0 dB között, 0,5-ös lépésekben."}
+        "error": {
+            "invalid_volume_limit": "Adjon meg egy értéket -99 és 0 dB között, 0,5-ös lépésekben.",
+            "usb_needs_persistent": "A „Csak USB” az „Állandó kapcsolat” csatlakozási módot igényli."
+        }
     },
     "selector": {
+        "connection": {
+            "options": {
+                "auto": "Automatikus",
+                "bluetooth": "Csak Bluetooth",
+                "usb": "Csak USB"
+            }
+        },
         "connection_mode": {
             "options": {
                 "fresh": "Új kapcsolat",
@@ -608,6 +675,13 @@
                     "unsupported_setting": "Nem támogatott beállítás"
                 }
             },
+            "connection": {
+                "name": "Használt kapcsolat",
+                "state": {
+                    "bluetooth": "Bluetooth",
+                    "usb": "USB"
+                }
+            },
             "aptx_enable_raw": {
                 "name": "aptX engedélyezése",
                 "state": {
@@ -1018,6 +1092,10 @@
         "adapter_permissions": {
             "title": "A Home Assistantnak több engedélyre van szüksége a Bluetoothhoz",
             "description": "A NET_ADMIN és a NET_RAW engedély nélkül a DAC-kal a Home Assistant saját Bluetooth-adapterén keresztül létesített kapcsolat meghiúsulhat, vagy körülbelül 50 másodperc után megszakadhat. Ha a Home Assistant konténerben fut, adja meg ezeket az engedélyeket a konténernek, és indítsa el újra. Egy ESPHome Bluetooth-proxy ezek nélkül is működik."
+        },
+        "usb_no_access": {
+            "title": "A Home Assistant nem használhatja ennek az eszköznek az USB-kapcsolatát: {name}",
+            "description": "A DAC USB-n csatlakozik, de a Home Assistantnak nincs hozzáférése. Ha a Home Assistant konténerben fut, adjon a konténernek hozzáférést az USB-eszközhöz, és indítsa el újra. Ha saját maga telepítette a Home Assistantot Linuxra, adjon hozzáférést a felhasználójának egy udev-szabállyal. Home Assistant OS esetén kérjük, jelentse, mert ezt még nem tesztelték. A dokumentáció minden lépést leír. Ez az üzenet eltűnik, ha a hozzáférés működik, vagy a DAC már nem USB-n csatlakozik."
         }
     }
 }

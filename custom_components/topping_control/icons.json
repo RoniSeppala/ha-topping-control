@@ -260,6 +260,12 @@
             "control_state": {
                 "default": "mdi:lock-question"
             },
+            "connection": {
+                "default": "mdi:bluetooth",
+                "state": {
+                    "usb": "mdi:usb"
+                }
+            },
             "aptx_enable_raw": {
                 "default": "mdi:bluetooth-audio"
             },

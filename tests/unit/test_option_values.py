@@ -71,7 +71,7 @@ def test_every_changed_value_is_documented_with_its_old_one() -> None:
         # The old value was the English text.
         assert table[entity["name"]] | added(entity) == entity["state"]
     for key, entity in ENTITIES["sensor"].items():
-        if key == "control_state" or "state" not in entity:
+        if key in ("control_state", "connection") or "state" not in entity:
             continue
         if key.endswith("_raw") and key not in ("aptx_enable_raw", "remote_enable_raw"):
             field = key.removesuffix("_raw")

@@ -2,11 +2,19 @@
     "config": {
         "flow_title": "{name}",
         "step": {
-            "bluetooth_confirm": {
-                "title": "Berretsi TOPPING DX5 II",
-                "description": "Gehitu nahi duzu {address} Bluetooth helbidea duen DX5 II gailua? Itxi lehenik TOPPING aplikazioa. Home Assistant-ek gailuaren egoera irakurri baino ez du egiten, aukeretan gailuaren kontrola gaitu arte."
-            },
             "user": {
+                "title": "Konfiguratu TOPPING DX5 II bat",
+                "description": "Nola iristen da Home Assistant DX5 II gailura? DX5 II hau dagoeneko konfiguratuta badago, ez gehitu berriro. Horren ordez, hautatu «Berkonfiguratu» bere sarreraren menuan, beste konexioa gehitzeko.",
+                "menu_options": {
+                    "bluetooth_device": "Bluetooth",
+                    "usb_device": "USB"
+                },
+                "menu_option_descriptions": {
+                    "bluetooth_device": "Bluetooth egokitzaile edo ESPHome proxy baten bidez",
+                    "usb_device": "Home Assistant exekutatzen duen ordenagailura kable bidez"
+                }
+            },
+            "bluetooth_device": {
                 "title": "Hautatu TOPPING DX5 II bat",
                 "description": "Itxi lehenik TOPPING aplikazioa. Home Assistant-ek gailuaren egoera irakurri baino ez du egiten, aukeretan gailuaren kontrola gaitu arte.",
                 "data": {
@@ -15,6 +23,40 @@
                 "data_description": {
                     "address": "Home Assistant-ek orain Bluetooth bidez atzi ditzakeen DX5 II guztiak, bakoitza bere Bluetooth helbidearekin."
                 }
+            },
+            "bluetooth_confirm": {
+                "title": "Berretsi TOPPING DX5 II",
+                "description": "Gehitu nahi duzu {address} Bluetooth helbidea duen DX5 II gailua? Itxi lehenik TOPPING aplikazioa. Home Assistant-ek gailuaren egoera irakurri baino ez du egiten, aukeretan gailuaren kontrola gaitu arte."
+            },
+            "bluetooth_confirm_usb": {
+                "title": "Berretsi TOPPING DX5 II",
+                "description": "DX5 II bat dagoeneko konfiguratuta dago USB bidez. DAC bera bada, ez gehitu berriro: bigarren sarrerak bere bolumen-mugak izango lituzke. Horren ordez, hautatu «Berkonfiguratu» lehendik dagoen sarreraren menuan, Bluetooth hor gehitzeko. Jarraitu soilik {address} Bluetooth helbidea duen DX5 II gailua beste DAC bat bada. Itxi lehenik TOPPING aplikazioa. Home Assistant-ek gailuaren egoera irakurri baino ez du egiten, aukeretan gailuaren kontrola gaitu arte."
+            },
+            "usb_device": {
+                "title": "Konfiguratu DX5 II USB bidez",
+                "description": "Konektatu DX5 II USB kable batekin Home Assistant exekutatzen duen ordenagailura, eta piztu. Ez da beste DX5 II gailurik egon behar ordenagailu honetara konektatuta. Home Assistant-ek gailuaren egoera irakurri baino ez du egiten, aukeretan gailuaren kontrola gaitu arte."
+            },
+            "add_usb": {
+                "title": "Gehitu USB DX5 II honi",
+                "description": "Konektatu DX5 II hau USB kable batekin Home Assistant exekutatzen duen ordenagailura. Jarraitu soilik Home Assistant-ek dagoeneko Bluetooth bidez atzitzen duen DAC bera bada. Bestela, Home Assistant-ek DAC okerraren bolumena alda lezake. USB gehitu aurretik, bi konexioen bidezko ezarpenak alderatzen dira. Ondoren, «Konexioa» aukera «Automatikoa» balioan jartzen da: Home Assistant-ek USB hobesten du, eta Bluetooth erabiltzen du USB erabilgarri ez dagoen bitartean. Horretarako «Konexio iraunkorra» konexio modua behar da."
+            },
+            "add_bluetooth": {
+                "title": "Gehitu Bluetooth DX5 II honi",
+                "description": "Itxi lehenik TOPPING aplikazioa. Jarraitu soilik Home Assistant-ek dagoeneko USB bidez atzitzen duen DAC bera hautatzen baduzu. Bestela, Home Assistant-ek DAC okerraren bolumena alda lezake. Bluetooth gehitu aurretik, bi konexioen bidezko ezarpenak alderatzen dira. Ondoren, «Konexioa» aukera «Automatikoa» balioan jartzen da: Home Assistant-ek USB hobesten du, eta Bluetooth erabiltzen du USB erabilgarri ez dagoen bitartean.",
+                "data": {
+                    "address": "Gailua"
+                },
+                "data_description": {
+                    "address": "Home Assistant-ek orain Bluetooth bidez atzi ditzakeen DX5 II guztiak, bakoitza bere Bluetooth helbidearekin."
+                }
+            },
+            "remove_usb": {
+                "title": "Kendu USB DX5 II honetatik",
+                "description": "Orduan, Home Assistant DX5 II honetara Bluetooth bidez bakarrik iristen da. Entitateak eta bolumen-mugak dauden bezala geratzen dira, eta gailuaren ezarpenik ez da aldatzen. USB berriro gehi dezakezu edozein unetan."
+            },
+            "remove_bluetooth": {
+                "title": "Kendu Bluetooth DX5 II honetatik",
+                "description": "Orduan, Home Assistant DX5 II honetara USB bidez bakarrik iristen da. Entitateak eta bolumen-mugak dauden bezala geratzen dira, eta gailuaren ezarpenik ez da aldatzen. Bluetooth berriro gehi dezakezu edozein unetan."
             }
         },
         "error": {
@@ -25,14 +67,27 @@
             "response_timeout": "Gailuak ez du garaiz erantzun. Korronterik gabe egon bada, konektatu behin TOPPING aplikazioarekin. Ondoren, itxi aplikazioa, egiaztatu gailua irismenean dagoela eta saiatu berriro.",
             "unsupported_fragmentation": "Gailuak integrazio honek ulertzen ez duen erantzun bat bidali du. Berriro gertatzen bada, jakinarazi arazketa-erregistro batekin.",
             "invalid_response": "Gailuak baliozkoa ez den egoera bat bidali du. Saiatu berriro. Berriro gertatzen bada, jakinarazi arazketa-erregistro batekin.",
-            "cleanup_failed": "Ezin izan da Bluetooth konexioa itxi. Itxaron minutu bat eta saiatu berriro. Horrek laguntzen ez badu, berrabiarazi Bluetooth proxya."
+            "cleanup_failed": "Ezin izan da Bluetooth konexioa itxi. Itxaron minutu bat eta saiatu berriro. Horrek laguntzen ez badu, berrabiarazi Bluetooth proxya.",
+            "usb_not_found": "Ez da DX5 II gailurik aurkitu USBan. Egiaztatu piztuta dagoela eta bere USB kablea Home Assistant exekutatzen duen ordenagailura doala.",
+            "usb_several": "DX5 II bat baino gehiago dago USB bidez konektatuta, beraz ez dago argi zein esan nahi duzun. Deskonektatu besteak eta saiatu berriro.",
+            "usb_no_access": "DX5 II USBan aurkitu da, baina Home Assistant-ek ez du hura erabiltzeko baimenik. TOPPING Control-en dokumentazioak azaltzen du nola eman sarbidea. Ondoren, saiatu berriro.",
+            "usb_failed": "DX5 II USBan aurkitu da, baina ezin izan da bere egoera irakurri. Deskonektatu bere USB kablea, konektatu berriro eta saiatu berriro. Berriro gertatzen bada, jakinarazi arazketa-erregistro batekin.",
+            "settings_differ": "Bluetooth bidezko eta USB bidezko ezarpenak ez dira berdinak, beraz baliteke bi DAC desberdin izatea. Ez da ezer gehitu. DAC bera dela ziur bazaude, ez aldatu ezer bertan une batez eta saiatu berriro."
         },
         "abort": {
             "no_adapters": "Ez dago konexio aktiboak onartzen dituen Bluetooth egokitzailerik erabilgarri.",
             "no_devices": "Ez da DX5 II gailurik aurkitu. Egiaztatu piztuta eta irismenean dagoela, eta TOPPING aplikazioa itxita dagoela.",
             "already_configured": "Gailu hau konfiguratuta dago dagoeneko.",
             "incompatible_device": "Gailua ez da DX5 II bat.",
-            "no_connectable_path": "Irismenean dagoen Bluetooth proxy edo egokitzaile bat ere ezin da gailu honetara konektatu."
+            "no_connectable_path": "Irismenean dagoen Bluetooth proxy edo egokitzaile bat ere ezin da gailu honetara konektatu.",
+            "usb_other_entry": "DX5 II honek badu dagoeneko USBrako bere sarrera, beraz ez da ezer gehitu. Bi sarrera ez dira inoiz bateratzen. DAC bakar baterako bi konexioak erabiltzeko, ezabatu beste sarrera, horrek bere aukerak ere ezabatzen ditu, eta gero gehitu USB hemen berriro.",
+            "bluetooth_other_entry": "DX5 II honek badu dagoeneko Bluetootherako bere sarrera, beraz ez da ezer gehitu. Bi sarrera ez dira inoiz bateratzen. DAC bakar baterako bi konexioak erabiltzeko, ezabatu beste sarrera, horrek bere aukerak ere ezabatzen ditu, eta gero gehitu Bluetooth hemen berriro.",
+            "usb_added": "USB gehitu da. «Konexioa» aukera «Automatikoa» balioan dago orain.",
+            "bluetooth_added": "Bluetooth gehitu da. «Konexioa» aukera «Automatikoa» balioan dago orain.",
+            "usb_removed": "USB kendu da. Home Assistant-ek orain Bluetooth bakarrik erabiltzen du DX5 II honetarako.",
+            "bluetooth_removed": "Bluetooth kendu da. Home Assistant-ek orain USB bakarrik erabiltzen du DX5 II honetarako.",
+            "entry_removed": "Sarrera hau bitartean ezabatu da, beraz ez da ezer aldatu.",
+            "connection_changed": "Sarrera honen konexioak bitartean beste leiho batean aldatu dira, beraz hemen ez da ezer aldatu. Hautatu «Berkonfiguratu» berriro."
         }
     },
     "options": {
@@ -42,6 +97,7 @@
                 "description": "Bolumen-mugak Home Assistant-etik egindako aldaketei bakarrik aplikatzen zaizkie.",
                 "data": {
                     "monitoring_enabled": "Monitorizazioa gaituta",
+                    "connection": "Konexioa",
                     "connection_mode": "Konexio modua",
                     "polling_mode": "Galdeketa-tartea",
                     "control_enabled": "Gailuaren kontrola",
@@ -57,6 +113,7 @@
                 },
                 "data_description": {
                     "monitoring_enabled": "Aukera hau desgaituta badago, Bluetooth konexioa libre dago, adibidez TOPPING aplikaziorako, eta entitate bat ere ez dago erabilgarri.",
+                    "connection": "«Automatikoa» aukerak USB hobesten du, eta Bluetooth erabiltzen du USB erabilgarri ez dagoen bitartean. «Automatikoa» eta «USB soilik» aukerek «Konexio iraunkorra» konexio modua behar dute. «Konexio berria aldi bakoitzean» moduarekin, «Automatikoa» aukerak Bluetooth bakarrik erabiltzen du.",
                     "connection_mode": "«Konexio iraunkorra» aukerak aldaketa gehienak berehala erakusten ditu eta azkarrago erantzuten du, baina baliteke TOPPING aplikazioa ezin konektatu izatea. «Konexio berria aldi bakoitzean» aukera egoera irakurtzeko edo aldaketa bat egiteko bakarrik konektatzen da.",
                     "polling_mode": "Zenbatean behin irakurtzen duen Home Assistant-ek gailuaren egoera osoa.",
                     "control_enabled": "Home Assistant-i gailuaren ezarpenak aldatzeko baimena ematen dio. Aukera hau desgaituta badago, egoera irakurri baino ez du egiten.",
@@ -72,9 +129,19 @@
                 }
             }
         },
-        "error": {"invalid_volume_limit": "Idatzi -99 eta 0 dB arteko balio bat, 0,5eko urratsetan."}
+        "error": {
+            "invalid_volume_limit": "Idatzi -99 eta 0 dB arteko balio bat, 0,5eko urratsetan.",
+            "usb_needs_persistent": "«USB soilik» aukerak «Konexio iraunkorra» konexio modua behar du."
+        }
     },
     "selector": {
+        "connection": {
+            "options": {
+                "auto": "Automatikoa",
+                "bluetooth": "Bluetooth soilik",
+                "usb": "USB soilik"
+            }
+        },
         "connection_mode": {
             "options": {
                 "fresh": "Konexio berria aldi bakoitzean",
@@ -608,6 +675,13 @@
                     "unsupported_setting": "Onartzen ez den ezarpena"
                 }
             },
+            "connection": {
+                "name": "Erabiltzen ari den konexioa",
+                "state": {
+                    "bluetooth": "Bluetooth",
+                    "usb": "USB"
+                }
+            },
             "aptx_enable_raw": {
                 "name": "aptX gaituta",
                 "state": {
@@ -1018,6 +1092,10 @@
         "adapter_permissions": {
             "title": "Home Assistant-ek baimen gehiago behar ditu Bluetooth erabiltzeko",
             "description": "NET_ADMIN eta NET_RAW baimenik gabe, Home Assistant-en beraren Bluetooth egokitzailearen bidezko DACarekiko konexioak huts egin dezake, edo 50 segundo inguru igarota eten daiteke. Home Assistant edukiontzi batean exekutatzen bada, eman baimen hauek edukiontziari eta abiarazi berriro. ESPHome Bluetooth proxy batek baimen horiek gabe funtzionatzen du."
+        },
+        "usb_no_access": {
+            "title": "Home Assistant-ek ez du {name} gailuaren USB konexioa erabiltzeko baimenik",
+            "description": "DACa USB bidez konektatuta dago, baina Home Assistant-ek ez du hartarako sarbiderik. Home Assistant edukiontzi batean exekutatzen bada, eman edukiontziari USB gailurako sarbidea eta abiarazi berriro. Home Assistant zuk zeuk instalatu baduzu Linux-en, eman sarbidea haren erabiltzaileari udev arau batekin. Home Assistant OS erabiltzen baduzu, jakinarazi, hau ez baita probatu. Dokumentazioak urrats bakoitza deskribatzen du. Mezu hau desagertu egiten da sarbideak funtzionatzen duenean edo DACa jada USB bidez konektatuta ez dagoenean."
         }
     }
 }

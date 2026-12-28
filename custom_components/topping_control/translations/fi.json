@@ -2,11 +2,19 @@
     "config": {
         "flow_title": "{name}",
         "step": {
-            "bluetooth_confirm": {
-                "title": "Vahvista TOPPING DX5 II",
-                "description": "Lisätäänkö DX5 II, jonka Bluetooth-osoite on {address}? Sulje ensin TOPPING-sovellus. Home Assistant vain lukee laitteen tilaa, kunnes otat laitteen ohjauksen käyttöön asetuksissa."
-            },
             "user": {
+                "title": "Määritä TOPPING DX5 II",
+                "description": "Miten Home Assistant saa yhteyden DX5 II -laitteeseen? Jos tämä DX5 II on jo määritetty, älä lisää sitä uudelleen. Lisää toinen yhteys valitsemalla sen sijaan ”Uudelleenmääritä” sen merkinnän valikosta.",
+                "menu_options": {
+                    "bluetooth_device": "Bluetooth",
+                    "usb_device": "USB"
+                },
+                "menu_option_descriptions": {
+                    "bluetooth_device": "Bluetooth-sovittimen tai ESPHome-välityspalvelimen kautta",
+                    "usb_device": "Kaapelilla tietokoneeseen, jossa Home Assistant toimii"
+                }
+            },
+            "bluetooth_device": {
                 "title": "Valitse TOPPING DX5 II",
                 "description": "Sulje ensin TOPPING-sovellus. Home Assistant vain lukee laitteen tilaa, kunnes otat laitteen ohjauksen käyttöön asetuksissa.",
                 "data": {
@@ -15,6 +23,40 @@
                 "data_description": {
                     "address": "Kaikki DX5 II -laitteet, joihin Home Assistant saa nyt yhteyden Bluetoothilla, ja niiden Bluetooth-osoitteet."
                 }
+            },
+            "bluetooth_confirm": {
+                "title": "Vahvista TOPPING DX5 II",
+                "description": "Lisätäänkö DX5 II, jonka Bluetooth-osoite on {address}? Sulje ensin TOPPING-sovellus. Home Assistant vain lukee laitteen tilaa, kunnes otat laitteen ohjauksen käyttöön asetuksissa."
+            },
+            "bluetooth_confirm_usb": {
+                "title": "Vahvista TOPPING DX5 II",
+                "description": "DX5 II on jo määritetty USB-yhteydellä. Jos tämä on sama DAC, älä lisää sitä uudelleen: toisella merkinnällä olisi omat äänenvoimakkuuden rajansa. Lisää sen sijaan Bluetooth olemassa olevaan merkintään valitsemalla ”Uudelleenmääritä” sen valikosta. Jatka vain, jos DX5 II, jonka Bluetooth-osoite on {address}, on toinen DAC. Sulje ensin TOPPING-sovellus. Home Assistant vain lukee laitteen tilaa, kunnes otat laitteen ohjauksen käyttöön asetuksissa."
+            },
+            "usb_device": {
+                "title": "Määritä DX5 II USB-yhteydellä",
+                "description": "Liitä DX5 II USB-kaapelilla tietokoneeseen, jossa Home Assistant toimii, ja kytke se päälle. Tähän tietokoneeseen ei saa olla liitettynä muita DX5 II -laitteita. Home Assistant vain lukee laitteen tilaa, kunnes otat laitteen ohjauksen käyttöön asetuksissa."
+            },
+            "add_usb": {
+                "title": "Lisää USB tähän DX5 II -laitteeseen",
+                "description": "Liitä tämä DX5 II USB-kaapelilla tietokoneeseen, jossa Home Assistant toimii. Jatka vain, jos se on sama DAC, johon Home Assistant saa jo yhteyden Bluetoothilla. Muuten Home Assistant voisi muuttaa väärän DACin äänenvoimakkuutta. Ennen kuin USB lisätään, kummankin yhteyden kautta luettuja asetuksia verrataan. Sitten asetuksen ”Yhteys” arvoksi määritetään ”Automaattinen”: Home Assistant käyttää ensisijaisesti USB:tä ja käyttää Bluetoothia silloin, kun USB ei ole saatavilla. Tämä vaatii yhteystavan ”Pysyvä yhteys”."
+            },
+            "add_bluetooth": {
+                "title": "Lisää Bluetooth tähän DX5 II -laitteeseen",
+                "description": "Sulje ensin TOPPING-sovellus. Jatka vain, jos valitset saman DACin, johon Home Assistant saa jo yhteyden USB:llä. Muuten Home Assistant voisi muuttaa väärän DACin äänenvoimakkuutta. Ennen kuin Bluetooth lisätään, kummankin yhteyden kautta luettuja asetuksia verrataan. Sitten asetuksen ”Yhteys” arvoksi määritetään ”Automaattinen”: Home Assistant käyttää ensisijaisesti USB:tä ja käyttää Bluetoothia silloin, kun USB ei ole saatavilla.",
+                "data": {
+                    "address": "Laite"
+                },
+                "data_description": {
+                    "address": "Kaikki DX5 II -laitteet, joihin Home Assistant saa nyt yhteyden Bluetoothilla, ja niiden Bluetooth-osoitteet."
+                }
+            },
+            "remove_usb": {
+                "title": "Poista USB tästä DX5 II -laitteesta",
+                "description": "Sen jälkeen Home Assistant saa yhteyden tähän DX5 II -laitteeseen vain Bluetoothilla. Entiteetit ja äänenvoimakkuuden rajat pysyvät ennallaan, eikä mitään laitteen asetusta muuteta. Voit lisätä USB:n uudelleen milloin tahansa."
+            },
+            "remove_bluetooth": {
+                "title": "Poista Bluetooth tästä DX5 II -laitteesta",
+                "description": "Sen jälkeen Home Assistant saa yhteyden tähän DX5 II -laitteeseen vain USB:llä. Entiteetit ja äänenvoimakkuuden rajat pysyvät ennallaan, eikä mitään laitteen asetusta muuteta. Voit lisätä Bluetoothin uudelleen milloin tahansa."
             }
         },
         "error": {
@@ -25,14 +67,27 @@
             "response_timeout": "Laite ei vastannut ajoissa. Jos se on ollut ilman virtaa, yhdistä siihen kerran TOPPING-sovelluksella. Sulje sitten sovellus, tarkista, että laite on kantaman sisällä, ja yritä uudelleen.",
             "unsupported_fragmentation": "Laite lähetti vastauksen, jota tämä integraatio ei ymmärrä. Jos tämä toistuu, ilmoita siitä ja liitä mukaan virheenkorjausloki.",
             "invalid_response": "Laite lähetti virheellisen tilan. Yritä uudelleen. Jos tämä toistuu, ilmoita siitä ja liitä mukaan virheenkorjausloki.",
-            "cleanup_failed": "Bluetooth-yhteyttä ei voitu sulkea. Odota minuutti ja yritä uudelleen. Jos se ei auta, käynnistä Bluetooth-välityspalvelin uudelleen."
+            "cleanup_failed": "Bluetooth-yhteyttä ei voitu sulkea. Odota minuutti ja yritä uudelleen. Jos se ei auta, käynnistä Bluetooth-välityspalvelin uudelleen.",
+            "usb_not_found": "USB-liitännästä ei löytynyt DX5 II -laitetta. Tarkista, että se on päällä ja että sen USB-kaapeli on kytketty tietokoneeseen, jossa Home Assistant toimii.",
+            "usb_several": "USB:llä on liitetty useampi kuin yksi DX5 II, joten ei ole selvää, mitä niistä tarkoitat. Irrota muut ja yritä uudelleen.",
+            "usb_no_access": "DX5 II löytyi USB-liitännästä, mutta Home Assistant ei saa käyttää sitä. TOPPING Control -dokumentaatiossa kerrotaan, miten käyttöoikeus annetaan. Yritä sitten uudelleen.",
+            "usb_failed": "DX5 II löytyi USB-liitännästä, mutta sen tilaa ei voitu lukea. Irrota sen USB-kaapeli, kytke se takaisin ja yritä uudelleen. Jos tämä toistuu, ilmoita siitä ja liitä mukaan virheenkorjausloki.",
+            "settings_differ": "Bluetoothin ja USB:n kautta luetut asetukset eivät ole samat, joten kyseessä voi olla kaksi eri DACia. Mitään ei lisätty. Jos olet varma, että kyseessä on sama DAC, älä muuta siinä mitään hetkeen ja yritä uudelleen."
         },
         "abort": {
             "no_adapters": "Saatavilla ei ole Bluetooth-sovitinta, joka pystyy muodostamaan aktiivisia yhteyksiä.",
             "no_devices": "DX5 II -laitetta ei löytynyt. Tarkista, että se on päällä ja kantaman sisällä ja että TOPPING-sovellus on suljettu.",
             "already_configured": "Tämä laite on jo määritetty.",
             "incompatible_device": "Laite ei ole DX5 II.",
-            "no_connectable_path": "Mikään kantaman sisällä oleva Bluetooth-välityspalvelin tai -sovitin ei voi yhdistää tähän laitteeseen."
+            "no_connectable_path": "Mikään kantaman sisällä oleva Bluetooth-välityspalvelin tai -sovitin ei voi yhdistää tähän laitteeseen.",
+            "usb_other_entry": "Tällä DX5 II -laitteella on jo oma merkintänsä USB:lle, joten mitään ei lisätty. Kahta merkintää ei koskaan yhdistetä. Jos haluat käyttää molempia yhteyksiä yhdelle DACille, poista toinen merkintä, jolloin myös sen asetukset poistuvat, ja lisää sitten USB tässä uudelleen.",
+            "bluetooth_other_entry": "Tällä DX5 II -laitteella on jo oma merkintänsä Bluetoothille, joten mitään ei lisätty. Kahta merkintää ei koskaan yhdistetä. Jos haluat käyttää molempia yhteyksiä yhdelle DACille, poista toinen merkintä, jolloin myös sen asetukset poistuvat, ja lisää sitten Bluetooth tässä uudelleen.",
+            "usb_added": "USB lisättiin. Asetuksen ”Yhteys” arvo on nyt ”Automaattinen”.",
+            "bluetooth_added": "Bluetooth lisättiin. Asetuksen ”Yhteys” arvo on nyt ”Automaattinen”.",
+            "usb_removed": "USB poistettiin. Home Assistant käyttää nyt tälle DX5 II -laitteelle vain Bluetoothia.",
+            "bluetooth_removed": "Bluetooth poistettiin. Home Assistant käyttää nyt tälle DX5 II -laitteelle vain USB:tä.",
+            "entry_removed": "Tämä merkintä poistettiin sillä välin, joten mitään ei muutettu.",
+            "connection_changed": "Tämän merkinnän yhteyksiä muutettiin sillä välin toisessa ikkunassa, joten tässä ei muutettu mitään. Valitse ”Uudelleenmääritä” uudelleen."
         }
     },
     "options": {
@@ -42,6 +97,7 @@
                 "description": "Äänenvoimakkuuden rajat koskevat vain Home Assistantista tehtyjä muutoksia.",
                 "data": {
                     "monitoring_enabled": "Seuranta käytössä",
+                    "connection": "Yhteys",
                     "connection_mode": "Yhteystapa",
                     "polling_mode": "Kyselyväli",
                     "control_enabled": "Laitteen ohjaus",
@@ -57,6 +113,7 @@
                 },
                 "data_description": {
                     "monitoring_enabled": "Jos tämä ei ole käytössä, Bluetooth-yhteys on vapaana esimerkiksi TOPPING-sovellukselle, eikä mikään entiteetti ole saatavilla.",
+                    "connection": "”Automaattinen” käyttää ensisijaisesti USB:tä ja käyttää Bluetoothia silloin, kun USB ei ole saatavilla. ”Automaattinen” ja ”Vain USB” vaativat yhteystavan ”Pysyvä yhteys”. Yhteystavalla ”Uusi yhteys joka kerta” ”Automaattinen” käyttää vain Bluetoothia.",
                     "connection_mode": "”Pysyvä yhteys” näyttää useimmat muutokset heti ja reagoi nopeammin, mutta TOPPING-sovellus ei ehkä saa yhteyttä. ”Uusi yhteys joka kerta” muodostaa yhteyden vain tilan lukemista tai muutoksen tekemistä varten.",
                     "polling_mode": "Kuinka usein Home Assistant lukee laitteen koko tilan.",
                     "control_enabled": "Sallii Home Assistantin muuttaa laitteen asetuksia. Jos tämä ei ole käytössä, Home Assistant vain lukee laitteen tilaa.",
@@ -72,9 +129,19 @@
                 }
             }
         },
-        "error": {"invalid_volume_limit": "Anna arvo väliltä -99…0 dB puolen desibelin välein."}
+        "error": {
+            "invalid_volume_limit": "Anna arvo väliltä -99…0 dB puolen desibelin välein.",
+            "usb_needs_persistent": "”Vain USB” vaatii yhteystavan ”Pysyvä yhteys”."
+        }
     },
     "selector": {
+        "connection": {
+            "options": {
+                "auto": "Automaattinen",
+                "bluetooth": "Vain Bluetooth",
+                "usb": "Vain USB"
+            }
+        },
         "connection_mode": {
             "options": {
                 "fresh": "Uusi yhteys joka kerta",
@@ -608,6 +675,13 @@
                     "unsupported_setting": "Asetusta ei tueta"
                 }
             },
+            "connection": {
+                "name": "Käytössä oleva yhteys",
+                "state": {
+                    "bluetooth": "Bluetooth",
+                    "usb": "USB"
+                }
+            },
             "aptx_enable_raw": {
                 "name": "aptX käytössä",
                 "state": {
@@ -1018,6 +1092,10 @@
         "adapter_permissions": {
             "title": "Home Assistant tarvitsee lisää käyttöoikeuksia Bluetoothia varten",
             "description": "Ilman käyttöoikeuksia NET_ADMIN ja NET_RAW yhteys DAC:iin Home Assistantin oman Bluetooth-sovittimen kautta voi epäonnistua tai katketa noin 50 sekunnin kuluttua. Jos Home Assistant toimii kontissa, anna kontille nämä käyttöoikeudet ja käynnistä se uudelleen. ESPHomen Bluetooth-välityspalvelin toimii ilman niitä."
+        },
+        "usb_no_access": {
+            "title": "Home Assistant ei saa käyttää laitteen {name} USB-yhteyttä",
+            "description": "DAC on liitetty USB:llä, mutta Home Assistantilla ei ole siihen käyttöoikeutta. Jos Home Assistant toimii kontissa, anna kontille käyttöoikeus USB-laitteeseen ja käynnistä kontti uudelleen. Jos asensit Home Assistantin itse Linuxiin, anna sen käyttäjälle käyttöoikeus udev-säännöllä. Jos käytät Home Assistant OS:ää, ilmoita asiasta, koska tätä ei ole testattu. Dokumentaatiossa kuvataan jokainen vaihe. Tämä viesti katoaa, kun käyttöoikeus toimii tai DAC ei ole enää liitettynä USB:llä."
         }
     }
 }

@@ -2,11 +2,19 @@
     "config": {
         "flow_title": "{name}",
         "step": {
-            "bluetooth_confirm": {
-                "title": "確認 TOPPING DX5 II",
-                "description": "要新增藍牙位址為 {address} 的 DX5 II 嗎？請先關閉 TOPPING App。在您於選項中啟用裝置控制之前，Home Assistant 只會讀取裝置的狀態。"
-            },
             "user": {
+                "title": "設定 TOPPING DX5 II",
+                "description": "Home Assistant 要透過什麼方式存取 DX5 II？如果這台 DX5 II 已經設定過，請不要再次新增。請改為在其條目的選單中選擇「重新設定」，以新增另一種連線。",
+                "menu_options": {
+                    "bluetooth_device": "藍牙",
+                    "usb_device": "USB"
+                },
+                "menu_option_descriptions": {
+                    "bluetooth_device": "透過藍牙配接器或 ESPHome 代理",
+                    "usb_device": "以傳輸線連接到執行 Home Assistant 的電腦"
+                }
+            },
+            "bluetooth_device": {
                 "title": "選擇 TOPPING DX5 II",
                 "description": "請先關閉 TOPPING App。在您於選項中啟用裝置控制之前，Home Assistant 只會讀取裝置的狀態。",
                 "data": {
@@ -15,6 +23,40 @@
                 "data_description": {
                     "address": "Home Assistant 目前可透過藍牙連線的所有 DX5 II 及其藍牙位址。"
                 }
+            },
+            "bluetooth_confirm": {
+                "title": "確認 TOPPING DX5 II",
+                "description": "要新增藍牙位址為 {address} 的 DX5 II 嗎？請先關閉 TOPPING App。在您於選項中啟用裝置控制之前，Home Assistant 只會讀取裝置的狀態。"
+            },
+            "bluetooth_confirm_usb": {
+                "title": "確認 TOPPING DX5 II",
+                "description": "已經有一台 DX5 II 透過 USB 設定好了。如果這是同一台 DAC，請不要再次新增：第二個條目會有自己獨立的音量限制。請改為在現有條目的選單中選擇「重新設定」，在那裡新增藍牙。僅當藍牙位址為 {address} 的 DX5 II 是另一台 DAC 時才繼續。請先關閉 TOPPING App。在您於選項中啟用裝置控制之前，Home Assistant 只會讀取裝置的狀態。"
+            },
+            "usb_device": {
+                "title": "透過 USB 設定 DX5 II",
+                "description": "用 USB 線將 DX5 II 連接到執行 Home Assistant 的電腦，然後開機。這台電腦上不可連接其他 DX5 II。在您於選項中啟用裝置控制之前，Home Assistant 只會讀取裝置的狀態。"
+            },
+            "add_usb": {
+                "title": "為此 DX5 II 新增 USB",
+                "description": "用 USB 線將此 DX5 II 連接到執行 Home Assistant 的電腦。僅當它與 Home Assistant 已透過藍牙存取的是同一台 DAC 時才繼續。否則，Home Assistant 可能會變更錯誤的 DAC 的音量。新增 USB 之前，會比較透過兩種連線讀取的設定。之後，選項「連線介面」會設為「自動」：Home Assistant 優先使用 USB，在 USB 不可用時使用藍牙。這需要連線方式「持續連線」。"
+            },
+            "add_bluetooth": {
+                "title": "為此 DX5 II 新增藍牙",
+                "description": "請先關閉 TOPPING App。僅當您選擇的是 Home Assistant 已透過 USB 存取的同一台 DAC 時才繼續。否則，Home Assistant 可能會變更錯誤的 DAC 的音量。新增藍牙之前，會比較透過兩種連線讀取的設定。之後，選項「連線介面」會設為「自動」：Home Assistant 優先使用 USB，在 USB 不可用時使用藍牙。",
+                "data": {
+                    "address": "裝置"
+                },
+                "data_description": {
+                    "address": "Home Assistant 目前可透過藍牙連線的所有 DX5 II 及其藍牙位址。"
+                }
+            },
+            "remove_usb": {
+                "title": "從此 DX5 II 移除 USB",
+                "description": "之後，Home Assistant 只透過藍牙存取此 DX5 II。實體和音量限制維持不變，裝置的任何設定都不會變更。您可以隨時重新新增 USB。"
+            },
+            "remove_bluetooth": {
+                "title": "從此 DX5 II 移除藍牙",
+                "description": "之後，Home Assistant 只透過 USB 存取此 DX5 II。實體和音量限制維持不變，裝置的任何設定都不會變更。您可以隨時重新新增藍牙。"
             }
         },
         "error": {
@@ -25,14 +67,27 @@
             "response_timeout": "裝置未及時回應。如果裝置曾經斷電，請先用 TOPPING App 連線一次。接著關閉 App，檢查裝置是否在範圍內，然後再試一次。",
             "unsupported_fragmentation": "裝置傳送了此整合無法理解的回應。如果再次發生，請附上除錯日誌回報。",
             "invalid_response": "裝置傳送了無效的狀態。請再試一次。如果再次發生，請附上除錯日誌回報。",
-            "cleanup_failed": "無法關閉藍牙連線。請等待一分鐘，然後再試一次。如果仍然無效，請重新啟動藍牙代理。"
+            "cleanup_failed": "無法關閉藍牙連線。請等待一分鐘，然後再試一次。如果仍然無效，請重新啟動藍牙代理。",
+            "usb_not_found": "在 USB 上找不到 DX5 II。請檢查裝置是否已開機，以及它的 USB 線是否接到執行 Home Assistant 的電腦。",
+            "usb_several": "有多台 DX5 II 透過 USB 連接，因此無法確定您指的是哪一台。請拔除其他裝置，然後再試一次。",
+            "usb_no_access": "在 USB 上找到了 DX5 II，但不允許 Home Assistant 使用它。TOPPING Control 的文件說明如何授予存取權限。授權後請再試一次。",
+            "usb_failed": "在 USB 上找到了 DX5 II，但無法讀取其狀態。請拔下它的 USB 線，重新插上，然後再試一次。如果問題再次發生，請附上除錯日誌回報。",
+            "settings_differ": "透過藍牙和透過 USB 讀取的設定不一致，因此這可能是兩台不同的 DAC。未新增任何內容。如果您確定是同一台 DAC，請暫時不要在裝置上做任何變更，然後再試一次。"
         },
         "abort": {
             "no_adapters": "沒有支援主動連線的藍牙配接器可用。",
             "no_devices": "找不到 DX5 II。請檢查裝置是否已開機並在範圍內，以及 TOPPING App 是否已關閉。",
             "already_configured": "此裝置已經設定完成。",
             "incompatible_device": "此裝置不是 DX5 II。",
-            "no_connectable_path": "範圍內沒有可連線至此裝置的藍牙代理或配接器。"
+            "no_connectable_path": "範圍內沒有可連線至此裝置的藍牙代理或配接器。",
+            "usb_other_entry": "此 DX5 II 已經有一個獨立的 USB 條目，因此未新增任何內容。兩個條目絕不會合併。若要讓一台 DAC 同時使用兩種連線，請刪除另一個條目（其選項也會一併刪除），然後在此處重新新增 USB。",
+            "bluetooth_other_entry": "此 DX5 II 已經有一個獨立的藍牙條目，因此未新增任何內容。兩個條目絕不會合併。若要讓一台 DAC 同時使用兩種連線，請刪除另一個條目（其選項也會一併刪除），然後在此處重新新增藍牙。",
+            "usb_added": "已新增 USB。選項「連線介面」現已設為「自動」。",
+            "bluetooth_added": "已新增藍牙。選項「連線介面」現已設為「自動」。",
+            "usb_removed": "已移除 USB。現在 Home Assistant 對此 DX5 II 僅使用藍牙。",
+            "bluetooth_removed": "已移除藍牙。現在 Home Assistant 對此 DX5 II 僅使用 USB。",
+            "entry_removed": "此條目在此期間已被刪除，因此未做任何變更。",
+            "connection_changed": "此條目的連線在此期間已在另一個視窗中變更，因此這裡未做任何變更。請再次選擇「重新設定」。"
         }
     },
     "options": {
@@ -42,6 +97,7 @@
                 "description": "音量限制僅適用於從 Home Assistant 進行的變更。",
                 "data": {
                     "monitoring_enabled": "啟用監測",
+                    "connection": "連線介面",
                     "connection_mode": "連線方式",
                     "polling_mode": "輪詢間隔",
                     "control_enabled": "裝置控制",
@@ -57,6 +113,7 @@
                 },
                 "data_description": {
                     "monitoring_enabled": "關閉此選項後，藍牙連線會空出來，例如供 TOPPING App 使用，同時所有實體都不可用。",
+                    "connection": "「自動」優先使用 USB，在 USB 不可用時使用藍牙。「自動」和「僅 USB」需要連線方式「持續連線」。在「每次建立新連線」下，「自動」僅使用藍牙。",
                     "connection_mode": "「持續連線」會立即顯示大多數變更，反應也更快，但 TOPPING App 可能無法連線。「每次建立新連線」僅在讀取狀態或進行變更時連線。",
                     "polling_mode": "Home Assistant 讀取裝置完整狀態的頻率。",
                     "control_enabled": "允許 Home Assistant 變更裝置的設定。關閉此選項後，Home Assistant 只會讀取狀態。",
@@ -72,9 +129,19 @@
                 }
             }
         },
-        "error": {"invalid_volume_limit": "請輸入 -99 到 0 dB 之間的數值，以 0.5 為單位。"}
+        "error": {
+            "invalid_volume_limit": "請輸入 -99 到 0 dB 之間的數值，以 0.5 為單位。",
+            "usb_needs_persistent": "「僅 USB」需要連線方式「持續連線」。"
+        }
     },
     "selector": {
+        "connection": {
+            "options": {
+                "auto": "自動",
+                "bluetooth": "僅藍牙",
+                "usb": "僅 USB"
+            }
+        },
         "connection_mode": {
             "options": {
                 "fresh": "每次建立新連線",
@@ -608,6 +675,13 @@
                     "unsupported_setting": "不支援的設定"
                 }
             },
+            "connection": {
+                "name": "目前使用的連線",
+                "state": {
+                    "bluetooth": "藍牙",
+                    "usb": "USB"
+                }
+            },
             "aptx_enable_raw": {
                 "name": "aptX 啟用狀態",
                 "state": {
@@ -1018,6 +1092,10 @@
         "adapter_permissions": {
             "title": "Home Assistant 需要更多藍牙權限",
             "description": "如果沒有 NET_ADMIN 和 NET_RAW 權限，透過 Home Assistant 本身的藍牙配接器與 DAC 建立的連線可能會失敗，或在大約 50 秒後中斷。如果 Home Assistant 在容器中執行，請將這些權限授予該容器，然後重新啟動容器。ESPHome 藍牙代理不需要這些權限即可運作。"
+        },
+        "usb_no_access": {
+            "title": "不允許 Home Assistant 使用 {name} 的 USB 連線",
+            "description": "DAC 已透過 USB 連接，但 Home Assistant 無權存取它。如果 Home Assistant 在容器中執行，請授予該容器存取此 USB 裝置的權限，然後重新啟動容器。如果您是自行在 Linux 上安裝 Home Assistant，請透過 udev 規則授予其使用者存取權限。如果使用 Home Assistant OS，請回報此問題，因為這種情況尚未經過測試。文件說明了每個步驟。當存取正常，或 DAC 不再透過 USB 連接時，此訊息就會消失。"
         }
     }
 }

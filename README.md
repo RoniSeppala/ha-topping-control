@@ -1,6 +1,6 @@
 <h1><img src="docs/images/banner.svg" alt="TOPPING Control for Home Assistant" width="830"></h1>
 
-Monitor and control TOPPING audio devices from Home Assistant, locally over Bluetooth Low Energy. No cloud and no TOPPING account.
+Monitor and control TOPPING audio devices from Home Assistant, locally over Bluetooth Low Energy or USB. No cloud and no TOPPING account.
 
 The first supported device is the **DX5 II** DAC and headphone amplifier. The goal is an integration for TOPPING devices in general, so other models can follow.
 
@@ -49,9 +49,10 @@ Nine dashboard cards are included, and they follow your theme. **[See each card 
 - A **TOPPING DX5 II**. Supporting other TOPPING models is the goal, but we have no other model to test with, so none is supported yet. If you own one that connects to the TOPPING Home app over Bluetooth, please [tell us](https://github.com/RoniSeppala/ha-topping-control/issues/new?template=device.yml).
 - **Firmware V2.63** to control the device, because this is the only version we could test. With other versions the integration should still show the state of the device, but it keeps control turned off as a precaution. Whether control would work with them is not known. If you have another version, please [tell us](https://github.com/RoniSeppala/ha-topping-control/issues/new?template=device.yml).
 - **Home Assistant 2026.12.2** or newer.
-- One of these Bluetooth connections, close to the DAC. See [what has been tested](docs/verification.md).
+- One of these connections, close to the DAC. See [what has been tested](docs/verification.md).
     - An **[ESPHome Bluetooth proxy](https://esphome.io/components/bluetooth_proxy/)** with active connections. This is the recommended connection, because it has been tested the most.
     - A **Bluetooth adapter connected directly to Home Assistant** on Linux. This is new in v0.8.0 and has had little testing. Read [the note about it](#with-a-direct-bluetooth-adapter) first.
+    - A **USB cable** between the DAC and the computer that runs Home Assistant. This is new. Read [what is different](#with-a-usb-cable) first.
 
 <!-- ha-marketplace:exclude-start -->
 
@@ -87,7 +88,7 @@ You then have to repeat these steps for every update.
 ## Setup
 
 1. Turn the DX5 II on and **close the TOPPING app** on your phone. The app and Home Assistant can block each other's connection.
-2. Open **Settings > Devices & services**. The DX5 II should appear as discovered. If it does not, select **Add integration** and search for **TOPPING Control**, or use this button:
+2. Open **Settings > Devices & services**. The DX5 II should appear as discovered. If it does not, select **Add integration** and search for **TOPPING Control** and select **Bluetooth**, or use this button:
 
     [![Open your Home Assistant instance and start setting up TOPPING Control.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=topping_control)
 
@@ -111,6 +112,18 @@ The steps are the same with a Bluetooth adapter in or on the computer that runs 
 > **Tried a direct adapter? Please [fill in this short form](https://github.com/RoniSeppala/ha-topping-control/issues/new?template=direct-adapter.yml), whether it worked or not.** We could test only one adapter, for a short time and not with Home Assistant OS, so your report shows others what works.
 
 If it does not work for you, use an ESPHome Bluetooth proxy. [More about direct adapters](docs/usage.md#direct-bluetooth-adapter).
+
+### With a USB cable
+
+If the DX5 II is close to the computer that runs Home Assistant, you can connect it there with a USB cable instead of Bluetooth, or use both, so that Home Assistant switches to the other one if a connection is lost. Over USB, the DAC also answers after a power cut without the help of the TOPPING app. The PEQ, the input level and [a few settings](docs/usage.md#what-is-missing-over-usb) are not available while USB is in use.
+
+- **New DAC:** select **Add integration > TOPPING Control > USB**.
+- **DAC that is already set up:** select **Reconfigure** in the menu of its entry. Do not add it again.
+
+> [!NOTE]
+> This is new. **Nothing over USB has been tested with a real DAC in Home Assistant yet, and neither has the switch between USB and Bluetooth.** A container or your own Linux installation may need [access to the USB device](docs/usage.md#access-to-the-usb-connection).
+
+[More about the connection over USB](docs/usage.md#connection-over-usb).
 
 ## Before you turn the volume up
 
@@ -161,7 +174,7 @@ If a card is missing after an installation or update, reload the page. In the Ho
 
 | Group | Entities |
 | --- | --- |
-| Status | Power, Mute, Volume, Input, Output, Headphone gain, Volume step, Volume memory, Output mode, Enabled inputs, outputs, PCM filters, PEQ slots and crossfeed presets, Sampling rate, PEQ maximum boost, Control state |
+| Status | Power, Mute, Volume, Input, Output, Headphone gain, Volume step, Volume memory, Output mode, Enabled inputs, outputs, PCM filters, PEQ slots and crossfeed presets, Sampling rate, PEQ maximum boost, Control state, Connection in use |
 | Main controls | Power, mute and volume; input and output; PEQ and its slot; crossfeed and its presets; scenes C1 and C2; remote buttons A and B; with an option, [play/pause, next and previous track](docs/usage.md#media-control) for the player on the computer or streamer at the USB port, only while the input is USB |
 | Settings | Headphone gain, balance, volume step, memory, line out mode, display, VU meter, PCM filter, polarity, Bluetooth audio, aptX, USB mode, triggers, knob and remote functions |
 | Disabled by default | Switches for the inputs, outputs and presets that the device offers, and 46 diagnostic sensors |

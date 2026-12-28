@@ -2,11 +2,19 @@
     "config": {
         "flow_title": "{name}",
         "step": {
-            "bluetooth_confirm": {
-                "title": "אישור TOPPING DX5 II",
-                "description": "להוסיף את ה-DX5 II עם כתובת ה-Bluetooth {address}? יש לסגור קודם את אפליקציית TOPPING. Home Assistant רק קורא את מצב המכשיר, עד להפעלת השליטה במכשיר באפשרויות."
-            },
             "user": {
+                "title": "הגדרת TOPPING DX5 II",
+                "description": "איך Home Assistant מגיע אל ה-DX5 II? אם ה-DX5 II הזה כבר מוגדר, אין להוסיף אותו שוב. במקום זאת, יש לבחור ״קביעת תצורה מחדש״ בתפריט של הרשומה שלו, כדי להוסיף את החיבור השני.",
+                "menu_options": {
+                    "bluetooth_device": "Bluetooth",
+                    "usb_device": "USB"
+                },
+                "menu_option_descriptions": {
+                    "bluetooth_device": "דרך מתאם Bluetooth או פרוקסי ESPHome",
+                    "usb_device": "בכבל אל המחשב שמריץ את Home Assistant"
+                }
+            },
+            "bluetooth_device": {
                 "title": "בחירת TOPPING DX5 II",
                 "description": "יש לסגור קודם את אפליקציית TOPPING. Home Assistant רק קורא את מצב המכשיר, עד להפעלת השליטה במכשיר באפשרויות.",
                 "data": {
@@ -15,6 +23,40 @@
                 "data_description": {
                     "address": "כל מכשירי DX5 II ש-Home Assistant יכול להגיע אליהם כעת דרך Bluetooth, עם כתובת ה-Bluetooth שלהם."
                 }
+            },
+            "bluetooth_confirm": {
+                "title": "אישור TOPPING DX5 II",
+                "description": "להוסיף את ה-DX5 II עם כתובת ה-Bluetooth {address}? יש לסגור קודם את אפליקציית TOPPING. Home Assistant רק קורא את מצב המכשיר, עד להפעלת השליטה במכשיר באפשרויות."
+            },
+            "bluetooth_confirm_usb": {
+                "title": "אישור TOPPING DX5 II",
+                "description": "כבר מוגדר DX5 II דרך USB. אם זה אותו DAC, אין להוסיף אותו שוב: לרשומה השנייה יהיו מגבלות עוצמת קול משלה. במקום זאת, יש לבחור ״קביעת תצורה מחדש״ בתפריט של הרשומה הקיימת, כדי להוסיף בה את Bluetooth. יש להמשיך רק אם ה-DX5 II עם כתובת ה-Bluetooth {address} הוא DAC אחר. יש לסגור קודם את אפליקציית TOPPING. Home Assistant רק קורא את מצב המכשיר, עד להפעלת השליטה במכשיר באפשרויות."
+            },
+            "usb_device": {
+                "title": "הגדרת ה-DX5 II דרך USB",
+                "description": "יש לחבר את ה-DX5 II בכבל USB אל המחשב שמריץ את Home Assistant, ולהפעיל אותו. אסור שיהיה מחובר למחשב הזה DX5 II נוסף. Home Assistant רק קורא את מצב המכשיר, עד להפעלת השליטה במכשיר באפשרויות."
+            },
+            "add_usb": {
+                "title": "הוספת USB ל-DX5 II הזה",
+                "description": "יש לחבר את ה-DX5 II הזה בכבל USB אל המחשב שמריץ את Home Assistant. יש להמשיך רק אם זה אותו DAC ש-Home Assistant כבר מגיע אליו דרך Bluetooth. אחרת, Home Assistant עלול לשנות את עוצמת הקול של ה-DAC הלא נכון. לפני ש-USB מתווסף, ההגדרות משני החיבורים מושוות. לאחר מכן האפשרות ״חיבור״ נקבעת ל״אוטומטי״: Home Assistant מעדיף USB, ומשתמש ב-Bluetooth כל עוד USB לא זמין. לשם כך נדרש סוג החיבור ״חיבור קבוע״."
+            },
+            "add_bluetooth": {
+                "title": "הוספת Bluetooth ל-DX5 II הזה",
+                "description": "יש לסגור קודם את אפליקציית TOPPING. יש להמשיך רק אם בוחרים את אותו DAC ש-Home Assistant כבר מגיע אליו דרך USB. אחרת, Home Assistant עלול לשנות את עוצמת הקול של ה-DAC הלא נכון. לפני ש-Bluetooth מתווסף, ההגדרות משני החיבורים מושוות. לאחר מכן האפשרות ״חיבור״ נקבעת ל״אוטומטי״: Home Assistant מעדיף USB, ומשתמש ב-Bluetooth כל עוד USB לא זמין.",
+                "data": {
+                    "address": "מכשיר"
+                },
+                "data_description": {
+                    "address": "כל מכשירי DX5 II ש-Home Assistant יכול להגיע אליהם כעת דרך Bluetooth, עם כתובת ה-Bluetooth שלהם."
+                }
+            },
+            "remove_usb": {
+                "title": "הסרת USB מה-DX5 II הזה",
+                "description": "לאחר מכן Home Assistant יגיע אל ה-DX5 II הזה רק דרך Bluetooth. הישויות ומגבלות עוצמת הקול נשארות כפי שהן, ושום הגדרה של המכשיר לא משתנה. אפשר להוסיף את USB שוב בכל עת."
+            },
+            "remove_bluetooth": {
+                "title": "הסרת Bluetooth מה-DX5 II הזה",
+                "description": "לאחר מכן Home Assistant יגיע אל ה-DX5 II הזה רק דרך USB. הישויות ומגבלות עוצמת הקול נשארות כפי שהן, ושום הגדרה של המכשיר לא משתנה. אפשר להוסיף את Bluetooth שוב בכל עת."
             }
         },
         "error": {
@@ -25,14 +67,27 @@
             "response_timeout": "המכשיר לא ענה בזמן. אם הוא היה מנותק מהחשמל, יש להתחבר אליו פעם אחת עם אפליקציית TOPPING. לאחר מכן יש לסגור את האפליקציה, לוודא שהמכשיר בטווח ולנסות שוב.",
             "unsupported_fragmentation": "המכשיר שלח תשובה שהשילוב הזה לא מבין. אם זה קורה שוב, יש לדווח על כך בצירוף יומן ניפוי הבאגים.",
             "invalid_response": "המכשיר שלח מצב לא חוקי. יש לנסות שוב. אם זה קורה שוב, יש לדווח על כך בצירוף יומן ניפוי הבאגים.",
-            "cleanup_failed": "לא ניתן היה לסגור את חיבור ה-Bluetooth. יש להמתין דקה ולנסות שוב. אם זה לא עוזר, יש להפעיל מחדש את פרוקסי ה-Bluetooth."
+            "cleanup_failed": "לא ניתן היה לסגור את חיבור ה-Bluetooth. יש להמתין דקה ולנסות שוב. אם זה לא עוזר, יש להפעיל מחדש את פרוקסי ה-Bluetooth.",
+            "usb_not_found": "לא נמצא DX5 II ב-USB. יש לוודא שהוא מופעל, ושכבל ה-USB שלו מוביל אל המחשב שמריץ את Home Assistant.",
+            "usb_several": "יותר מ-DX5 II אחד מחובר דרך USB, ולכן לא ברור לאיזה הכוונה. יש לנתק את האחרים ולנסות שוב.",
+            "usb_no_access": "ה-DX5 II נמצא ב-USB, אבל ל-Home Assistant אין הרשאה להשתמש בו. התיעוד של TOPPING Control מסביר איך לתת לו גישה. לאחר מכן יש לנסות שוב.",
+            "usb_failed": "ה-DX5 II נמצא ב-USB, אבל לא ניתן היה לקרוא את מצבו. יש לנתק את כבל ה-USB שלו, לחבר אותו מחדש ולנסות שוב. אם זה קורה שוב, יש לדווח על כך בצירוף יומן ניפוי הבאגים.",
+            "settings_differ": "ההגדרות דרך Bluetooth ודרך USB אינן זהות, ולכן ייתכן שאלה שני ממירי DAC שונים. שום דבר לא נוסף. אם ברור לך שזה אותו DAC, אין לשנות בו דבר לרגע, ויש לנסות שוב."
         },
         "abort": {
             "no_adapters": "אין מתאם Bluetooth זמין שמסוגל ליצור חיבורים פעילים.",
             "no_devices": "לא נמצא DX5 II. יש לוודא שהוא מופעל ובטווח, ושאפליקציית TOPPING סגורה.",
             "already_configured": "המכשיר הזה כבר מוגדר.",
             "incompatible_device": "המכשיר אינו DX5 II.",
-            "no_connectable_path": "אין בטווח פרוקסי או מתאם Bluetooth שיכול להתחבר למכשיר הזה."
+            "no_connectable_path": "אין בטווח פרוקסי או מתאם Bluetooth שיכול להתחבר למכשיר הזה.",
+            "usb_other_entry": "ל-DX5 II הזה כבר יש רשומה נפרדת עבור USB, ולכן שום דבר לא נוסף. שתי רשומות לעולם אינן ממוזגות. כדי להשתמש בשני החיבורים עבור DAC אחד, יש למחוק את הרשומה השנייה, מה שמוחק גם את האפשרויות שלה, ואז להוסיף כאן את USB שוב.",
+            "bluetooth_other_entry": "ל-DX5 II הזה כבר יש רשומה נפרדת עבור Bluetooth, ולכן שום דבר לא נוסף. שתי רשומות לעולם אינן ממוזגות. כדי להשתמש בשני החיבורים עבור DAC אחד, יש למחוק את הרשומה השנייה, מה שמוחק גם את האפשרויות שלה, ואז להוסיף כאן את Bluetooth שוב.",
+            "usb_added": "USB נוסף. האפשרות ״חיבור״ מוגדרת כעת ל״אוטומטי״.",
+            "bluetooth_added": "Bluetooth נוסף. האפשרות ״חיבור״ מוגדרת כעת ל״אוטומטי״.",
+            "usb_removed": "USB הוסר. Home Assistant משתמש כעת רק ב-Bluetooth עבור ה-DX5 II הזה.",
+            "bluetooth_removed": "Bluetooth הוסר. Home Assistant משתמש כעת רק ב-USB עבור ה-DX5 II הזה.",
+            "entry_removed": "הרשומה הזו נמחקה בינתיים, ולכן שום דבר לא שונה.",
+            "connection_changed": "החיבורים של הרשומה הזו שונו בינתיים בחלון אחר, ולכן שום דבר לא שונה כאן. יש לבחור שוב ״קביעת תצורה מחדש״."
         }
     },
     "options": {
@@ -42,6 +97,7 @@
                 "description": "מגבלות עוצמת הקול חלות רק על שינויים שנעשים מ-Home Assistant.",
                 "data": {
                     "monitoring_enabled": "ניטור מופעל",
+                    "connection": "חיבור",
                     "connection_mode": "סוג חיבור",
                     "polling_mode": "מרווח בין בדיקות מצב",
                     "control_enabled": "שליטה במכשיר",
@@ -57,6 +113,7 @@
                 },
                 "data_description": {
                     "monitoring_enabled": "אם האפשרות הזאת כבויה, חיבור ה-Bluetooth פנוי, למשל לאפליקציית TOPPING, וכל הישויות לא זמינות.",
+                    "connection": "״אוטומטי״ מעדיף USB, ומשתמש ב-Bluetooth כל עוד USB לא זמין. ״אוטומטי״ ו״USB בלבד״ דורשים את סוג החיבור ״חיבור קבוע״. עם ״חיבור חדש בכל פעם״, ״אוטומטי״ משתמש רק ב-Bluetooth.",
                     "connection_mode": "״חיבור קבוע״ מציג את רוב השינויים מיד ומגיב מהר יותר, אבל ייתכן שאפליקציית TOPPING לא תוכל להתחבר. ״חיבור חדש בכל פעם״ מתחבר רק כדי לקרוא את המצב או לבצע שינוי.",
                     "polling_mode": "באיזו תדירות Home Assistant קורא את המצב המלא של המכשיר.",
                     "control_enabled": "מאפשר ל-Home Assistant לשנות את הגדרות המכשיר. אם האפשרות הזאת כבויה, Home Assistant רק קורא את המצב.",
@@ -72,9 +129,19 @@
                 }
             }
         },
-        "error": {"invalid_volume_limit": "יש להזין ערך בין ‎-99 לבין 0 dB, בצעדים של 0.5."}
+        "error": {
+            "invalid_volume_limit": "יש להזין ערך בין ‎-99 לבין 0 dB, בצעדים של 0.5.",
+            "usb_needs_persistent": "״USB בלבד״ דורש את סוג החיבור ״חיבור קבוע״."
+        }
     },
     "selector": {
+        "connection": {
+            "options": {
+                "auto": "אוטומטי",
+                "bluetooth": "Bluetooth בלבד",
+                "usb": "USB בלבד"
+            }
+        },
         "connection_mode": {
             "options": {
                 "fresh": "חיבור חדש בכל פעם",
@@ -608,6 +675,13 @@
                     "unsupported_setting": "הגדרה לא נתמכת"
                 }
             },
+            "connection": {
+                "name": "החיבור שבשימוש",
+                "state": {
+                    "bluetooth": "Bluetooth",
+                    "usb": "USB"
+                }
+            },
             "aptx_enable_raw": {
                 "name": "הפעלת aptX",
                 "state": {
@@ -1018,6 +1092,10 @@
         "adapter_permissions": {
             "title": "Home Assistant צריך הרשאות נוספות עבור Bluetooth",
             "description": "ללא ההרשאות NET_ADMIN ו-NET_RAW, החיבור ל-DAC דרך מתאם ה-Bluetooth של Home Assistant עצמו עלול להיכשל או להתנתק אחרי כ-50 שניות. אם Home Assistant פועל בקונטיינר, יש לתת לקונטיינר את ההרשאות האלה ולהפעיל אותו מחדש. פרוקסי Bluetooth של ESPHome פועל בלעדיהן."
+        },
+        "usb_no_access": {
+            "title": "ל-Home Assistant אין הרשאה להשתמש בחיבור ה-USB של {name}",
+            "description": "ה-DAC מחובר דרך USB, אבל ל-Home Assistant אין גישה אליו. אם Home Assistant רץ בקונטיינר, יש לתת לקונטיינר גישה להתקן ה-USB ולהפעיל אותו מחדש. אם התקנת את Home Assistant על Linux בעצמך, יש לתת למשתמש שלו גישה באמצעות כלל udev. ב-Home Assistant OS, נא לדווח על כך, כי המקרה הזה לא נבדק. התיעוד מתאר כל שלב. ההודעה הזאת נעלמת כשהגישה פועלת או כשה-DAC כבר לא מחובר דרך USB."
         }
     }
 }
