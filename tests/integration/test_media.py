@@ -921,6 +921,29 @@ async def test_unloading_puts_the_function_back(
     assert record(hass_storage, entry) is None
 
 
+async def test_turning_device_control_off_during_a_press_ends_every_change(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    device: MediaDevice,
+    setup_media: Any,
+) -> None:
+    entry = await setup_media()
+    device.held = (384, 0)
+    task = (await later(entry.runtime_data.media.async_press(NEXT)))[0]
+    await reached(device.reached_step)
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, CONF_CONTROL_ENABLED: False}
+    )
+    unload = asyncio.create_task(hass.config_entries.async_unload(entry.entry_id))
+    await settle()
+    device.release.set()
+    await task
+    assert await unload
+    assert device.media == [(380, NEXT), (384, 0)]
+    # It is put back when device control is on again.
+    assert record(hass_storage, entry) is not None
+
+
 async def test_unloading_does_not_wait_for_a_device_that_is_silent(
     hass: HomeAssistant,
     hass_storage: dict[str, Any],
