@@ -184,6 +184,7 @@ class IncompatibleDevice(CommunicationError):
 
 
 BLUETOOTH = "bluetooth"
+USB = "usb"
 
 
 @dataclass(frozen=True)
@@ -191,7 +192,8 @@ class Target:
     """One way to reach a device: the kind of connection, and its key there."""
 
     kind: str
-    # For Bluetooth the address in upper case.
+    # For Bluetooth the address in upper case, for USB the fingerprint of the serial
+    # number.
     key: str
 
     @property
@@ -220,6 +222,11 @@ class Capabilities:
     peq: bool = True
     # Whether the device sends its input levels.
     levels: bool = True
+    # Whether a change is answered only with the new value: without the volume and step
+    # of a new route, and without a status or PEQ state that follows by itself.
+    plain_replies: bool = False
+    # The device may not reply to these, so only a status shows that it still answers.
+    unreported: frozenset[int] = frozenset()
     # The device acknowledges these, and does not answer on this connection again.
     ended_by: frozenset[int] = frozenset()
 
@@ -369,7 +376,7 @@ class _Transaction(ABC):
         if not resolved and not self.cleanup_warned:
             self.cleanup_warned = True
             _LOGGER.warning(
-                "Transaction %d: Bluetooth connection cleanup remains unresolved",
+                "Transaction %d: connection cleanup remains unresolved",
                 self.number,
             )
         elif resolved and self.cleanup_warned:
@@ -632,7 +639,7 @@ class DeviceSession(_Transaction):
     async def _transmit(self, request: _Request) -> None:
         """Write one request, with `_submit()` directly before it."""
 
-    # A connection may replace the next four.
+    # A connection may replace the next five.
 
     @property
     def reception(self) -> str:
@@ -645,6 +652,10 @@ class DeviceSession(_Transaction):
 
     def _abandon_query(self) -> None:
         """Remember that a late reply to the last PEQ query answers nothing."""
+
+    def _accompanies(self, message: StatusEvent | UnrecognisedEvent) -> bool:
+        """Whether an event is a known part of the change of this control."""
+        return False
 
     async def _until_complete(self) -> None:
         """Wait while a message is arriving, or until the session has ended."""
@@ -713,6 +724,7 @@ class DeviceSession(_Transaction):
                 message
                 for message in messages
                 if isinstance(message, (StatusEvent, UnrecognisedEvent))
+                and not self._accompanies(message)
             )
             if len(self._control_events) > 128:
                 raise ProtocolError(
@@ -759,6 +771,8 @@ class DeviceSession(_Transaction):
         """
         result = await self._exchange(command, arguments, check, submitted)
         assert isinstance(result, CommandAcknowledgement)
+        if command in self.capabilities.unreported:
+            await self.read_status()
 
     async def read_peq(self, *, required: bool = False) -> bool:
         """Query the PEQ slot, gain and filters, which the status does not hold.
@@ -897,9 +911,13 @@ class DeviceSession(_Transaction):
             )
             assert isinstance(result, CommandAcknowledgement)
             expected = project_control(before, command, value)
-            if command in ROUTING_COMMANDS and (
-                result.volume != before.raw["volume"]
-                or result.step != before.raw["step"]
+            if (
+                command in ROUTING_COMMANDS
+                and not self.capabilities.plain_replies
+                and (
+                    result.volume != before.raw["volume"]
+                    or result.step != before.raw["step"]
+                )
             ):
                 raise ProtocolError(
                     "state_mismatch", "Routing acknowledgement changed volume or step"
@@ -940,7 +958,7 @@ class DeviceSession(_Transaction):
                         "transition_timeout",
                     ) from None
             else:
-                if command in FOLLOW_UP_EVENTS:
+                if command in FOLLOW_UP_EVENTS and not self.capabilities.plain_replies:
                     # Otherwise it would arrive during, and fail, the next command.
                     # In fresh mode the device continues a message cut off by the
                     # disconnection on the next connection.
@@ -1042,8 +1060,11 @@ class DeviceSession(_Transaction):
             settled = len(self._control_events)
             after = await self.read_status()
             verify_recall(current, after, command, value)
-            if command in ROUTING_COMMANDS and (
-                (reply.volume, reply.step) != (after.raw["volume"], after.raw["step"])
+            if (
+                command in ROUTING_COMMANDS
+                and not self.capabilities.plain_replies
+                and (reply.volume, reply.step)
+                != (after.raw["volume"], after.raw["step"])
             ):
                 raise ProtocolError(
                     "state_mismatch", "The recalled volume changed after the reply"
@@ -1071,6 +1092,7 @@ class DeviceSession(_Transaction):
         """Store the present settings as a scene, which changes none of them.
 
         The reply is the only confirmation, because a stored scene cannot be read.
+        Without a reply, only a later recall confirms it.
         Returns the status from before the command.
         """
         build_request(command, 1, {})
@@ -1086,6 +1108,11 @@ class DeviceSession(_Transaction):
                 ),
                 lambda: submitted(before),
             )
+            if command in self.capabilities.unreported:
+                after = await self.read_status()
+                # Nothing else may have changed. This compares with the state before.
+                verify_control(before, after, CMD_PEQ_ENABLE, 1)
+                self._check_control_events(after)
             return before
 
     async def edit_peq(
@@ -1164,7 +1191,7 @@ class DeviceSession(_Transaction):
                 await self._exchange(
                     command, arguments, check_before_write, mark_submitted
                 )
-            if plan.command in FOLLOW_UP_EVENTS:
+            if plan.command in FOLLOW_UP_EVENTS and not self.capabilities.plain_replies:
                 # The device selects a new profile only then, and reports it.
                 await self._await_follow_up(FOLLOW_UP_EVENTS[plan.command])
             for _ in range(2):
@@ -2066,3 +2093,7 @@ async def async_set_control(
             resolve=resolve,
             read_peq=read_peq,
         )
+
+
+# At the end, because it needs the session from above. It adds itself to _SESSIONS.
+from . import usb_link  # noqa: E402, F401

@@ -27,13 +27,16 @@ from pytest_homeassistant.components.bluetooth import (  # type: ignore[import-u
     generate_ble_device,
 )
 
-from custom_components.topping_control import coordinator, transport
+from custom_components.topping_control import coordinator, transport, usb_link
 from custom_components.topping_control.const import (
     CONF_CONNECTION_MODE,
     CONF_CONTROL_ENABLED,
     DOMAIN,
 )
 from custom_components.topping_control.sensor import ToppingCodeSensor
+
+from . import usb_bridge
+from .usb_dac import UsbPorts
 
 ADDRESS = "AA:BB:CC:DD:EE:01"
 SECOND = "AA:BB:CC:DD:EE:02"
@@ -587,6 +590,19 @@ def hass_config_dir(hass_tmp_config_dir: str) -> str:
 
 
 @pytest.fixture(autouse=True)
+async def usb_ports(hass: HomeAssistant, tmp_path: Path) -> AsyncIterator[UsbPorts]:
+    """Hide the USB devices of this computer behind simulated ones."""
+    ports = UsbPorts(tmp_path / "usb")
+    with (
+        patch.object(usb_link, "SYSFS", ports.sysfs),
+        patch.object(usb_link, "DEV", tmp_path / "dev"),
+        patch.object(usb_link, "_open", ports.open),
+    ):
+        yield ports
+        await ports.close()
+
+
+@pytest.fixture(autouse=True)
 def frontend(hass: HomeAssistant) -> None:
     """Stand in for the frontend, whose large package the tests do not need."""
     hass.config.components.add("frontend")
@@ -694,3 +710,27 @@ async def setup_control(
     for entry in entries:
         if entry.state is not ConfigEntryState.NOT_LOADED:
             assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
+    """Run the safety tests over both connections, without editing them."""
+    if metafunc.module.__name__.rpartition(".")[2] in usb_bridge.MODULES:
+        metafunc.parametrize("connection", ["bluetooth", "usb"], indirect=True)
+
+
+def pytest_collection_modifyitems(
+    config: pytest.Config, items: list[pytest.Item]
+) -> None:
+    usb_bridge.select(config, items)
+
+
+@pytest.fixture(autouse=True)
+def connection(
+    request: pytest.FixtureRequest, hass: HomeAssistant, usb_ports: UsbPorts
+) -> Iterator[None]:
+    """Let the simulated device of a test be connected by USB."""
+    if getattr(request, "param", "bluetooth") == "bluetooth":
+        yield
+        return
+    with usb_bridge.through_usb(hass, usb_ports, request.getfixturevalue("simulation")):
+        yield
