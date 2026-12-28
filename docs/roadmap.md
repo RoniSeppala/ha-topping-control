@@ -26,41 +26,21 @@ Only two kinds of PRs edit this file: [release PRs](releases.md#prepare-the-rele
 
 ## Next steps
 
-The maintainer decided this order on 27 December 2026. v1.1.0 came before the test in everyday use, because each version contains the earlier ones, so one test covers both v1.0.0 and v1.1.0. Whether v1.2.0 is developed before or during this test is open.
+The maintainer decided this order on 27 December 2026. v1.1.0 and v1.2.0 came before the test in everyday use, because each version contains the earlier ones, so one test covers v1.0.0 to v1.2.0.
 
-1. **Test v1.1.0 in the maintainer's own Home Assistant**, starting with v0.8.1 and the [move to the new name](usage.md#move-from-topping-ble), and **use it every day for a few weeks**. The [list of what was not tested](untested.md) says what to look at. The older pre-releases need no test of their own and stay pre-releases.
-2. **Make v1.1.x the regular release**, as [releases.md](releases.md) describes: v1.1.0, or v1.1.1 if a defect has to be fixed first. From then on, names, options, entities, actions and card options change only with a new major version.
+1. **Test v1.2.0 in the maintainer's own Home Assistant**, starting with v0.8.1 and the [move to the new name](usage.md#move-from-topping-ble), and **use it every day for a few weeks**. The [list of what was not tested](untested.md) says what to look at. The older pre-releases need no test of their own and stay pre-releases.
+2. **Make v1.2.x the regular release**, as [releases.md](releases.md) describes: v1.2.0, or v1.2.1 if a defect has to be fixed first. From then on, names, options, entities, actions and card options change only with a new major version.
 3. **Submit it to the [Marketplace catalogue](#marketplace-catalogue).** Not earlier: v0.9.0 changed the values that automations use, v0.11.0 the name, and v1.0.0 the cards. New users should start with none of the old ones.
 
-## Phase 1: v1.2.0
+## Phase 1: v1.3.0
 
-[Open and finished tasks](https://github.com/RoniSeppala/ha-topping-control/milestone/8). **Reading the DX5 II over USB**, next to Bluetooth. This is the first part of [USB support](#control-over-usb) ([#234](https://github.com/RoniSeppala/ha-topping-control/issues/234)).
-
-## Phase 2: v1.3.0
-
-[Open and finished tasks](https://github.com/RoniSeppala/ha-topping-control/milestone/9). **Control over USB with the same features as over Bluetooth**, also when USB is the only connection ([#268](https://github.com/RoniSeppala/ha-topping-control/issues/268)). The maintainer set this goal on 27 December 2026. It needs the reading of v1.2.0, and evidence of its own for each command. It breaks nothing that exists, so it needs no new major version.
-
-**The open question is the PEQ.** toppingctl documents how to write it, but not how to read it back, and this integration confirms every PEQ change by reading. If it cannot be read over USB, the maintainer decides what happens.
-
-### Control over USB
-
-Planned as a part of this integration, as the maintainer decided on 26 December 2026. Reading comes first ([#234](https://github.com/RoniSeppala/ha-topping-control/issues/234)), then control ([#268](https://github.com/RoniSeppala/ha-topping-control/issues/268)). A DAC can be connected both ways, and only one integration can apply the same limits to both. The entities, cards and safety rules can be shared. It would reach models without Bluetooth control: TOPPING's [browser tool](https://www.toppingaudio.com/download/topping-home-web-web-control-center) lists the DX1 II, DX5 II, E50 II, DX9 Discrete and D900. Other projects have worked out the USB (HID) protocol, for example [toppingctl](https://github.com/gjcourt/toppingctl), which reports it confirmed on a DX5 II. We have [read the settings of one DX5 II this way](usb-protocol.md), and have not tested any change over USB.
-
-Find out first:
-
-- **Whether Home Assistant can reach** the control interface of the DAC in each type of installation.
-- **Whether the commands do the same.** From the source of toppingctl, the message format differs, and the setting values that were compared match. Compare USB with Bluetooth on the DX5 II before anything is shared, and check that control does not disturb music over the same cable. Each new model needs its own evidence and an owner who can test.
-
-## Phase 3: v1.4.0
-
-[Open and finished tasks](https://github.com/RoniSeppala/ha-topping-control/milestone/10). **Find out whether the DX5 II can do more over USB than over Bluetooth**, and add what is useful ([#269](https://github.com/RoniSeppala/ha-topping-control/issues/269)). The investigation comes first, and may find nothing worth adding. What is [excluded by decision](control-protocol.md#excluded-by-decision) stays excluded over USB too.
+[Open and finished tasks](https://github.com/RoniSeppala/ha-topping-control/milestone/9). **Find out whether the DX5 II can do more over USB than over Bluetooth**, and add what is useful ([#269](https://github.com/RoniSeppala/ha-topping-control/issues/269)). The investigation comes first, and may find nothing worth adding. What is [excluded by decision](control-protocol.md#excluded-by-decision) stays excluded over USB too.
 
 ## Without a fixed version
 
 [Open and finished tasks](https://github.com/RoniSeppala/ha-topping-control/milestone/6), for a version that keeps names and options. The maintainer decides which version, and when:
 
 - **Home Assistant 2027.1** ([#263](https://github.com/RoniSeppala/ha-topping-control/issues/263)): it brings new versions of the Bluetooth libraries, and the code for direct adapters uses private parts of one of them. A first check against these versions found one defect, which v1.1.0 fixes ([PR 265](https://github.com/RoniSeppala/ha-topping-control/pull/265)).
-- **Faster replies through an ESPHome proxy** ([#274](https://github.com/RoniSeppala/ha-topping-control/issues/274)): v1.1.0 shortens the connection interval only through a local adapter. The Bluetooth library can ask a proxy too, but how a proxy and the DAC behave then is unknown. Needs hardware.
 - **Working after a power cut without the TOPPING app** ([#158](https://github.com/RoniSeppala/ha-topping-control/issues/158)). The cause is known: the DAC waits for an authentication. The maintainer decides later whether the integration should do this. Until then, the [workaround](usage.md#after-the-dac-was-without-power) stays.
 - **Other firmware versions** ([#150](https://github.com/RoniSeppala/ha-topping-control/issues/150)): control is allowed only with V2.63, as a precaution, because nothing else was tested. Compare what users report, and decide how a version is added: after a supervised test, or with an option that states the risk.
 
@@ -70,11 +50,13 @@ Find out first:
 
 ### Helper program for USB
 
-In many homes the USB port of the DAC is connected to a PC or streamer for music, not to the computer that runs Home Assistant. That needs a small helper program on the other computer. It is a sister project with a repository of its own, and this integration supports it once direct control works, so after [v1.3.0](#phase-2-v130) ([#241](https://github.com/RoniSeppala/ha-topping-control/issues/241)).
+In many homes the USB port of the DAC is connected to a PC or streamer for music, not to the computer that runs Home Assistant. That needs a small helper program on the other computer. It is a sister project with a repository of its own, and this integration can support it now that direct control works ([#241](https://github.com/RoniSeppala/ha-topping-control/issues/241)).
 
 ### More TOPPING models
 
 Ask users of other models with Bluetooth control for the advertised name and a sanitised status, and start with reading only. Control of a model needs its own evidence and supervised tests, as it did for the DX5 II. The first candidate is the E50 II, which the official app also controls over Bluetooth. Asking owners can start earlier ([#150](https://github.com/RoniSeppala/ha-topping-control/issues/150)). Do not claim support from a simulation, because it can only repeat what was recorded from a DX5 II.
+
+Other models can perhaps also be reached over USB: TOPPING's [browser tool](https://www.toppingaudio.com/download/topping-home-web-web-control-center) lists the DX1 II, DX5 II, E50 II, DX9 Discrete and D900. Each needs its own evidence and an owner who can test.
 
 Then separate what is specific to a model (names, codes, ranges, features, tested firmware) from the common protocol, and offer only the entities that a model has. The name, domain and cards already fit several models, also devices that are not DACs.
 
@@ -118,6 +100,7 @@ The maintainer decided these from 24 to 26 December 2026. Do not plan or propose
 
 By release. The [release notes](https://github.com/RoniSeppala/ha-topping-control/releases) say what changed for users, and [verification.md](verification.md) has the test results. Up to v0.10.0 the integration was called TOPPING BLE.
 
+- **[v1.2.0](https://github.com/RoniSeppala/ha-topping-control/releases/tag/v1.2.0):** the DX5 II over USB with the same features as over Bluetooth ([#234](https://github.com/RoniSeppala/ha-topping-control/issues/234), [#276](https://github.com/RoniSeppala/ha-topping-control/issues/276), [#268](https://github.com/RoniSeppala/ha-topping-control/issues/268)), and automatic use of the other connection when one is lost ([#277](https://github.com/RoniSeppala/ha-topping-control/issues/277)). A shorter interval through an ESPHome proxy was measured and brought no gain, so it is not included ([#274](https://github.com/RoniSeppala/ha-topping-control/issues/274)).
 - **[v1.1.0](https://github.com/RoniSeppala/ha-topping-control/releases/tag/v1.1.0):** an action that saves the scenes C1 and C2 ([#262](https://github.com/RoniSeppala/ha-topping-control/issues/262)), media control for the player at the USB port ([#270](https://github.com/RoniSeppala/ha-topping-control/issues/270)), faster replies through a local Bluetooth adapter ([#272](https://github.com/RoniSeppala/ha-topping-control/issues/272)), a fix for an adapter or proxy that is removed during a connection ([PR 265](https://github.com/RoniSeppala/ha-topping-control/pull/265)), and the [evidence](usb-protocol.md) for reading the DX5 II over USB ([PR 267](https://github.com/RoniSeppala/ha-topping-control/pull/267)).
 - **[v1.0.0](https://github.com/RoniSeppala/ha-topping-control/releases/tag/v1.0.0):** a consolidated set of nine cards ([#231](https://github.com/RoniSeppala/ha-topping-control/issues/231)), actions and forms to add, rename, import and export PEQ profiles ([#238](https://github.com/RoniSeppala/ha-topping-control/issues/238)), a review of the whole repository with fixes ([#233](https://github.com/RoniSeppala/ha-topping-control/issues/233)), the decision about the README in other languages ([#237](https://github.com/RoniSeppala/ha-topping-control/issues/237)), tests against Home Assistant 2026.12.3 ([#252](https://github.com/RoniSeppala/ha-topping-control/issues/252)), and a browser test that works with Podman ([#240](https://github.com/RoniSeppala/ha-topping-control/issues/240)).
 - **[v0.11.0](https://github.com/RoniSeppala/ha-topping-control/releases/tag/v0.11.0):** the new name, TOPPING Control ([#232](https://github.com/RoniSeppala/ha-topping-control/issues/232), [#242](https://github.com/RoniSeppala/ha-topping-control/issues/242)), and an answer for a status read that a reload interrupts ([#239](https://github.com/RoniSeppala/ha-topping-control/issues/239)).
