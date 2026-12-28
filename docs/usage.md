@@ -98,8 +98,6 @@ If the DAC already has two entries, Home Assistant does not combine them. Write 
 
 While USB is in use, these are unavailable, also if you have added Bluetooth:
 
-- everything about the PEQ: the switch, the slot, **PEQ maximum boost**, the curve on the cards, and the actions that change filters and profiles
-- the [input level](#input-level)
 - **Bluetooth audio**, **aptX**, **USB mode** and **Line out mode**
 - the choice **12V** of **Power trigger**. The other two work
 
@@ -317,7 +315,7 @@ The integration reads the active PEQ slot after connecting and with every status
 - The attribute `names` has the names of the profiles on the device, for example `EQ1: Timeless II`. The options of **PEQ slot** are always numbers such as `EQ1`, so a new name does not break your automations. There are as many as the device has profiles, and `EQ1` to `EQ7` while that is not known.
 - The boost is the slot gain, plus the gain of every enabled filter that boosts, plus the overshoot of steep shelf, low-pass and high-pass filters, for the louder channel. A slot gain that is off counts only if it is positive. Filters rarely add up at one frequency, so **the real boost is usually lower**. The value does not depend on whether PEQ is on.
 - The known filter types are peaking, low-pass, high-pass, low shelf and high shelf. With another type the boost is unknown.
-- **The device does not tell whether PEQ is on or off when asked.** The **PEQ** switch is therefore unknown after connecting until the device reports it, which it does after a change in persistent mode. In fresh mode it stays unknown. While it is unknown, Home Assistant shows separate on and off buttons (lightning bolts), and both work.
+- **The device does not tell whether PEQ is on or off when asked.** The **PEQ** switch is therefore unknown after connecting until the device reports it, which it does after a change in persistent mode. In fresh mode it stays unknown. While it is unknown, Home Assistant shows separate on and off buttons (lightning bolts), and both work. Over USB, the device tells it with every status.
 - If you delete a profile in the TOPPING app, the later ones move up. A profile can then have another slot number, also in your automations.
 - Slots without a name are left out of `names`. The attribute is missing if the device sent no names that can be used. A name that you change in the TOPPING app should appear after the next read. This has not been tested with a real device. Names are cut after 64 characters, and characters that cannot be shown or that change the direction of the text are removed.
 - Your profile names are not stored in the history, and the integration does not write them to its log messages or to the diagnostics download. Like every attribute, they are visible to the users of your Home Assistant and to integrations that export states. The debug log of Home Assistant itself (`homeassistant.core`) also contains the attributes of all entities.
@@ -378,7 +376,7 @@ data:
 
 - Give at least one value. What you leave out stays exactly as it is.
 - **A new type without a gain sets the gain to 0 dB**, as in the TOPPING app. Low-pass and high-pass filters have no gain.
-- `both` is refused while the two channels differ. `left` or `right` always works, and separates the channels. `both` joins them again as soon as they are equal. If the action fails or is cancelled between its two commands, the channels can be separate or joined although the filters have not changed. `channels` shows this after the next reading, and the next change sets it as it needs it.
+- `both` is refused while the two channels differ. `left` or `right` always works, and separates the channels. `both` joins them again as soon as they are equal. If the action fails or is cancelled between its two commands, the channels can be separate or joined although the filters have not changed. `channels` shows this after the next reading, and the next change sets it as it needs it. Over USB, `channels` is unknown, because the device does not tell it there, and a change neither separates nor joins the channels.
 - **The device stores each change at once**, also without power. There is no undo, so note the old values first.
 - **The option Maximum PEQ boost (dB) limits each channel.** With the default of 0 dB you can lower filters, and raise one only as far as the preamp lowers the level. The boost counts as described [above](#peq-slot-and-filters), rounded to 0.1 dB. A change that does not raise the boost of a channel is always accepted, also above the limit. The option does not limit which slot you can select, and does not affect the TOPPING app.
 - **A change is meant for the profile that Home Assistant showed when you called the action.** The device moves the later profiles up when you delete one in the TOPPING app, so another profile can get the same number. The change is refused if the name of the slot or the number of slots is different from what was shown. Look at the new values, and call the action again. Three cases cannot be told apart: a profile of the same name, or without a name like the old one, while the number of slots is also the same; names that the integration cannot read, both before and now, while the slot has the same number; and a call that names the slot while Home Assistant has not read any profile yet.
@@ -453,7 +451,7 @@ The response has `slot`, `name` and `text` for each entity, for example `profile
 
 - **The option Maximum PEQ boost (dB) applies to a new profile**, also while PEQ is off. The boost counts as described [above](#peq-slot-and-filters), which adds up all filters that boost. **Many AutoEq profiles are therefore refused with the default of 0 dB**, although their preamp prevents clipping. Raise the option if you want them.
 - Adding also needs a volume limit for the active output, and a volume within it, like turning PEQ on. Renaming needs only **Device control**.
-- A name has 1 to 14 characters: Latin letters, also with accents, numbers and common symbols, without a space at the beginning or the end. Other scripts and emoji are refused, because nobody has tried what the device does with them.
+- A name has 1 to 14 characters: Latin letters, also with accents, numbers and common symbols, without a space at the beginning or the end. Other scripts and emoji are refused, because nobody has tried what the device does with them. Over USB, a name must also fit in 15 bytes, where a letter with an accent counts twice. A longer one is refused, and Home Assistant only says that the control is unavailable.
 - The device has space for ten profiles. An existing profile is never overwritten: the profiles are read directly before the new one is written. If their number or names are in doubt, nothing is sent.
 - Renaming is refused if the profiles are not the ones that Home Assistant showed when you called the action.
 - Everything is read back and compared, which takes a few seconds. If the connection ends in between, or the result is different, you get an error that says what is known, and nothing is repeated. **Look at the profiles before you try again.** Otherwise you could get the same profile twice.
@@ -790,7 +788,7 @@ If a card is missing or shows "Custom element doesn't exist":
 | "The Bluetooth connection could not be closed" | Wait a minute. The integration keeps trying, and connects again only after the old connection is closed. If that does not help, restart the Bluetooth proxy |
 | Home Assistant does not find the DAC on USB, or is not allowed to use it | See [set up USB](#set-up-usb) and [access to the USB connection](#access-to-the-usb-connection) |
 | Setup says that the settings over Bluetooth and over USB are not the same | Check that both connections lead to the same DAC. Then do not change anything on it for a moment, and try again |
-| The PEQ or the input level is unavailable | They are missing [over USB](#what-is-missing-over-usb) |
+| A setting is unavailable only while USB is in use | A few are [missing over USB](#what-is-missing-over-usb) |
 | The TOPPING app cannot connect | Turn off **Monitoring enabled** in the options while you use the app |
 
 ### Another Bluetooth connection

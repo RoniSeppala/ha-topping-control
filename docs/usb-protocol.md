@@ -1,6 +1,6 @@
 # TOPPING DX5 II settings over USB
 
-Use this when: working on USB support ([#234](https://github.com/RoniSeppala/ha-topping-control/issues/234), [#276](https://github.com/RoniSeppala/ha-topping-control/issues/276)). This page records what reading and changing the settings of one DX5 II over USB showed. How the integration uses it is in [usb-connection.md](usb-connection.md). Evidence labels: **verified (hardware)**, **verified (simulated)**, **recorded**, **inferred**, **unknown**.
+Use this when: working on USB support ([#234](https://github.com/RoniSeppala/ha-topping-control/issues/234), [#276](https://github.com/RoniSeppala/ha-topping-control/issues/276), [#268](https://github.com/RoniSeppala/ha-topping-control/issues/268)). This page records what reading and changing the settings of one DX5 II over USB showed. How the integration uses it is in [usb-connection.md](usb-connection.md). Evidence labels: **verified (hardware)**, **verified (simulated)**, **recorded**, **inferred**, **unknown**.
 
 **Every recording contains a serial number.** Register `7133` holds the serial number of the DAC, and the USB descriptor contains one too. Remove both before you share or commit anything ([how](#fixture)).
 
@@ -17,6 +17,8 @@ Use this when: working on USB support ([#234](https://github.com/RoniSeppala/ha-
 | Values | The same as over Bluetooth, except that [two fields](#records-of-register-710c) have one bit for each choice | Verified (hardware) in one state of the device |
 | Changes | The device reports them by itself | Verified (hardware) for [all tested settings](#changing-a-setting) except `crossfeed_type` (`712b`), which is reported only sometimes |
 | First reports after opening | Can be old changes, not the present state | Verified (hardware) |
+| PEQ | [Its own registers](#peq). **A report does not prove an edit** | Verified (hardware) |
+| Input level | [Only while a program asks for it](#input-level) | Verified (hardware) |
 | Changing a setting | [45 registers](#changing-a-setting), with the values of the Bluetooth commands. Most are answered with a report of the new value | Verified (hardware) |
 
 ## Evidence and scope
@@ -80,7 +82,8 @@ The names are those of the [Bluetooth status](protocol.md#status-interpretation)
 | --- | ---: | --- |
 | `713e` | 1 | `remote_mute` (verified (hardware) through a [change](#changing-a-setting)) |
 | `713f`, `7140`, `7141` | 1 each | The values of `peq_options`, `pcm_options` and `crossfeed_options` (verified (hardware)) |
-| `7132`, `7138` | 1 each | Were 1. Meaning not tested |
+| `7132` | 1 | Whether the PEQ is on (verified (hardware) through a [change](#peq)) |
+| `7138` | 1 | Was 1. Meaning not tested |
 | `7133` | 12 | **Serial number of the DAC.** toppingctl calls it `UsbSerial` |
 
 ## Changes that the device reports
@@ -100,7 +103,7 @@ These old changes came from 34 registers. The names are those of toppingctl's [l
 
 A change has the form of a report, with opcode `20`, count 1, number 1, the register and the new value. The checksum is 0. For example, a volume of 182 (-91 dB) is `22 33 20 01 01 71 02 00 00 00 b6 00 00 66 77 00`. **Only `7101` (power) is different:** it needs number 0 and a real checksum.
 
-The numbers are those of the [Bluetooth commands](control-protocol.md). The integration writes only these registers:
+The numbers are those of the [Bluetooth commands](control-protocol.md). The integration writes only these registers, those of the [PEQ](#peq), and the request for the [input level](#input-level):
 
 - **Choices:** only values that were tested.
 - **Numbers** (volume, balance and the masks of enabled choices): the same range as over Bluetooth. The samples in the table prove that the number has the same meaning. The other values were not tested over USB.
@@ -138,6 +141,7 @@ The numbers are those of the [Bluetooth commands](control-protocol.md). The inte
 | `712b` | `crossfeed_type` | 0 to 2 |
 | `712c` | `convolution` | 0, 1 |
 | `712d` | `simple` | 0 to 3 |
+| `7132` | PEQ on or off | 0, 1 |
 | `7135`, `7136` | Save the present settings as scene C1 or C2 | 1 |
 | `713a` | `dim_screen_timeout` | 0, 10, 30, 60 |
 | `713b` | `dim_screen_type` | 0, 1 |
@@ -187,6 +191,84 @@ The numbers are those of the [Bluetooth commands](control-protocol.md). The inte
 - **Both connections at the same time:** each one shows a change that was made over the other. A turn of the knob arrived over USB about 0.2 s earlier than over Bluetooth.
 - **Cable:** when it is pulled out, reading the open device fails at once. After it is back, a complete status was there 0.3 s after the device could be opened again.
 - **Audio:** changes of brightness, volume, mute or filter did not restart a playing stream.
+
+## PEQ
+
+On 27 December 2026 the same DX5 II (V2.63) was read and changed through these registers, muted at -90 dB, and every result was compared with the PEQ over Bluetooth. Names with `ä`, what is held for another filter, the channel mode and the reports after several names were tested on 28 December 2026 with the same DAC and firmware. The names and the layout come from the scripts of TOPPING's own web tool (home.toppingaudio.com), read on the same day. No code was copied. **No frames were kept as a fixture**, because they contain names of profiles, so the tests use invented profiles in the same layout.
+
+| Register | Write | Evidence |
+| --- | --- | --- |
+| `1120` | 1: send all profiles. The only request for them | Verified (hardware) |
+| `110e` | Select a profile, counted from 0 | Verified (hardware) |
+| `7132` | PEQ off (0) or on (1) | Verified (hardware) |
+| `9101` to `9a0a` | [Filters](#editing-a-profile) 1 to 10 of the selected profile | Verified (hardware) |
+| `9c01` to `9c04` | Preamp of the selected profile | Verified (hardware) |
+| `110c`, `110d` | [Another name](#names-and-new-profiles) | Verified (hardware) |
+| `110b` | [A new profile](#names-and-new-profiles) | Verified (hardware) |
+| `9b01` to `9b0a` | An eleventh filter | Read in the web tool, not tested. Never written |
+| `1112` | Edit both channels together or one | Read in the web tool, not tested. Never written |
+| `110a` | Delete a profile | Read in the web tool, not tested. **Never written** |
+
+### Reading the profiles
+
+After `1120` = 1 the device reports `1206` with the number of the selected profile, counted from 0. Then all profiles follow in register `1106`: two reports with count 2, and 78 reports with count 78 for each profile. 8 profiles took 1.53 s, and all of them were the same as over Bluetooth (verified (hardware)).
+
+- **Of the first two reports**, the first is the number of profiles. The second had always the same value and is **not** the selected profile, although the web tool calls it that.
+- **Whether both channels are edited together** cannot be read over USB. While `342` was set to 0, 1, 0 and 2 over Bluetooth, nothing was reported over USB, and the first two reports and the numbers 74 to 77 of the profile stayed the same (verified (hardware)).
+
+| Report of a profile | Contents |
+| --- | --- |
+| 0 to 3 | 16 bytes, low byte first: 15 for the name, then the number of filters |
+| 4, 5 | Left channel: on, preamp |
+| 6, 7 | Right channel: on, preamp |
+| 8 to 40 | 11 filters of the left channel with 3 numbers each: on (lowest byte), type (second byte) and gain (third byte) in one number, then the frequency, then Q |
+| 41 to 73 | The same for the right channel |
+| 74 to 77 | 0 |
+
+The units are those of [Bluetooth](protocol.md): frequency in Hz, gain in 0.1 dB with a sign, Q × 10000, and the preamp as a linear factor × 2^25. Names are UTF-8: `Test ä`, set over Bluetooth, was `54 65 73 74 20 c3 a4` (verified (hardware) for `ä`, inferred for other letters).
+
+### Editing a profile
+
+Each value has its own register. The first byte is the filter: `91` for the first one, `9a` for the tenth.
+
+| Channel | Type | Frequency | Gain | Q | On |
+| --- | --- | --- | --- | --- | --- |
+| Left | `9x01` | `9x02` | `9x03` | `9x04` | `9x05` |
+| Right | `9x06` | `9x07` | `9x08` | `9x09` | `9x0a` |
+
+The preamp of the left channel is `9c01` and its on value `9c02`, that of the right one `9c03` and `9c04`.
+
+**The device only holds a value until the on value of the same channel is written** (verified (hardware)). Then the held values of that filter or preamp take effect, for that channel only. The other channel stayed unchanged in every status over Bluetooth, although both channels were edited together there (`channel` = 2) and `1112` was not written (verified (hardware) for a filter and the preamp of the left channel, and the preamp of the right one). What is held for another filter does not: a held gain of filter 1 left was not applied by the on value of filter 2 left, of the left preamp or of filter 1 right (verified (hardware), one sample each). How long a value is held is unknown. **But it reports every value at once**, also while it only holds it. So a report never proves an edit: only reading the profiles again does.
+
+These registers do not say which profile they belong to. It is always the selected one.
+
+### Names and new profiles
+
+- **Another name:** `110c` with the number of the profile, a pause of 50 ms, then `110d` with count 4 and numbers 0 to 3. They have 16 bytes, low byte first, filled with zeros. The other names stayed (verified (hardware)). `Test ä` with the bytes above was the same when it was read over Bluetooth (verified (hardware)).
+- **A new profile:** `110b` with count 74 and numbers 0 to 73, in the layout of the reports 0 to 73 above, with a pause of 20 ms after every tenth. The number of filters was 10, and the eleventh filter was off. The profile appears at the end, and the device selects it by itself (verified (hardware)).
+- **Not tested:** a new profile whose name has other letters than ASCII.
+
+### What the device reports after a change of the PEQ
+
+| Change | Reports |
+| --- | --- |
+| `110e` | `110e`, `1206`, `7132`, `1206` |
+| `7132` | `1204` = `c0` (off) or `c1` (on) after 11 to 12 ms, then `7132` after 14 to 15 ms |
+| `9x01` to `9c04` | The register with the written value, at once |
+| `110c`, `110d` | Every frame with the same count, number and value: `110c` after 7 ms, each `110d` after 6 to 15 ms. **`1206` with the active profile only sometimes:** once 99 ms after `110c` was written and 35 ms after the last `110d` was reported, but not within 1.5 s after several other names, of the active profile and of another one |
+| `110b` | Every frame with the same count, number and value: the first after 5 ms, the last after 291 ms. Then `1206` with the new profile, 351 ms after the first frame was written. Nothing else in 1.9 s |
+
+The last two rows are **recorded**, the one for `110b` once. When `1206` follows a name is unknown, so nothing may depend on it. Unlike after `110e`, `7132` and a second `1206` do not follow.
+
+## Input level
+
+While a program writes the heartbeat `7134` = 1 every 5 s, the device sends the level of the music, about 48 groups of 10 reports a second (verified (hardware)). It stops by itself within 12 s after the last heartbeat, and without one it sends none.
+
+| Register | Count | Contents | Evidence |
+| --- | ---: | --- | --- |
+| `7130`, number 0 | 2 | Right channel in the high half, left channel in the low half, in dB with a sign | Verified (hardware): a tone of -30 dBFS on the left and -50 dBFS on the right gave `ffce ffe2` |
+| `7130`, number 1 | 2 | Unknown | |
+| `7131` | 8 | 32 bytes, of which the first 30 are the bands in dB with a sign, low byte first | Inferred: the high half of the last report is always 0 |
 
 ## Media keys
 

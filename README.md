@@ -115,7 +115,7 @@ If it does not work for you, use an ESPHome Bluetooth proxy. [More about direct 
 
 ### With a USB cable
 
-If the DX5 II is close to the computer that runs Home Assistant, you can connect it there with a USB cable instead of Bluetooth, or use both, so that Home Assistant switches to the other one if a connection is lost. Over USB, the DAC also answers after a power cut without the help of the TOPPING app. The PEQ, the input level and [a few settings](docs/usage.md#what-is-missing-over-usb) are not available while USB is in use.
+If the DX5 II is close to the computer that runs Home Assistant, you can connect it there with a USB cable instead of Bluetooth, or use both, so that Home Assistant switches to the other one if a connection is lost. Over USB, the DAC also answers after a power cut without the help of the TOPPING app. [A few settings](docs/usage.md#what-is-missing-over-usb) are not available while USB is in use.
 
 - **New DAC:** select **Add integration > TOPPING Control > USB**.
 - **DAC that is already set up:** select **Reconfigure** in the menu of its entry. Do not add it again.

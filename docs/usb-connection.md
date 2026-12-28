@@ -1,6 +1,6 @@
 # Connection over USB
 
-Use this when: working on USB support ([#234](https://github.com/RoniSeppala/ha-topping-control/issues/234), [#276](https://github.com/RoniSeppala/ha-topping-control/issues/276), [#277](https://github.com/RoniSeppala/ha-topping-control/issues/277)). Evidence labels: **verified (hardware)**, **verified (simulated)**, **recorded**, **inferred**, **unknown**. Facts that were only read in a source are labelled **read, not tested**.
+Use this when: working on USB support ([#234](https://github.com/RoniSeppala/ha-topping-control/issues/234), [#276](https://github.com/RoniSeppala/ha-topping-control/issues/276), [#277](https://github.com/RoniSeppala/ha-topping-control/issues/277), [#268](https://github.com/RoniSeppala/ha-topping-control/issues/268)). Evidence labels: **verified (hardware)**, **verified (simulated)**, **recorded**, **inferred**, **unknown**. Facts that were only read in a source are labelled **read, not tested**.
 
 An entry can use USB alone or together with Bluetooth. How a user sets that up is in [usage.md](usage.md#connection-over-usb). It is tested with a simulated device only: no real DAC has been used over USB in Home Assistant yet. What the device sends is in [usb-protocol.md](usb-protocol.md).
 
@@ -26,7 +26,7 @@ The DX5 II can be read and controlled over USB, next to Bluetooth. One DAC stays
 - **Reading:** a thread reads the device and drops the empty reports, about 500 a second, so that the event loop never sees them. It ends quickly and with certainty when the session closes or the cable is pulled.
 - **After opening:** reports can be old changes. They are dropped until the first complete reply to our own request.
 - **Changes:** one is done only after the reply of the DAC **and** a full status that matches. Mute and unmute are the exception, as over Bluetooth: they are done after the reply, and the full status follows. Only registers that a supervised test has changed can be written.
-- **PEQ:** unavailable while USB is in use, until there is evidence for it.
+- **PEQ and input level:** available, with the same limits as over Bluetooth. [Details](#peq).
 
 ## Connection
 
@@ -47,6 +47,28 @@ The DX5 II can be read and controlled over USB, next to Bluetooth. One DAC stays
 
 `async_identify` reads the only DAC once and returns the fingerprint of its serial number. The key for that is created once and kept in the storage of Home Assistant (`topping_control.usb`). If this file is lost or damaged, a new key is created, and the DAC has to be connected again.
 
+## PEQ
+
+All rules of the shared session apply: the boost limit is checked before the first write, and the profiles are read before and after every edit. These points are different from Bluetooth:
+
+- **Reading** always gives all profiles. An upload is complete or there is none: count, order and number of the reports must be right. Otherwise the session ends with an error. The active profile is the one that the device reported last.
+- **Uploads for another program**, for example TOPPING's web tool, also arrive here. They are dropped. If one was arriving when we asked, its end cannot be told from ours, so the profiles are requested again, within the same time limit.
+- **An edit writes all values of the filter or preamp**, also those that stay the same, and the on value of each channel last. So a value that another program has left there cannot take effect together with ours.
+- **What is held for another filter or the preamp** did not take effect in [one test of each case](usb-protocol.md#editing-a-profile). As a precaution, the connection still remembers every filter and preamp of which it has written or seen a value without the on value, also after a new connection. The next edit of that channel first writes their present values again. If that is the eleventh filter, the edit is refused. This memory ends when Home Assistant stops.
+- **The report of a value never confirms an edit**, because the device [reports what it only holds](usb-protocol.md#editing-a-profile). Only the profiles that are read afterwards do. If the report is missing, they decide too.
+- **The frames of one edit are written without a break.** If the change is cancelled meanwhile, the rest is still written, so that no value stays held. If the connection is lost in between, the result is uncertain, and the profiles are read before the next change.
+- **Left and right have their own registers.** So no channel is selected first (`342` over Bluetooth). An edit of one channel leaves the other one alone, also while both are edited together (verified (hardware)). Whether they are cannot be read over USB, and `1112` is never written.
+- **An eleventh filter** in use, or a filter of unknown type, leaves the profile readable. Its boost is unknown, and it cannot be edited.
+- **Names:** the same characters are allowed as over Bluetooth, but a name must also fit in 15 bytes of UTF-8, where a letter with an accent takes 2. A longer one is refused before anything is sent. Of the letters with an accent only `ä` was tested, and only for another name, not for a new profile.
+- **A repeated report of the active profile** can be the beginning of an upload, or a program that has replaced the profile. The connection waits 0.05 s for the upload, and otherwise takes it for a change.
+- **Remaining risk:** the registers of an edit have no number of a profile. If somebody selects another profile in the few milliseconds before the write, the edit reaches that one. This is recognised afterwards, but not prevented.
+
+**After a new name or a new profile**, the device [may report the active profile](usb-protocol.md#what-the-device-reports-after-a-change-of-the-peq). The connection waits for that for up to 0.25 s after a name and 2 s after a new profile. Then it reads the profiles in any case, and only they confirm the change. If the report comes later and disturbs the reading, they are read once more.
+
+## Input level
+
+The connection writes the heartbeat every 5 s, only while an entity shows the level and no change is running. The reading thread keeps only the newest complete group and passes on at most one every 0.08 s, so the 480 reports a second never reach the event loop and do not delay a reply. An incomplete group is dropped. Levels are never logged.
+
 ## Decoder
 
 - **A status is complete or there is none.** All 70 records must arrive in the recorded order. A missing or misplaced record gives no status, and most of them end the decoder with an error. The same goes for a repeated one, except that one of `713e` to `7141` and `7132` cannot be told from a report of a change with a known value. After an error, the decoder has to be replaced together with the connection. That is also necessary if a reply does not arrive in time: a reply does not say which request it answers.
@@ -61,7 +83,7 @@ The DX5 II can be read and controlled over USB, next to Bluetooth. One DAC stays
 | Inferred | Only the name in [toppingctl](https://github.com/gjcourt/toppingctl/blob/main/vendor_commands.py) | `UnrecognisedEvent`, except for the line mode (`710e`): its event only adds caution, because a short visit to DAC mode changes which volume is recalled later |
 
 - **`UnrecognisedEvent`** makes the persistent connection read the full status before the next change, as for an unknown message over Bluetooth. So a missing name costs time, but a wrong one cannot show a wrong value. Unknown registers and unknown values are treated in the same way.
-- **Ignored:** `7130` and `7131`, which are [input levels](https://github.com/gjcourt/lab/blob/main/01-audio-midi/_reference/topping-dx5ii-hid-protocol.md) (notes of the author of toppingctl), and unchanged values of the registers at the end of a reply. Otherwise two programs that read the same DAC would keep causing requests of each other.
+- **Ignored:** the [input levels](usb-protocol.md#input-level) `7130` and `7131`, which do not reach the decoder, the request for them, and unchanged values of the registers at the end of a reply. Otherwise two programs that read the same DAC would keep causing requests of each other.
 - **Writing:** the table `WRITABLE` has the registers and values [with evidence](usb-protocol.md#changing-a-setting). Everything else is refused. For a setting, `Capabilities.commands` says so before anything is sent. A value is checked directly before the write. Volume, balance and masks have the range of Bluetooth, and all limits of the shared session apply before it.
 
 ## Identity
@@ -111,3 +133,4 @@ These need a supervised test with a DX5 II:
 3. Do `7109`, `710e`, `710f` and `712a` belong to the USB mode, line out mode, sampling rate and DC detection?
 4. Does the DAC report a volume that an input or output recalls?
 5. Can the end of an old reply arrive after opening?
+6. PEQ: does the device accept other letters than `ä` in a name, and `ä` in the name of a new profile? When does it report the active profile after a new name? How long is a value held?
