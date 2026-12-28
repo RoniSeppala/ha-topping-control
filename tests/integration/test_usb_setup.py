@@ -44,7 +44,10 @@ from custom_components.topping_control.control import LIMIT_KEYS
 from custom_components.topping_control.diagnostics import (
     async_get_config_entry_diagnostics,
 )
-from custom_components.topping_control.issues import async_note_usb_access
+from custom_components.topping_control.issues import (
+    async_note_adapter,
+    async_note_usb_access,
+)
 from custom_components.topping_control.transport import BLUETOOTH, USB
 
 from .conftest import (
@@ -1006,6 +1009,32 @@ def usb_issue(
     return issue_registry.async_get(hass).async_get_issue(
         DOMAIN, f"usb_no_access_{entry.entry_id}"
     )
+
+
+@pytest.mark.parametrize("change", ["bluetooth_removed", "entry_removed"])
+async def test_the_adapter_message_ends_with_the_last_use_of_bluetooth(
+    hass: HomeAssistant, simulation: Simulation, dac: UsbDac, change: str
+) -> None:
+    advertise(hass)
+    entry = await usb_entry(hass, address=ADDRESS)
+    other = create_entry(hass, SECOND)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    async_note_adapter(hass, permitted=False)
+
+    def reported() -> bool:
+        return (DOMAIN, "adapter_permissions") in issue_registry.async_get(hass).issues
+
+    if change == "entry_removed":
+        await submit(hass, await reconfigure(hass, entry, "remove_bluetooth"))
+        # The other entry still uses Bluetooth.
+        assert reported()
+        await hass.config_entries.async_remove(other.entry_id)
+    else:
+        await hass.config_entries.async_remove(other.entry_id)
+        assert reported()
+        await submit(hass, await reconfigure(hass, entry, "remove_bluetooth"))
+    assert not reported()
+    assert await hass.config_entries.async_unload(entry.entry_id)
 
 
 SOLUTIONS = ["access", "unplugged", "removed", "bluetooth", "fresh", "paused"]

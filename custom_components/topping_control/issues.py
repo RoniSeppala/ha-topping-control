@@ -3,6 +3,7 @@
 from typing import TYPE_CHECKING
 
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import issue_registry
 from homeassistant.util.hass_dict import HassKey
@@ -103,3 +104,13 @@ def async_note_adapter(hass: HomeAssistant, *, permitted: bool) -> None:
         severity=issue_registry.IssueSeverity.WARNING,
         translation_key="adapter_permissions",
     )
+
+
+@callback
+def async_check_adapter_use(hass: HomeAssistant) -> None:
+    """Take the message about the adapter back when no entry uses Bluetooth."""
+    if all(
+        CONF_ADDRESS not in entry.data
+        for entry in hass.config_entries.async_entries(DOMAIN)
+    ):
+        async_note_adapter(hass, permitted=True)
