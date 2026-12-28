@@ -43,6 +43,7 @@ from custom_components.topping_control.protocol import (
     CMD_BUTTON_A,
     CMD_BUTTON_A_FUNCTION,
     CMD_INPUT,
+    CMD_LINE_OUT,
     CMD_MUTE,
     CMD_PEQ_STATE,
     CMD_POWER,
@@ -652,6 +653,45 @@ async def test_a_lost_power_change_is_uncertain_until_a_status_shows_it(
         dac.session.receive(StatusEvent("is_on", 0))
     await wait_until(lambda: runtime.control_state == ("standby", None))
     assert [command for _, command, _ in dac.changes] == [CMD_POWER]
+
+
+@KINDS
+@pytest.mark.parametrize("dac_mode", [True, False])
+async def test_dac_mode_that_no_status_has_shown(
+    hass: HomeAssistant, dac: Dac, kind: str, dac_mode: bool
+) -> None:
+    """Somebody returns to Preamp at the device before the next connection."""
+    dac.raw |= {"mode": 0, "is_mute": 1, "output_type": 6}
+    dac.plugged = kind == USB
+    limits: dict[str, Any] = {
+        f"max_volume_{output}": 0 for output in ("lo_se", "lo_bal", "hpa_se", "hpa_bal")
+    }
+    entry = add_entry(hass, **(limits | {"loud_changes": "muted"}))
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    dac.plugged = True
+    runtime = entry.runtime_data
+    command = CMD_LINE_OUT if dac_mode else CMD_DISPLAY_BRIGHTNESS
+    lose = dac.lose
+
+    def back_to_preamp(kind: str) -> None:
+        assert dac.raw["mode"] == int(dac_mode)
+        dac.raw |= {"mode": 0, "is_mute": 0}
+        lose(kind)
+
+    dac.faults[command] = "lost"
+    with patch.object(dac, "lose", back_to_preamp):
+        await failed(runtime.async_set_setting(command, 1 if dac_mode else 2))
+    await taken_over(entry, dac, OTHER[kind])
+    assert (runtime.data.raw["mode"], runtime.data.raw["is_mute"]) == (0, 0)
+    dac.log.clear()
+    if dac_mode:
+        # The next input has another level, which nobody knows.
+        message = await failed(runtime.async_set_route(CMD_INPUT, 1))
+        assert "mute the device first" in message
+        assert dac.changes == []
+    else:
+        await runtime.async_set_route(CMD_INPUT, 1)
+        assert dac.changes == [(OTHER[kind], CMD_INPUT, {"input_type": 1})]
 
 
 @KINDS

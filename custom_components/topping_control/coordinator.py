@@ -70,6 +70,7 @@ from .protocol import (
     CMD_BALANCE,
     CMD_BUTTON_A,
     CMD_GAIN,
+    CMD_LINE_OUT,
     CMD_MUTE,
     CMD_PEQ_ENABLE,
     CMD_PEQ_PROFILE,
@@ -1584,6 +1585,9 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             elif request.command == CMD_PEQ_SLOT:
                 # The device normally sends the new filters after the reply.
                 self.peq.stale = True
+            if request.command == CMD_LINE_OUT and request.value == 1:
+                # The device may return to Preamp before a status shows DAC mode.
+                self.note_dac_mode()
             if request.command in (CMD_POWER, CMD_APTX):
                 self.hass.data.setdefault(_PENDING, {})[self.identity] = (
                     before,
