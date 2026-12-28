@@ -6,14 +6,18 @@ Then it cannot be opened for 0.1 s, and the first status followed after about 2 
 """
 
 import asyncio
+import errno
 import logging
+import time
 from collections.abc import Iterator
 from typing import Any
 from unittest.mock import patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Event, EventStateChangedData, HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.event import async_track_state_change_event
 
 from custom_components.topping_control import (
     coordinator,
@@ -247,6 +251,68 @@ async def test_a_reload_during_the_restart(
     await wait_until(lambda: entry.runtime_data.control_available)
     assert entry.runtime_data.data.raw["usb_mode"] == 0
     assert device.changes == [(0x7109, 0)]
+
+
+@pytest.mark.parametrize("noticed", [False, True])
+async def test_an_interface_that_disappears_just_before_the_write(
+    hass: HomeAssistant, device: UsbDac, entry: ConfigEntry, noticed: bool
+) -> None:
+    """The change counts as sent from _submit() on, although nothing was written.
+
+    The session can notice the lost interface before the write fails, or after it.
+    """
+    runtime = entry.runtime_data
+    entity = entity_ids(hass, entry)["usb_mode_control"]
+    session, loop = runtime.monitor._session, asyncio.get_running_loop()
+    write, attempts = usb_link._Link._write, []
+    shown: list[tuple[str, bool | None]] = []
+
+    def note(event: Event[EventStateChangedData]) -> None:
+        state = event.data["new_state"]
+        assert state is not None
+        shown.append((state.state, state.attributes.get("pending")))
+
+    remove = async_track_state_change_event(hass, entity, note)
+
+    def disappear(link: usb_link._Link, frames: Any) -> None:
+        # In the thread that writes.
+        if int.from_bytes(frames[0][0][6:8], "big") != REGISTERS["usb_mode"]:
+            write(link, frames)
+            return
+        attempts.append(session._command)
+        loop.call_soon_threadsafe(device.unplug)
+        if not noticed:
+            raise OSError(errno.ENODEV, "No such device")
+        end = time.monotonic() + 2
+        while not session._restarted and time.monotonic() < end:
+            time.sleep(0.001)
+        attempts.append(session._restarted)
+        # The other end is closed, so this fails by itself.
+        write(link, frames)
+
+    with (
+        patch.object(usb_link._Link, "_write", disappear),
+        patch.object(coordinator, "CONFIRMATION_WINDOW", 0.6),
+    ):
+        with pytest.raises(HomeAssistantError) as error:
+            await change(entry)
+        assert "write_control" in repr(error.value.__dict__)
+        assert attempts == [CMD_USB_MODE, True][: 1 + noticed]
+        assert not runtime.control_available
+        device.ports.plug(device)
+        await wait_until(lambda: runtime.last_update_success)
+        # The old mode proves nothing yet: the change could still take effect.
+        assert runtime.data.raw["usb_mode"] == 1
+        assert runtime.control_state == ("confirming", None)
+        await wait_until(lambda: runtime.control_available)
+        await hass.async_block_till_done()
+    remove()
+    assert hass.states.is_state(entity, "UAC 2.0")
+    # The new mode was shown only as requested, until the change failed.
+    assert shown == [("UAC 1.0", True), ("unavailable", None), ("UAC 2.0", False)]
+    # Neither at that time nor later.
+    assert len(attempts) == 1 + noticed
+    assert device.changes == []
 
 
 @pytest.fixture
