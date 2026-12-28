@@ -12,7 +12,7 @@ INTEGRATION = ROOT / "custom_components/topping_control/translations"
 CARDS = ROOT / "custom_components/topping_control/frontend/translations"
 GUIDE = ROOT / "docs/translations.md"
 
-# The languages that the interface of Home Assistant 2026.12.3 offers. They are listed
+# The languages that the interface of Home Assistant 2026.12.4 offers. They are listed
 # here because the unit tests run without Home Assistant.
 # fmt: off
 LANGUAGES = [
