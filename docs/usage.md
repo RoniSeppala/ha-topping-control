@@ -390,7 +390,7 @@ data:
 
 ### Add, rename, import and export PEQ profiles
 
-Three actions work with whole profiles. Their target is also the sensor **PEQ maximum boost**. Over USB, they were tested from Home Assistant with a real DX5 II (V2.63) on 28 December 2026: export, rename, and a new profile while the device was sending its profiles. All values were stored. In the same test, selecting a profile, PEQ on and off, changes of filters and the preamp, and refusals also worked. Over Bluetooth, the three actions were tested with simulated devices only, and their commands with a real DX5 II. Deleting a profile is possible only in the TOPPING app.
+Three actions work with whole profiles. Their target is also the sensor **PEQ maximum boost**. Over USB, they were tested from Home Assistant with a real DX5 II (V2.63) on 28 December 2026: export, rename, and a new profile while the device was sending its profiles. All values were stored. In the same test, selecting a profile, PEQ on and off, changes of filters and the preamp, and refusals also worked. Over Bluetooth, the three actions were tested from Home Assistant with a real DX5 II (V2.63) on 27 December 2026, through a local adapter and an ESPHome proxy. Deleting a profile is possible only in the TOPPING app.
 
 **`topping_control.add_peq_profile`** writes a new profile to the next free slot. Without `text` it is flat: the preamp is 0 dB, and all ten filters are off.
 
@@ -490,7 +490,7 @@ actions:
 - Saving changes no setting and makes nothing louder, so it needs no volume limit. The [rules for louder levels](#changes-that-can-recall-a-louder-level) apply when you recall the scene.
 - The device must be awake and in PRE mode, and no other change may be running. Otherwise the action is refused and nothing is sent.
 - If the connection breaks at the wrong moment, the error says that the scene may or may not have been overwritten. Nothing is repeated. Save the scene again to be sure.
-- The commands were tested on a DX5 II, but the action has not been used with the device in Home Assistant yet.
+- The action was tested with a real DX5 II (V2.63) in a test installation of Home Assistant, over Bluetooth and over USB, but not yet in everyday use.
 
 ### Control state
 
@@ -537,7 +537,7 @@ The DAC has no known command for a media key, but the buttons A and B of its rem
 - **Mute** goes first, and other changes wait until the function is restored. **Press remote button A** and **B** and the scenes are refused during that time. While a change waits, further presses can be refused after ten keys, so that the change gets its turn.
 - With the option **Off**, the three buttons are removed.
 
-Tested with one DX5 II over a local Bluetooth adapter, in a test installation of Home Assistant: all three keys with the buttons A and B, quick and mixed presses, and a button that always has Play/Pause. The computer received every key once, and the original function was always restored, also after Home Assistant was killed during a press. VLC on Linux reacted to all three keys. Not tested: other players, an ESPHome proxy, the keys on the dashboard cards with the real device, a connection that is lost during a press, and everyday use.
+Tested with one DX5 II over a local Bluetooth adapter, in a test installation of Home Assistant: all three keys with the buttons A and B, quick and mixed presses, and a button that always has Play/Pause. The computer received every key once, and the original function was always restored, also after Home Assistant was killed during a press. VLC on Linux reacted to all three keys. In a later session the keys also worked from a card on a phone. Not tested: other players, an ESPHome proxy, a connection that is lost during a press, and everyday use.
 
 ## Device control
 
