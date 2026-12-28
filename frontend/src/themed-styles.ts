@@ -961,7 +961,8 @@ export const themedStyles = css`
         color: var(--on-accent);
     }
 
-    .profile-status:not(:has(p)) {
+    .profile-status:not(:has(p)),
+    .profile-reasons:not(:has(p)) {
         margin-top: -10px;
     }
 
@@ -1470,8 +1471,23 @@ export const themedStyles = css`
 
     /* The explanation of what cannot be controlled */
 
+    /* It stays on the page for screen readers, but takes no room without a text. */
     .notice:not(:has(p)) {
-        display: none;
+        margin-top: -16px;
+    }
+
+    .compact > .notice:not(:has(p)) {
+        margin-top: -12px;
+    }
+
+    /* Only for screen readers */
+    .announcement {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
     }
 
     .notice p {

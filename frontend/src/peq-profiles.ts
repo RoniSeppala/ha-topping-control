@@ -381,9 +381,11 @@ export class PeqProfiles {
                 )}
             </div>
             ${this._form ? this._renderForm(this._form) : nothing}
-            ${reason !== undefined && this._form?.kind !== "export" && !this._running
-                ? html`<p class="subtitle profile-reason">${reason}</p>`
-                : nothing}
+            <div class="profile-reasons" role="status">
+                ${reason !== undefined && this._form?.kind !== "export" && !this._running
+                    ? html`<p class="subtitle profile-reason">${reason}</p>`
+                    : nothing}
+            </div>
             ${this._renderStatus()}
         </div>`;
     }

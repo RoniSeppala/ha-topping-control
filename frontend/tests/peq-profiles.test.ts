@@ -406,8 +406,13 @@ describe("an update of the state", () => {
     it("does not rename another profile that moved into the slot", async () => {
         const [card, hass] = await start();
         await fillForm(card, "rename", "Dark");
+        // The region is there before its text, or a screen reader would not tell it.
+        const region = find(card, ".profile-reasons");
+        expect(region.getAttribute("role")).toBe("status");
+        expect(region.textContent?.trim()).toBe("");
         await update(card, sensor({ names: { EQ1: "Bright", EQ2: "Third" } }));
         expect(textOf(card, ".profile-reason")).toContain("another profile");
+        expect(find(card, ".profile-reason").parentElement).toBe(region);
         await click(card, ".profile-confirm");
         expect(hass.callService).not.toHaveBeenCalled();
     });

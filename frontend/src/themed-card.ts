@@ -1,6 +1,6 @@
 /** What the cards have in common: their parts, and the rules for each of them. */
 
-import { type TemplateResult, html, nothing } from "lit";
+import { type PropertyValues, type TemplateResult, html, nothing } from "lit";
 import { live } from "lit/directives/live.js";
 import { repeat } from "lit/directives/repeat.js";
 
@@ -63,6 +63,17 @@ export interface Choice {
     choose: () => void;
 }
 
+/** How long the volume must stay the same before a screen reader tells it. */
+const SETTLED_MS = 1000;
+/** How long the announcement stays on the page. */
+const ANNOUNCED_MS = 5000;
+
+/** The volume that a screen reader told last, or that the card had at first. */
+interface Heard {
+    shown: number | undefined;
+    mute: "muted" | "unknown" | undefined;
+}
+
 export abstract class ThemedCard extends BaseCard {
     static override styles = themedStyles;
 
@@ -76,12 +87,18 @@ export abstract class ThemedCard extends BaseCard {
     private _running: { action: Action } | undefined;
     /** Lists of enabled choices that were sent and not confirmed yet. */
     private _wantedChoices: Partial<Record<EnabledRole, string[]>> = {};
+    private _heard: Heard | undefined;
+    /** The volume that is told as soon as it has settled. */
+    private _next: Heard | undefined;
+    private _announcement = "";
+    private _announceTimer: ReturnType<typeof setTimeout> | undefined;
 
     protected override _findEntities(): void {
         const old = this._ids;
         super._findEntities();
         if (this._ids !== old) {
             this._wantedChoices = {};
+            this._wantedCrossfeed = undefined;
         }
     }
 
@@ -91,7 +108,85 @@ export abstract class ThemedCard extends BaseCard {
         if (config.device_id !== device) {
             // The press belongs to the other device.
             this._running = undefined;
+            this._crossfeedKind = "cPresets";
+            this._forgetAnnouncement();
         }
+    }
+
+    override disconnectedCallback(): void {
+        super.disconnectedCallback();
+        this._forgetAnnouncement();
+    }
+
+    protected override updated(changed: PropertyValues): void {
+        super.updated(changed);
+        this._checkAnnouncement();
+    }
+
+    protected override renderAnnouncement(): TemplateResult | typeof nothing {
+        return this.roles.includes("volume")
+            ? html`<div class="announcement" role="status">${this._announcement}</div>`
+            : nothing;
+    }
+
+    private _forgetAnnouncement(): void {
+        clearTimeout(this._announceTimer);
+        this._heard = this._next = undefined;
+        this._announcement = "";
+    }
+
+    /**
+     * Tell a changed volume once, when it is confirmed and has settled. Telling each step of a
+     * button or of the knob would say one level over the other. Mute is told at once.
+     */
+    private _checkAnnouncement(): void {
+        if (!this.isConnected) {
+            return;
+        }
+        const { shown, muted, mute, pending } = this._volumeView();
+        const now: Heard = { shown, mute: muted ? "muted" : this._muteUnknown ? "unknown" : undefined };
+        const old = this._heard;
+        const isOpen = !this._isLive() || this._drag !== undefined || pending || isPending(mute);
+        if (old && !isOpen && !isSameVolume(now, old) && (shown !== undefined || muted)) {
+            if (!this._next || !isSameVolume(now, this._next)) {
+                clearTimeout(this._announceTimer);
+                this._next = now;
+                this._announceTimer = setTimeout(
+                    () => this._announce(now),
+                    now.mute === old.mute ? SETTLED_MS : 0,
+                );
+            }
+            return;
+        }
+        if (this._next) {
+            clearTimeout(this._announceTimer);
+            this._next = undefined;
+            // An earlier announcement would stay otherwise.
+            this._announceTimer = setTimeout(() => this._clearAnnouncement(), ANNOUNCED_MS);
+        }
+        if (!isOpen) {
+            this._heard = now;
+        }
+    }
+
+    private _announce(heard: Heard): void {
+        const { level } = this._volumeView();
+        const words = [
+            heard.mute === "muted" ? text.muted : undefined,
+            heard.shown === undefined ? undefined : level,
+            heard.mute === "unknown" ? text.muteUnknown : undefined,
+        ];
+        this._heard = heard;
+        this._next = undefined;
+        this._announcement = words.filter(Boolean).join(" ");
+        this._announceTimer = setTimeout(() => this._clearAnnouncement(), ANNOUNCED_MS);
+        this.requestUpdate();
+    }
+
+    /** The level is on the page anyway, so it must not be read twice there. */
+    private _clearAnnouncement(): void {
+        this._announcement = "";
+        this.requestUpdate();
     }
 
     /** Whether the entity exists. One without a value stays visible, but dimmed. */
@@ -197,7 +292,6 @@ export abstract class ThemedCard extends BaseCard {
         const busy = pending || isPending(mute);
         return html`<span
             class="level"
-            aria-live=${this._drag ? "off" : "polite"}
             aria-busy=${busy ? "true" : "false"}
             title=${busy ? text.unconfirmed : nothing}
             >${this._levelText()}</span
@@ -665,7 +759,8 @@ export abstract class ThemedCard extends BaseCard {
         }
         return this._renderList(
             "crossfeed",
-            text.crossfeed,
+            // The switch next to it has the name alone.
+            `${text.crossfeed}: ${text.preset}`,
             usable ? options : [],
             active,
             usable,
@@ -704,7 +799,7 @@ export abstract class ThemedCard extends BaseCard {
         if (going && preset && option !== undefined && current) {
             await this._call(preset.role, "select_option", { option });
         }
-        if (this._wantedCrossfeed === name) {
+        if (this._wantedCrossfeed === name && this._ids === ids) {
             this._wantedCrossfeed = undefined;
         }
         this.requestUpdate();
@@ -933,6 +1028,10 @@ export abstract class ThemedCard extends BaseCard {
         }
         this.requestUpdate();
     }
+}
+
+function isSameVolume(one: Heard, other: Heard): boolean {
+    return one.shown === other.shown && one.mute === other.mute;
 }
 
 /** The state of a button is the time of its last press, so an unknown one can be pressed. */
