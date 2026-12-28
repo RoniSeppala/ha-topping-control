@@ -73,6 +73,10 @@ MAX_EVENT_DELAY = 2
 # Recorded: a wake at the device ends mute without an event, and the status reports
 # that up to about a second later.
 WAKE_SETTLE = 1.5
+# When the last change that was sent and lost has taken effect, by device.
+_CHANGE_SETTLES: HassKey[dict[str | None, float]] = HassKey(
+    "topping_control_change_settles"
+)
 # Between two looks at whether the DAC is on USB.
 PRESENCE_INTERVAL = 2
 # A look normally takes milliseconds. Nothing else waits longer for it.
@@ -123,11 +127,10 @@ class PersistentMonitor:
         self._returning = False
         self._return_at = 0.0
         self._return_wait = RETURN_WAITS[0]
-        # When the last change that was sent and lost has taken effect.
-        self._change_settles_at = 0.0
         # Until then, a failure of Bluetooth belongs to a new aptX setting.
         self._bluetooth_unstable = 0.0
         self._loop = asyncio.get_running_loop()
+        self._change_settles = coordinator.hass.data.setdefault(_CHANGE_SETTLES, {})
         self._wake = asyncio.Event()
         self._first: asyncio.Future[DeviceStatus | CommunicationError] = (
             self._loop.create_future()
@@ -601,7 +604,7 @@ class PersistentMonitor:
                 # The monitor has to read a status when the time is over.
                 self._wake.set()
             if was_submitted and session.failure is not None:
-                self._change_settles_at = self._loop.time() + (
+                self._change_settles[self.coordinator.identity] = self._loop.time() + (
                     SCENE_SETTLE if command in SCENE_COMMANDS else RECALL_SETTLE
                 )
             if was_submitted and command == CMD_APTX:
@@ -946,8 +949,6 @@ class PersistentMonitor:
             return
         self.target = target
         self.coordinator.drop_requests()
-        # The device may still be applying a change, and does not report every effect.
-        self._wake_settled_at = max(self._wake_settled_at, self._change_settles_at)
 
     def _hold_bluetooth(self, until: float) -> None:
         """Do not try Bluetooth while the device restarts one of its connections."""
@@ -1044,6 +1045,12 @@ class PersistentMonitor:
             self._full_status_at = None
             self._healthy_since = None
             self._presence = None
+            # The device may still be applying a change, and does not report every
+            # effect. This also applies to the same connection, and after a reload.
+            self._wake_settled_at = max(
+                self._wake_settled_at,
+                self._change_settles.get(self.coordinator.identity, 0.0),
+            )
             self._session = session = create_session(
                 self.target,
                 self._on_event,

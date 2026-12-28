@@ -910,6 +910,41 @@ async def test_the_first_status_waits_for_a_change_that_was_lost(
 
 
 @KINDS
+@pytest.mark.parametrize("way", ["reconnect", "reload"])
+async def test_the_same_connection_also_waits_for_a_lost_change(
+    hass: HomeAssistant, dac: Dac, kind: str, way: str
+) -> None:
+    """Otherwise unmuting would rely on the level from before the change."""
+    entry = await start(hass, dac, kind)
+    runtime = entry.runtime_data
+    loop = asyncio.get_running_loop()
+    dac.refused = {OTHER[kind]: "backend_failure"}
+    dac.held = CMD_SCENE_1
+    with (
+        patch.object(persistent, "SCENE_SETTLE", 0.4),
+        patch.object(persistent, "BACKOFF", (60,)),
+    ):
+        request = hass.async_create_task(runtime.async_run_action(CMD_SCENE_1))
+        await dac.entered.wait()
+        # The device takes the scene, but applies it later and without a report.
+        dac.faults[CMD_SCENE_1] = "dropped"
+        dac.held = None
+        started = loop.time()
+        loop.call_later(0.25, dac.raw.update, {"volume": 60})
+        if way == "reload":
+            assert await hass.config_entries.async_reload(entry.entry_id)
+        else:
+            runtime.reconnect()
+        dac.release.set()
+        assert "muted" in await failed(request)
+        await taken_over(entry, dac, kind)
+    assert loop.time() - started > 0.35
+    runtime = entry.runtime_data
+    assert runtime.data.raw["volume"] == 60
+    assert runtime.data.raw["is_mute"] == 1
+
+
+@KINDS
 @pytest.mark.parametrize("lost_at", [334, 326])
 async def test_a_peq_edit_that_is_lost(
     hass: HomeAssistant,
