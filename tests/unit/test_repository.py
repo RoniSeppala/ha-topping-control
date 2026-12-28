@@ -68,13 +68,23 @@ def test_installation_metadata() -> None:
         assert struct.unpack(">II", icon[16:24]) == (size, size)
 
 
-def test_ci_runs_every_browser() -> None:
+def test_ci_runs_every_browser_test() -> None:
+    """Every browser has a job for each part of its tests, and none is missing."""
     config = (ROOT / "frontend/e2e/playwright.config.ts").read_text(encoding="utf-8")
     workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
     projects = re.findall(r'\{ name: "(\w+)"', config)
-    matrix = re.findall(r"^ +browser: \[(.+)\]$", workflow, re.MULTILINE)
+    jobs = re.findall(
+        r"^ +- \{ browser: (\w+), part: (\d+)/(\d+) \}$", workflow, re.MULTILINE
+    )
     assert projects
-    assert [names.split(", ") for names in matrix] == [projects]
+    assert list(dict.fromkeys(browser for browser, _, _ in jobs)) == projects
+    for project in projects:
+        parts = [(part, total) for browser, part, total in jobs if browser == project]
+        count = len(parts)
+        assert parts == [(str(part), str(count)) for part in range(1, count + 1)]
+    script = (ROOT / "frontend/e2e/run.sh").read_text(encoding="utf-8")
+    assert "E2E_PART: ${{ matrix.part }}" in workflow
+    assert '${E2E_PART:+"--shard=$E2E_PART"}' in script
 
 
 def reject_duplicate_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
