@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import random
 import struct
 import zlib
 from pathlib import Path
@@ -813,6 +814,50 @@ def test_continuous_decoder_budget_is_per_message() -> None:
     with pytest.raises(ProtocolError, match="frame count"):
         for sequence in range(129):
             decoder.feed_messages(struct.pack(">2sHH", b"\x5e\xc7", sequence, 1) + b"x")
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_random_damage_gives_a_whole_status_or_none(seed: int) -> None:
+    """Lose, repeat, swap, shorten and change notifications of two replies."""
+    source = random.Random(seed)
+    other = json.loads(RECORDED)
+    other["data"]["volume"] += 1
+    replies = [
+        numbered(encode(json.dumps(message).encode()), 60)
+        for message in (json.loads(RECORDED), other)
+    ]
+    expected = [STATUS, DeviceStatus(other["data"])]
+    session = other["session_id"]
+    found = failed = 0
+    for _ in range(300):
+        chunks = [*source.choice(replies), *source.choice(replies)]
+        for _ in range(source.randint(0, 3)):
+            at = source.randrange(len(chunks))
+            to = source.randrange(len(chunks))
+            match source.randrange(6):
+                case 0:
+                    del chunks[at]
+                case 1:
+                    chunks.insert(to, chunks[at])
+                case 2:
+                    chunks[at], chunks[to] = chunks[to], chunks[at]
+                case 3:
+                    chunks[at] = chunks[at][: source.randrange(len(chunks[at]) + 1)]
+                case 4:
+                    chunks[at] = source.randbytes(source.randrange(1, 40))
+                case _:
+                    data = bytearray(chunks[at] or b"\0")
+                    data[source.randrange(len(data))] ^= 1 << source.randrange(8)
+                    chunks[at] = bytes(data)
+        decoder = PersistentDecoder()
+        try:
+            for chunk in chunks:
+                for message in decoder.feed_messages(chunk, session_id=session):
+                    assert message in expected
+                    found += 1
+        except ProtocolError:
+            failed += 1
+    assert found and failed
 
 
 def test_persistent_unrecognised_event_decoding_and_validation() -> None:
