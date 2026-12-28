@@ -292,6 +292,8 @@ async def test_an_interface_that_disappears_just_before_the_write(
 
     with (
         patch.object(usb_link._Link, "_write", disappear),
+        # The first status waits this long after a lost change, less than the window.
+        patch.object(persistent, "RECALL_SETTLE", 0.05),
         patch.object(coordinator, "CONFIRMATION_WINDOW", 0.6),
     ):
         with pytest.raises(HomeAssistantError) as error:
