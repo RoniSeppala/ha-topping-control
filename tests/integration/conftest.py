@@ -727,10 +727,10 @@ def pytest_collection_modifyitems(
 @pytest.fixture(autouse=True)
 def connection(
     request: pytest.FixtureRequest, hass: HomeAssistant, usb_ports: UsbPorts
-) -> Iterator[None]:
+) -> Iterator[str]:
     """Let the simulated device of a test be connected by USB."""
     if getattr(request, "param", "bluetooth") == "bluetooth":
-        yield
+        yield "bluetooth"
         return
     with usb_bridge.through_usb(hass, usb_ports, request.getfixturevalue("simulation")):
-        yield
+        yield "usb"

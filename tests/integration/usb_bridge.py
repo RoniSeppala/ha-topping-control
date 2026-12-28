@@ -30,7 +30,25 @@ from custom_components.topping_control.protocol import (
     DeviceStatus,
 )
 
-from .usb_dac import ACTIONS, EMPTY, REGISTERS, REQUEST, UsbDac, UsbPorts, report
+from .usb_dac import (
+    ACTIONS,
+    ACTIVE,
+    ADD,
+    EMPTY,
+    GET_PROFILES,
+    HEARTBEAT,
+    PEQ_ON,
+    PROFILES,
+    REGISTERS,
+    RENAME_INDEX,
+    RENAME_NAME,
+    REQUEST,
+    SELECT,
+    UsbDac,
+    UsbPorts,
+    profile,
+    report,
+)
 
 if TYPE_CHECKING:
     from .conftest import Simulation
@@ -38,6 +56,9 @@ if TYPE_CHECKING:
 MODULES = (
     "test_control",
     "test_interrupted",
+    "test_peq",
+    "test_peq_edit",
+    "test_peq_profiles",
     "test_persistent",
     "test_queue",
     "test_recall",
@@ -78,26 +99,44 @@ SKIPPED: dict[str, tuple[str, ...]] = {
         "test_unreconcilable_event_during_volume_preflight_fences_control[command 278]",
         "test_unsolicited_status_before_acknowledgement_fences_control",
     ),
-    "Reads or changes the PEQ, or begins with one of its events": (
-        "test_a_volume_revoked_by_the_device_ends_what_relies_on_it",
-        "test_merged_edits_are_all_answered",
-        "test_peq_notifications_update_and_expire",
-        "test_peq_range_uses_the_reported_slot",
-        "test_persistent_rapid_mute_toggles_reconcile_before_unmute",
-        "test_a_merged_edit_that_was_sent_answers_both_calls",
-        "test_an_interrupted_edit_is_answered",
-        "test_cancelled_service_call_releases_control[260-preflight]",
+    "Over USB, no command joins or separates the channels, and the device does not tell "
+    "whether they are joined. test_usb_peq.py changes one channel and both": (
+        "test_a_channel_reply_after_the_status_expired_and_the_next_edit",
+        "test_a_lost_connection_is_an_error_and_nothing_is_repeated[342]",
+        "test_a_missing_reply_is_an_error[342]",
+        "test_an_edit_that_ends_between_both_commands",
+        "test_another_slot_between_both_commands_is_refused",
+        "test_channels_are_separated_and_joined_again",
+        "test_every_difference_of_a_new_profile_is_an_error[other_channel]",
+    ),
+    "Over USB, reading the profiles decides whether a change was made, also without a "
+    "report. test_usb_peq.py has the tests": (
+        "test_a_missing_reply_is_an_error[326]",
+        "test_a_missing_reply_is_uncertain_and_nothing_is_repeated[silent-]",
+    ),
+    "Sends a new profile in two Bluetooth frames, or lets something arrive between "
+    "them. test_usb_peq.py interrupts an edit, a new profile and a new name over USB": (
+        "test_a_connection_that_cannot_carry_a_profile",
+        "test_a_failed_second_frame_ends_the_connection",
+        "test_a_message_that_begins_while_the_write_waits",
+        "test_an_end_between_both_frames",
+        "test_no_answer_goes_between_the_frames",
+    ),
+    "Names that a profile over USB cannot have, because each one is stored within its "
+    "profile and has at most 15 bytes": (
+        "test_doubtful_names_are_refused",
+        "test_names_follow_the_last_read",
+    ),
+    "Over USB, the status tells whether the PEQ is on, and only the number of a "
+    "selected profile is reported. test_usb_peq.py has the tests": (
         "test_control_right_after_a_peq_slot_change_survives_the_late_state",
-        "test_effects_need_a_limit_that_the_volume_respects[330-]",
-        "test_effects_need_a_limit_that_the_volume_respects[336-]",
-        "test_home_assistant_does_not_hold_mute_back",
+        "test_front_panel_messages_update_the_filters",
         "test_peq_and_crossfeed_changes_are_confirmed",
-        "test_persistent_dirty_session_reconciles_before_control[events2]",
-        "test_routing_unexpected_result_stops_control[input_peq_event]",
-        "test_sound_memory_modes_follow_the_rules_of_sound_effects[378-]",
-        "test_unexpected_peq_result_stops_control",
-        "test_unload_fences_pending_control_before_setter",
-        "test_unreconcilable_event_during_volume_preflight_fences_control[peq_index]",
+        "test_slot_boost_and_filters_are_read_without_any_setter",
+    ),
+    "A reply over USB does not name its request. Profiles that begin to arrive after a "
+    "request are the present ones, which test_usb_peq.py checks": (
+        "test_a_late_reply_does_not_answer_the_next_query",
     ),
     "Changes a setting whose register is not proven, such as aptX or the line mode. "
     "test_usb_link.py tries every other one": (
@@ -122,6 +161,7 @@ SKIPPED: dict[str, tuple[str, ...]] = {
     "Simulates how a Bluetooth connection is made or written to. test_usb_link.py has "
     "the same for the device file": (
         "test_cleanup_only_retry_while_paused",
+        "test_no_recovery_read_after_a_failed_cleanup",
         "test_failed_setup_is_translated",
         "test_pause_fences_late_backend_write",
         "test_persistent_session_endurance",
@@ -160,8 +200,10 @@ SKIPPED: dict[str, tuple[str, ...]] = {
     "Over USB, the whole status is read for a new sampling rate or an unknown value": (
         "test_front_panel_display_changes_update_the_controls",
         "test_sampling_report_updates_the_sensor_without_a_refresh",
+        "test_sampling_reports_do_not_block_control[True]",
     ),
     "Only the logged number or the reason in the text is another one over USB": (
+        "test_an_unnamed_slot_is_the_one_that_was_shown",
         "test_change_just_before_the_write_is_translated",
         "test_lost_and_recovered_connections_are_logged_once",
         "test_uncertain_control_recovers_read_only[missing]",
@@ -234,6 +276,13 @@ class BridgedDac(UsbDac):
         self.reported: dict[str, int] = {}
         self.volume: int | None = None
         self.on_request = self.identify
+        # The names that do not fit into a profile over USB, by a shorter one.
+        self.names: dict[str, str] = {}
+        # One channel of an edit, which the other one may follow at once.
+        self.first: tuple[int, dict[str, int]] | None = None
+        self.timer: asyncio.TimerHandle | None = None
+        # The reports of a change that the device of the test has not answered yet.
+        self.confirms: list[bytes] = []
 
     def identify(self) -> None:
         """Answer the first request, which a Bluetooth connection does not need."""
@@ -252,6 +301,131 @@ class BridgedDac(UsbDac):
         key = "enable" if command in SETTING_SWITCHES else name
         data = {} if name in ACTIONS else {key: value}
         self.requests.put_nowait((command, data))
+
+    def change_peq(self, register: int, value: int, count: int, index: int) -> None:
+        """Turn the writes to the registers of the PEQ into commands."""
+        if register == HEARTBEAT:
+            return
+        if register == GET_PROFILES:
+            self.requests.put_nowait((334, {}))
+        elif register == PEQ_ON:
+            self.requests.put_nowait((336, {"enable": value}))
+        elif register == SELECT:
+            self.requests.put_nowait((330, {"peq_index": value + 1}))
+        elif register == RENAME_INDEX:
+            self.send(report(register, value, count, index))
+            self.renamed = value
+        elif register in (RENAME_NAME, ADD):
+            self.send(report(register, value, count, index))
+            if index == 0:
+                self.parts = []
+            assert index == len(self.parts)
+            self.parts.append(value & 0xFFFFFFFF)
+            if len(self.parts) == count:
+                self.whole(count)
+        else:
+            self.hold(register, value)
+
+    def whole(self, count: int) -> None:
+        text = struct.pack("<4I", *self.parts[:4])[:15].rstrip(b"\0").decode()
+        if count == 4:
+            data = {"index": self.renamed, "name": text}
+            self.requests.put_nowait((340, data))
+            return
+        # The device selects the new profile, so it is the next one.
+        data = {"index": len(self.profiles), "name": text, "channel": 2}
+        data["filter_num"] = 10
+        for side, at in (("left", 4), ("right", 6)):
+            data[f"{side}_gain"] = {
+                "peq_index": len(self.profiles),
+                "l_or_r": (at - 4) // 2,
+                "enable": self.parts[at],
+                "gain": self.parts[at + 1],
+            }
+        for channel, (side, at) in enumerate((("left", 8), ("right", 41))):
+            data[f"{side}_filters"] = [
+                {
+                    "peq_index": len(self.profiles),
+                    "fir_index": number,
+                    "l_or_r": channel,
+                    **read_filter(self.parts[at + 3 * number : at + 3 * number + 3]),
+                }
+                for number in range(10)
+            ]
+        self.requests.put_nowait((332, data))
+
+    def hold(self, register: int, value: int) -> None:
+        """Collect the values of a channel, and join both channels if they are equal."""
+        self.held[register] = value
+        preamp = register > 0x9C00
+        if (register % 2) if preamp else (register & 0xFF) % 5:
+            self.send(report(register, value))
+            return
+        size = 2 if preamp else 5
+        start = register - size + 1
+        values = [self.held.pop(start + number) for number in range(size)]
+        channel = ((start & 0xFF) - 1) // size
+        data = {"peq_index": self.active, "l_or_r": channel}
+        if preamp:
+            data = {**data, "enable": values[1], "gain": values[0]}
+        else:
+            band, (kind, frequency, gain, quality, on) = (start >> 8) - 0x91, values
+            data = {"peq_index": self.active, "fir_index": band, "l_or_r": channel}
+            data |= {"enable": on, "type": kind, "frequency": frequency}
+            data |= {"gain": gain, "q_val": quality}
+        command = 328 if preamp else 326
+        first, self.first = self.first, None
+        if self.timer is not None:
+            self.timer.cancel()
+        self.confirms.append(report(register, value))
+        if channel == 1 and first == (command, {**data, "l_or_r": 0}):
+            self.edit(command, {**data, "l_or_r": 2})
+            return
+        assert first is None
+        if channel == 0:
+            self.first = command, data
+            self.timer = self.ports.loop.call_later(0.02, self.edit_first)
+        else:
+            self.edit(command, data)
+
+    def edit_first(self) -> None:
+        assert self.first is not None
+        first, self.first = self.first, None
+        self.edit(*first)
+
+    def edit(self, command: int, data: dict[str, int]) -> None:
+        if data["l_or_r"] != 2:
+            # Over USB, every channel has its own registers.
+            self.requests.put_nowait((342, {"channel": data["l_or_r"]}))
+        self.requests.put_nowait((command, data))
+
+    def send_profiles(self, content: dict[str, Any]) -> None:
+        """Send the content of a PEQ message like an upload."""
+        peq = content["peq"]
+        readable = peq["index"] in range(10)
+        self.profiles = []
+        for name in content["names"]:
+            short = name
+            if len(name.encode()) > 15:
+                short = f"Long {zlib.crc32(name.encode()):08x}"
+                self.names[short] = name
+            self.profiles.append(profile(short))
+        if readable:
+            self.active = peq["index"]
+        numbers = self.profiles[self.active]
+        for number, side in enumerate(("left", "right")):
+            gain = peq["gain"][side]
+            numbers[4 + 2 * number : 6 + 2 * number] = [gain["enable"], gain["gain"]]
+            for place, item in enumerate(peq["filters"][side]):
+                at = (8, 41)[number] + 3 * place
+                numbers[at : at + 3] = [
+                    item["enable"] + 256 * item["type"] + 65536 * (item["gain"] % 256),
+                    item["frequency"] if readable else 0,
+                    item["q_val"],
+                ]
+        reports = self.upload_reports()
+        assert reports[1][5:7] == PROFILES.to_bytes(2, "big")
+        self.send(*reports)
 
     async def forward(self, gatt: Any) -> None:
         try:
@@ -314,8 +488,10 @@ class BridgedDac(UsbDac):
             return
         if command in SCENES and message["session_id"]:
             self.send(report(SCENES[command], 1))
-        if command in (330, 334, 336, 413):
-            # The PEQ and the input levels are not read over USB.
+        if command == 413:
+            # test_usb_peq.py has the tests of the input levels.
+            return
+        if self.pass_on_peq(command, data, bool(message["session_id"])):
             return
         for field, value in data.items():
             if field == "volume" and command in (262, 264):
@@ -331,6 +507,35 @@ class BridgedDac(UsbDac):
                 self.volume = value
             register = REGISTERS.get(field, OTHER.get(field, UNKNOWN))
             self.send(EMPTY, report(register, int(value)))
+
+    def pass_on_peq(self, command: int, data: dict[str, Any], answers: bool) -> bool:
+        """Report what a message about the PEQ says, if it is one."""
+        if command == 330:
+            if answers:
+                self.send(report(SELECT, data["peq_index"] - 1))
+            else:
+                self.active = data["peq_index"] - 1
+                self.send(report(ACTIVE, self.active, index=1))
+        elif command == 336:
+            self.peq_on = int(data["enable"])
+            self.send(report(PEQ_ON, self.peq_on))
+        elif command == 334 and answers:
+            self.send_profiles(data)
+        elif command == 334:
+            # Only the number of the profile is reported by itself.
+            if data["peq"]["index"] in range(10):
+                self.active = data["peq"]["index"]
+            self.send(report(ACTIVE, self.active, index=1))
+        elif command in (326, 328, 342):
+            if command != 342:
+                confirms, self.confirms = self.confirms, []
+                self.send(*confirms)
+        elif command == 340:
+            if answers:
+                self.report_active()
+        elif command != 332:
+            return False
+        return True
 
     def send(self, *reports: bytes) -> None:
         """Hand over at once, as the tests expect it, and without the thread.
@@ -366,6 +571,11 @@ class BridgedDac(UsbDac):
             self.stop()
 
     def stop(self) -> None:
+        if self.timer is not None:
+            self.timer.cancel()
+        self.first = None
+        self.held.clear()
+        self.confirms.clear()
         if self.work is not None:
             self.work.cancel()
 
@@ -373,6 +583,18 @@ class BridgedDac(UsbDac):
         if data != REQUEST:
             assert self.on_request != self.identify, "Written to an unknown device"
         super().receive(data)
+
+
+def read_filter(numbers: list[int]) -> dict[str, int]:
+    settings, frequency, quality = numbers
+    gain = settings >> 16
+    return {
+        "enable": settings & 0xFF,
+        "type": settings >> 8 & 0xFF,
+        "frequency": frequency,
+        "gain": gain - 256 if gain > 127 else gain,
+        "q_val": quality,
+    }
 
 
 @contextmanager
@@ -413,6 +635,7 @@ def through_usb(
             result: DeviceStatus = await session.read_status(self)
             return result
 
+    read_name = usb_protocol._read_name
     ranges: dict[int, Collection[int]] = {
         **usb_protocol.WRITABLE,
         **{
@@ -426,6 +649,13 @@ def through_usb(
         # The tests check the rules with all values that Bluetooth accepts. Which of
         # them may be written to a real device is checked in test_usb_protocol.py.
         patch.object(usb_protocol, "WRITABLE", ranges),
+        # The names of the tests are longer than a name over USB can be.
+        patch.object(
+            usb_protocol,
+            "_read_name",
+            lambda numbers: dac.names.get(name := read_name(numbers), name),
+        ),
+        patch.object(usb_link, "PROFILE_WAIT", 0.3),
     ):
         yield
     # No connection was made by Bluetooth.

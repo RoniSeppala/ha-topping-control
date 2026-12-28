@@ -288,7 +288,7 @@ def project_edit(state: PeqState, edit: PeqEdit) -> PeqState:
     if edit.profile is not None and edit.profile != state.profile(edit.slot):
         # The device moves the later profiles up when one is deleted.
         raise _refused(ErrorText("peq_slot_changed"))
-    if state.together is None:
+    if state.more_filters or (state.together is None and not state.by_channel):
         raise _refused(ErrorText("peq_unknown"))
     if edit.channel == BOTH and state.left != state.right:
         raise _refused(ErrorText("peq_channels_differ"))
@@ -296,14 +296,14 @@ def project_edit(state: PeqState, edit: PeqEdit) -> PeqState:
         state,
         left=state.left if edit.channel == RIGHT else _edited(state.left, edit),
         right=state.right if edit.channel == LEFT else _edited(state.right, edit),
-        together=edit.channel == BOTH,
+        together=None if state.by_channel else edit.channel == BOTH,
     )
 
 
 def edit_requests(state: PeqState, expected: PeqState, edit: PeqEdit) -> list[Request]:
     """Return the commands of an edit, which are sent in this order."""
     requests: list[Request] = []
-    if edit.channel != BOTH or not state.together:
+    if not state.by_channel and (edit.channel != BOTH or not state.together):
         # Which single channel is selected is not reported, so it is always selected.
         requests.append((CMD_PEQ_CHANNEL, {"channel": edit.channel}))
     channel = expected.right if edit.channel == RIGHT else expected.left
@@ -416,8 +416,9 @@ def _validate_new(
         profile.channel,
         (*state.names, (slot, profile.name)),
         slot,
-        True,
+        None if state.by_channel else True,
         (*names, profile.name),
+        state.by_channel,
     )
     return expected, [(CMD_PEQ_PROFILE, _profile_data(len(names), profile))]
 

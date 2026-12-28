@@ -7,28 +7,40 @@ toppingctl (https://github.com/gjcourt/toppingctl).
 
 import hashlib
 import hmac
-from collections.abc import Collection, Mapping, Sequence
-from dataclasses import dataclass, field
+from collections import Counter
+from collections.abc import Collection, Iterable, Mapping, Sequence
+from dataclasses import dataclass, field, replace
 from enum import Enum
 from types import MappingProxyType
+from typing import Any
 
+from .peq import FILTERS, SLOTS, PeqState, parse_peq
 from .protocol import (
     _EVENT_FIELDS,
     CMD_BALANCE,
     CMD_BUTTON_A,
     CMD_BUTTON_B,
+    CMD_PEQ_FILTER,
+    CMD_PEQ_PREAMP,
+    CMD_PEQ_PROFILE,
+    CMD_PEQ_RENAME,
+    CMD_PEQ_SLOT,
     CMD_SAVE_SCENE_1,
     CMD_SAVE_SCENE_2,
     CMD_SCENE_1,
     CMD_SCENE_2,
     CMD_VOLUME,
     CONTROL_ARGUMENTS,
+    LEVEL_MINIMUM,
     ROUTING_FIELDS,
     DeviceStatus,
+    InputLevel,
+    PeqReply,
     ProtocolError,
     StatusEvent,
     UnrecognisedEvent,
     _parse_status_message,
+    build_request,
 )
 
 REPORT_SIZE = 16
@@ -44,9 +56,28 @@ STATUS_REQUEST = _REPORT_NUMBER + bytes.fromhex("2233100101710c00000000000066770
 
 SETTINGS = 0x710C
 SERIAL_NUMBER = 0x7133
-# Input level and spectrum. The author of toppingctl recorded them as a constant
-# stream. They are no settings, so they must not cause a status request.
-_METERS = (0x7130, 0x7131)
+# Input level and spectrum, about 48 groups a second. They are no settings, so they must
+# not cause a status request.
+_METERS = {0x7130: 2, 0x7131: 8}
+LEVEL_REPORTS = sum(_METERS.values())
+# Requests that change nothing: more input levels, and the PEQ profiles.
+_HEARTBEAT, _GET_PROFILES = 0x7134, 0x1120
+
+PEQ_ENABLED = 0x7132
+_PROFILES = 0x1106
+_ACTIVE_PROFILE = 0x1206
+_SELECT_PROFILE = 0x110E
+_ADD_PROFILE = 0x110B
+_RENAME_INDEX, _RENAME_NAME = 0x110C, 0x110D
+_PREAMP = 0x9C00
+# Reported when a program, also this one, changes a profile. Deleting is 110a, and is
+# never sent.
+_PROFILE_CHANGES = frozenset((*range(0x110A, 0x110E), *range(0x9101, _PREAMP + 5)))
+# The numbers of one profile in an upload, and how many of them a new one has.
+_PROFILE_SIZE, _NEW_PROFILE_SIZE = 78, 74
+_NAME_BYTES = 15
+_LEFT_FILTERS, _RIGHT_FILTERS = 8, 41
+_FIR = 3
 
 _NAME_RECORDS = range(1, 9)
 # The records of SETTINGS that are numbers, by their name over Bluetooth.
@@ -96,13 +127,14 @@ _SETTINGS_FIELDS = {
 }
 # These records have one bit for the chosen value: 1 << value.
 _CHOICE_FIELDS = {43: "convolution", 44: "simple"}
-# Registers that follow with one record each. The meaning of the last two is unknown.
+# Registers that follow with one record each. Whether the PEQ is on is no part of a status
+# over Bluetooth, and the meaning of the last one is unknown.
 _FOLLOWING_FIELDS = {
     0x713E: "remote_mute",
     0x713F: "peq_options",
     0x7140: "pcm_options",
     0x7141: "crossfeed_options",
-    0x7132: None,
+    PEQ_ENABLED: None,
     0x7138: None,
 }
 _COUNTS = {SETTINGS: 52, SERIAL_NUMBER: 12}
@@ -168,6 +200,7 @@ CHANGES: Mapping[int, tuple[str, Evidence]] = MappingProxyType(
         0x712B: ("crossfeed_type", Evidence.VERIFIED),
         0x712C: ("convolution", Evidence.VERIFIED),
         0x712D: ("simple", Evidence.VERIFIED),
+        PEQ_ENABLED: ("enable", Evidence.VERIFIED),
         0x713A: ("dim_screen_timeout", Evidence.VERIFIED),
         0x713B: ("dim_screen_type", Evidence.VERIFIED),
         0x713C: ("trigger_out", Evidence.VERIFIED),
@@ -241,6 +274,7 @@ WRITABLE: Mapping[int, Collection[int]] = MappingProxyType(
         0x712B: range(3),
         0x712C: (0, 1),
         0x712D: range(4),
+        PEQ_ENABLED: (0, 1),
         # Save the scenes C1 and C2.
         0x7135: (1,),
         0x7136: (1,),
@@ -278,14 +312,22 @@ COMMAND_REGISTERS: Mapping[int, int] = MappingProxyType(
 # Recorded: the device does not report these, or only sometimes. Only a full status
 # shows whether the setting was changed.
 UNREPORTED = frozenset({0x7125, 0x7126, 0x712B, 0x7135, 0x7136})
+# The commands of the PEQ that build_change() sends besides those above. Selecting one
+# channel (342) is not among them: over USB, every channel has its own registers.
+PEQ_CHANGES = frozenset(
+    {CMD_PEQ_SLOT, CMD_PEQ_FILTER, CMD_PEQ_PREAMP, CMD_PEQ_PROFILE, CMD_PEQ_RENAME}
+)
 # Recorded reports of registers that are no known setting, or whose meaning is only
-# inferred, and that belong to the change of another one.
-_PEQ_REPORTS = frozenset({0x1204, 0x1206, 0x7132})
+# inferred, and that belong to the change of another one. The slot, and whether the PEQ
+# is on, are events with a value, which the shared session allows.
+PEQ_REPORTS = frozenset({0x1204})
 SIDE_REPORTS: Mapping[int, frozenset[int]] = MappingProxyType(
     {
         0x7101: frozenset({0x1114, 0x712A}),
-        0x7105: _PEQ_REPORTS,
-        0x7122: _PEQ_REPORTS,
+        0x7105: PEQ_REPORTS,
+        0x7122: PEQ_REPORTS,
+        PEQ_ENABLED: PEQ_REPORTS,
+        _SELECT_PROFILE: PEQ_REPORTS,
     }
 )
 
@@ -320,8 +362,19 @@ class WriteReport:
     event: StatusEvent | UnrecognisedEvent | None = field(default=None, compare=False)
 
 
+@dataclass(frozen=True)
+class SupersededProfiles:
+    """Somebody else's upload ended, which may have replaced the requested one."""
+
+
 type UsbMessage = (
-    DeviceStatus | SupersededReply | WriteReport | StatusEvent | UnrecognisedEvent
+    DeviceStatus
+    | SupersededReply
+    | PeqReply
+    | SupersededProfiles
+    | WriteReport
+    | StatusEvent
+    | UnrecognisedEvent
 )
 
 
@@ -387,6 +440,22 @@ def serial_fingerprint(records: Sequence[Record], key: bytes) -> str | None:
     return hmac.new(key, serial, hashlib.sha256).hexdigest()
 
 
+def _frame(register: int, value: int, count: int = 1, index: int = 1) -> bytes:
+    """Encode one number for the device, with a checksum where it needs one."""
+    checked = register in _CHECKED
+    contents = (
+        bytes((_FROM_DEVICE, count, 0 if checked else index))
+        + register.to_bytes(2, "big")
+        + (value & 0xFFFFFFFF).to_bytes(4, "big")
+    )
+    checksum = _checksum(contents) if checked else bytes(2)
+    return _REPORT_NUMBER + _START + contents + checksum + _END
+
+
+HEARTBEAT = _frame(_HEARTBEAT, 1)
+PROFILES_REQUEST = _frame(_GET_PROFILES, 1)
+
+
 def build_write(register: int, value: int) -> bytes:
     """Encode a change of a register, and refuse everything that is not WRITABLE."""
     if (
@@ -396,14 +465,338 @@ def build_write(register: int, value: int) -> bytes:
         or value not in WRITABLE[register]
     ):
         raise ProtocolError("invalid_command", "Unsupported USB register or value")
-    checked = register in _CHECKED
-    contents = (
-        bytes((_FROM_DEVICE, 1, 0 if checked else 1))
-        + register.to_bytes(2, "big")
-        + value.to_bytes(4, "big", signed=True)
+    return _frame(register, value)
+
+
+# A filter (91 is the first one) or the preamp (9c) of one channel (0 is the left one).
+type Group = tuple[int, int]
+
+
+@dataclass(frozen=True)
+class UsbWrite:
+    """The frames of one change, which must be written together and in this order."""
+
+    # Each with the pause after it in seconds.
+    frames: tuple[tuple[bytes, float], ...] = field(repr=False)
+    # The report that stands for the reply.
+    register: int
+    # It can be a part of a name.
+    value: int = field(repr=False)
+    # What the device can report before it. These reports prove nothing.
+    before: tuple[tuple[int, int], ...] = field(default=(), repr=False)
+    # Whether the change is confirmed only by reading the profiles, so that a missing
+    # report does not matter.
+    read_back: bool = False
+
+
+def _group(register: int) -> tuple[Group, bool] | None:
+    """Return what a register of an edit belongs to, and whether it is the on value."""
+    band, sub = register >> 8, (register & 0xFF) - 1
+    size = 2 if band == _PREAMP >> 8 else 5
+    if band not in range(0x91, (_PREAMP >> 8) + 1) or sub not in range(2 * size):
+        return None
+    return (band, sub // size), sub % size == size - 1
+
+
+def edit_groups(command: int, data: Mapping[str, Any]) -> list[Group]:
+    """Return the filters or preamps that an edit writes, one for each channel."""
+    band = _PREAMP >> 8
+    if command == CMD_PEQ_FILTER:
+        band = 0x91 + data["fir_index"]
+    sides = (0, 1) if data["l_or_r"] == 2 else (data["l_or_r"],)
+    return [(band, side) for side in sides]
+
+
+def _group_values(group: Group, data: Mapping[str, Any]) -> list[tuple[int, int]]:
+    """Return all registers and values of a filter or preamp, with the on value last."""
+    band, side = group
+    fields = ["gain", "enable"]
+    if band != _PREAMP >> 8:
+        fields = ["type", "frequency", "gain", "q_val", "enable"]
+    first = (band << 8) + side * len(fields)
+    return [(first + place, data[name]) for place, name in enumerate(fields, 1)]
+
+
+def _present(group: Group, state: PeqState | None) -> dict[str, int]:
+    """Return the values that a filter or preamp has now, as checked arguments."""
+    band, side = group
+    if state is None or band == 0x91 + FILTERS:
+        # The eleventh filter is never written.
+        raise ProtocolError("invalid_command", "Unknown value held by the device")
+    channel = state.right if side else state.left
+    data = {"peq_index": state.slot - 1}
+    if band == _PREAMP >> 8:
+        command = CMD_PEQ_PREAMP
+        data |= {"l_or_r": side, "enable": channel.enabled, "gain": channel.gain}
+    else:
+        command = CMD_PEQ_FILTER
+        item = channel.filters[band - 0x91]
+        data |= {"fir_index": band - 0x91, "l_or_r": side, "enable": item.enabled}
+        data |= {"type": item.type, "frequency": item.frequency_hz}
+        data |= {"gain": item.gain, "q_val": item.q_val}
+    data["enable"] = int(data["enable"])
+    build_request(command, 1, data)
+    return data
+
+
+def _edit(
+    command: int,
+    data: Mapping[str, Any],
+    held: Collection[Group],
+    state: PeqState | None,
+) -> UsbWrite:
+    """Write a whole filter or preamp of the active profile, for one or both channels.
+
+    The device holds every value back until the on value of the same channel, which is
+    therefore the last one. All values are written, also those that stay the same: a
+    value that somebody else has left there would otherwise take effect with ours.
+
+    What is held for another filter did not take effect in one test of each case. As a
+    precaution, those filters still get their present values again, before the first on
+    value.
+    """
+    values: list[tuple[int, int]] = []
+    groups = edit_groups(command, data)
+    for group in groups:
+        others = sorted(
+            other for other in held if other[1] == group[1] and other not in groups
+        )
+        parts = [_group_values(other, _present(other, state)) for other in others]
+        parts.append(_group_values(group, data))
+        values += [item for part in parts for item in part[:-1]]
+        values += [part[-1] for part in parts]
+    return UsbWrite(
+        tuple((_frame(register, value), 0) for register, value in values),
+        *values[-1],
+        tuple(values[:-1]),
+        read_back=True,
     )
-    checksum = _checksum(contents) if checked else bytes(2)
-    return _REPORT_NUMBER + _START + contents + checksum + _END
+
+
+def _name_numbers(name: object, last: int) -> list[int]:
+    """Return a name as 4 numbers, whose 16th byte has another meaning."""
+    assert isinstance(name, str)
+    text = name.encode()
+    # A letter with an accent takes 2 bytes, so a valid name may still not fit.
+    if len(text) > _NAME_BYTES:
+        raise ProtocolError("invalid_command", "Too long name of a USB profile")
+    text = text.ljust(_NAME_BYTES, b"\0") + bytes((last,))
+    return [int.from_bytes(text[at : at + 4], "little") for at in range(0, 16, 4)]
+
+
+def _filter_numbers(item: Mapping[str, int]) -> tuple[int, int, int]:
+    settings = item["enable"] | item["type"] << 8 | (item["gain"] & 0xFF) << 16
+    return settings, item["frequency"], item["q_val"]
+
+
+# The filter 11, which the device does not use, as it was written.
+_LAST_FILTER = {"enable": 0, "type": 1, "gain": 0, "frequency": 1000, "q_val": 7070}
+
+
+def _new_profile(data: Mapping[str, Any]) -> UsbWrite:
+    """Write a whole profile. The device selects it and reports its number."""
+    numbers = _name_numbers(data["name"], FILTERS)
+    for side in ("left", "right"):
+        gain = data[f"{side}_gain"]
+        numbers += [gain["enable"], gain["gain"]]
+    for side in ("left", "right"):
+        for item in (*data[f"{side}_filters"], _LAST_FILTER):
+            numbers += _filter_numbers(item)
+    assert len(numbers) == _NEW_PROFILE_SIZE
+    return UsbWrite(
+        tuple(
+            # As recorded: a pause after every 10th.
+            (_frame(_ADD_PROFILE, number, len(numbers), at), 0.02 * (at % 10 == 9))
+            for at, number in enumerate(numbers)
+        ),
+        _ACTIVE_PROFILE,
+        data["index"],
+        tuple((_ADD_PROFILE, number) for number in numbers),
+        read_back=True,
+    )
+
+
+def _rename(data: Mapping[str, Any], state: PeqState | None) -> UsbWrite:
+    """Write a name. After its values, the device may report the active profile again.
+
+    Nothing else ends the wait early, because every value is reported at once. If that
+    report arrives later, among the profiles, they are read once more.
+    """
+    if state is None:
+        raise ProtocolError("invalid_command", "Unknown active USB profile")
+    numbers = _name_numbers(data["name"], 0)
+    return UsbWrite(
+        (
+            (_frame(_RENAME_INDEX, data["index"]), 0.05),
+            *(
+                (_frame(_RENAME_NAME, number, len(numbers), at), 0)
+                for at, number in enumerate(numbers)
+            ),
+        ),
+        _ACTIVE_PROFILE,
+        state.slot - 1,
+        (
+            (_RENAME_INDEX, data["index"]),
+            *((_RENAME_NAME, number) for number in numbers),
+        ),
+        read_back=True,
+    )
+
+
+def build_change(
+    command: int,
+    arguments: Mapping[str, Any],
+    held: Collection[Group] = (),
+    state: PeqState | None = None,
+) -> UsbWrite:
+    """Encode a command of the shared session, and refuse what has no evidence.
+
+    An edit also needs what the device may still hold back. An edit and a new name need
+    the present profile.
+    """
+    if command in PEQ_CHANGES:
+        # The same limits as over Bluetooth.
+        build_request(command, 1, arguments)
+        if command == CMD_PEQ_PROFILE:
+            return _new_profile(arguments)
+        if command == CMD_PEQ_RENAME:
+            return _rename(arguments, state)
+        if command == CMD_PEQ_SLOT:
+            # Counted from 0 here.
+            index = arguments["peq_index"] - 1
+            return UsbWrite(
+                ((_frame(_SELECT_PROFILE, index), 0),), _SELECT_PROFILE, index
+            )
+        return _edit(command, arguments, held, state)
+    if (register := COMMAND_REGISTERS.get(command)) is None:
+        raise ProtocolError("invalid_command", "Unsupported USB command")
+    # An action has no argument.
+    value = next(iter(arguments.values()), 1)
+    return UsbWrite(((build_write(register, value), 0),), register, value)
+
+
+def is_level_report(report: bytes) -> bool:
+    """Whether a report is part of an input level, without checking it."""
+    return int.from_bytes(report[5:7], "big") in _METERS
+
+
+def parse_level(reports: Sequence[bytes]) -> InputLevel | None:
+    """Read one group of level reports, or return None if it is not complete."""
+    try:
+        records = [parse_report(report) for report in reports]
+    except ProtocolError:
+        # Nothing depends on a level, and the next one follows at once.
+        return None
+    if [
+        (item.opcode, item.register, item.count, item.index)
+        for item in records
+        if item is not None
+    ] != [
+        (_FROM_DEVICE, register, count, index)
+        for register, count in _METERS.items()
+        for index in range(count)
+    ]:
+        return None
+    values = [item.value for item in records if item is not None]
+    # The right channel comes first. The next number has no known meaning.
+    right, left = (
+        int.from_bytes(values[0][at : at + 2], "big", signed=True) for at in (0, 2)
+    )
+    # Inferred: the bands begin with the low byte, because the unused bytes of the last
+    # number are the high ones.
+    bands = b"".join(value[::-1] for value in values[_METERS[0x7130] :])[:30]
+    left, right, *rest = (
+        max(LEVEL_MINIMUM, min(0, value))
+        for value in (left, right, *(byte - 256 * (byte > 127) for byte in bands))
+    )
+    return InputLevel(left, right, tuple(rest))
+
+
+def _read_filters(numbers: Sequence[int]) -> list[dict[str, int | None]]:
+    """Read the filters of one channel, with unknown content as it is."""
+    result = []
+    for at in range(0, len(numbers), _FIR):
+        settings, frequency, quality = numbers[at : at + _FIR]
+        gain = settings >> 16
+        result.append(
+            {
+                "enable": settings & 0xFF,
+                "type": settings >> 8 & 0xFF,
+                # The fourth byte is always 0. Otherwise the filter is not understood.
+                "gain": None if gain > 0xFF else gain - 0x100 * (gain > 0x7F),
+                "frequency": frequency,
+                "q_val": quality,
+            }
+        )
+    return result
+
+
+def _read_name(numbers: Iterable[int]) -> str:
+    """Read a name, which the device cuts after 15 bytes, even within a letter."""
+    text = b"".join(number.to_bytes(4, "little") for number in numbers)[:_NAME_BYTES]
+    return text.partition(b"\0")[0].decode("utf-8", errors="ignore")
+
+
+def read_profiles(profiles: Sequence[Sequence[int]], active: int) -> PeqState | None:
+    """Return the active profile and all names, checked like those over Bluetooth."""
+    if active not in range(len(profiles)):
+        return None
+    numbers = profiles[active]
+    names = [_read_name(profile[:4]) for profile in profiles]
+    left = _read_filters(numbers[_LEFT_FILTERS:_RIGHT_FILTERS])
+    right = _read_filters(numbers[_RIGHT_FILTERS:_NEW_PROFILE_SIZE])
+    state = parse_peq(
+        {
+            "names": names,
+            "peq": {
+                "index": active,
+                "name": names[active],
+                "gain": {
+                    "left": {"enable": numbers[4], "gain": numbers[5]},
+                    "right": {"enable": numbers[6], "gain": numbers[7]},
+                },
+                "filters": {"left": left[:FILTERS], "right": right[:FILTERS]},
+            },
+        }
+    )
+    if state is None:
+        return None
+    return replace(
+        state,
+        by_channel=True,
+        # Only a value of 0 is known to mean that it is not used.
+        more_filters=any(side[FILTERS]["enable"] for side in (left, right)),
+    )
+
+
+@dataclass
+class _Upload:
+    """The profiles that are arriving."""
+
+    # Whether it began after our request, so that it shows the present.
+    requested: bool
+    numbers: list[int] = field(default_factory=list, repr=False)
+
+    @property
+    def place(self) -> tuple[int, int]:
+        """The count and index of the next report."""
+        if (at := len(self.numbers)) < 2:
+            return 2, at
+        return _PROFILE_SIZE, (at - 2) % _PROFILE_SIZE
+
+    @property
+    def complete(self) -> bool:
+        return (
+            len(self.numbers) > 1
+            and len(self.numbers) == 2 + self.numbers[0] * _PROFILE_SIZE
+        )
+
+    @property
+    def profiles(self) -> list[list[int]]:
+        return [
+            self.numbers[at : at + _PROFILE_SIZE]
+            for at in range(2, len(self.numbers), _PROFILE_SIZE)
+        ]
 
 
 class UsbDecoder:
@@ -432,14 +825,32 @@ class UsbDecoder:
         self._reported: dict[int, int] = {}
         self._superseded = False
         self._written: tuple[int, int] | None = None
+        # Values of the same change, whose reports mean nothing.
+        self._written_before: Counter[tuple[int, int]] = Counter()
+        # The active profile from 0, as last reported.
+        self._active: int | None = None
+        # It was reported again, which is an event unless an upload follows.
+        self._active_again = False
+        # The profiles were requested, and have changed since then.
+        self._wanted = False
+        self._torn = False
+        self._upload: _Upload | None = None
+        # The profiles have changed since the last request, and an event has said so.
+        self._outdated = False
+        # The filters and preamps with a value that the device may still hold back. The
+        # caller keeps them for the next connection.
+        self.held: set[Group] = set()
 
-    def expect(self, register: int, value: int) -> None:
+    def expect(
+        self, register: int, value: int, before: Iterable[tuple[int, int]] = ()
+    ) -> None:
         """Take the next report of this value for the reply. Call it at the write.
 
         If the change was refused after that, the report of somebody else's change would
         be taken for ours.
         """
         self._written = register, value
+        self._written_before = Counter(before)
 
     def value(self, register: int) -> int | None:
         """Return the last known value of a register."""
@@ -453,11 +864,68 @@ class UsbDecoder:
         self._superseded = False
         return STATUS_REQUEST
 
+    @property
+    def active_slot(self) -> int | None:
+        """Return the slot that was last reported as the active one, from 1."""
+        return None if self._active is None else self._active + 1
+
+    def request_profiles(self) -> bytes:
+        """Expect all profiles from now on, and return the request to write."""
+        if self._failed:
+            raise ProtocolError("invalid_command", "USB profiles not available")
+        self._wanted = True
+        if self._upload is None or not self._upload.requested:
+            # A repeated request does not make an upload better that is arriving.
+            self._torn = False
+        self._outdated = False
+        return PROFILES_REQUEST
+
+    def abandon_profiles(self) -> None:
+        """Ignore the profiles that were requested, also if they are arriving."""
+        self._wanted = False
+        if self._upload is not None:
+            self._upload.requested = False
+
+    def note_profile_change(self) -> StatusEvent | None:
+        """Tell once that the profiles have changed or may have."""
+        self._torn = True
+        if self._outdated or self._active is None or not self._synchronised:
+            return None
+        self._outdated = True
+        return self._active_event()
+
+    @property
+    def has_pending(self) -> bool:
+        """Whether an event waits until it is clear that no upload follows."""
+        return self._active_again
+
+    def take_pending(self) -> StatusEvent | None:
+        """Return the event for a profile that was reported again, if there is one."""
+        pending, self._active_again = self._active_again, False
+        return self._active_event() if pending else None
+
+    def _active_event(self) -> StatusEvent:
+        assert self._active is not None
+        # The same number can stand for another profile, so it is always passed on.
+        return StatusEvent("peq_index", self._active + 1, True)
+
     def note_gap(self) -> UnrecognisedEvent | None:
         """Reports may have been lost, so any setting can have changed unnoticed."""
         if self._position is not None:
             self._superseded = True
         return UnrecognisedEvent(0) if self._synchronised else None
+
+    def receive(self, report: bytes) -> list[UsbMessage]:
+        """Decode one report, and add an event that has waited for it."""
+        pending, self._active_again = self._active_again, False
+        message = self.feed(report)
+        messages: list[UsbMessage] = []
+        if pending and self._upload is None:
+            # Otherwise the report was only the beginning of an upload.
+            messages.append(self._active_event())
+        if message is not None:
+            messages.append(message)
+        return messages
 
     def feed(self, report: bytes) -> UsbMessage | None:
         """Decode one report. After an error, the decoder cannot be used again."""
@@ -483,9 +951,103 @@ class UsbDecoder:
                 raise ProtocolError("invalid_reply", "Unexpected USB status record")
             # Part of a reply that another program asked for.
             return None
-        if record.register in _METERS:
+        if record.register in (*_METERS, _HEARTBEAT, _GET_PROFILES):
             return None
+        if record.register == _PROFILES:
+            return self._add_profile(record)
+        if record.register == _ACTIVE_PROFILE:
+            return self._activate(record.number)
+        if record.register == _SELECT_PROFILE or record.register in _PROFILE_CHANGES:
+            return self._change_profile(record)
         return self._change(record)
+
+    def _add_profile(self, record: Record) -> PeqReply | SupersededProfiles | None:
+        """Collect an upload, which is complete and in order, or is none."""
+        place = (record.count, record.index)
+        if place == (2, 0):
+            # A second request can start it again.
+            self._upload = _Upload(self._wanted)
+        if (upload := self._upload) is None:
+            # The rest of one that began before.
+            return None
+        if place != upload.place or (place == (2, 0) and record.number > SLOTS):
+            self._upload = None
+            if upload.requested:
+                raise ProtocolError("invalid_reply", "Unexpected USB profile record")
+            return None
+        upload.numbers.append(record.number)
+        if not upload.complete:
+            return None
+        self._upload = None
+        if not upload.requested:
+            # The device may have dropped our request because of it.
+            return SupersededProfiles() if self._wanted else None
+        self._wanted = False
+        # What was written before the request has been reported by now, or never will be.
+        self._written_before.clear()
+        if self._written is not None and self._written[0] in (
+            _ACTIVE_PROFILE,
+            *_PROFILE_CHANGES,
+        ):
+            self._written = None
+        if self._torn or self._active is None:
+            # Some profiles can be from before a change and others from after it.
+            return PeqReply(None)
+        return PeqReply(read_profiles(upload.profiles, self._active))
+
+    def _activate(
+        self, active: int
+    ) -> WriteReport | StatusEvent | UnrecognisedEvent | None:
+        """Note which profile is active. An upload begins with the same report."""
+        if active not in range(SLOTS):
+            self._active = None
+            return UnrecognisedEvent(_ACTIVE_PROFILE) if self._synchronised else None
+        known, self._active = self._active, active
+        if self._upload is not None and known != active:
+            self._torn = True
+        if not self._synchronised:
+            return None
+        event = self._active_event()
+        if self._written == (_ACTIVE_PROFILE, active):
+            self._written = None
+            return WriteReport(event)
+        if known not in (None, active):
+            return event
+        if self._wanted and (self._upload is None or not self._upload.requested):
+            return None
+        if self._upload is not None:
+            self._torn = True
+            return event
+        if known is None:
+            return event
+        self._active_again = True
+        return None
+
+    def _change_profile(self, record: Record) -> UsbMessage | None:
+        """Tell our own change of a profile from somebody else's."""
+        change = record.register, record.number
+        if (found := _group(record.register)) is not None:
+            group, on = found
+            if on:
+                self.held.discard(group)
+            else:
+                self.held.add(group)
+        if self._matches(self._written, change):
+            self._written = None
+            return WriteReport()
+        for written in self._written_before:
+            if self._matches(written, change):
+                self._written_before -= Counter([written])
+                return None
+        if record.register == _SELECT_PROFILE:
+            # The number of the active profile follows.
+            return None
+        return self.note_profile_change()
+
+    @staticmethod
+    def _matches(written: tuple[int, int] | None, change: tuple[int, int]) -> bool:
+        """Compare a value that can be negative with a report."""
+        return written is not None and ((written[0], written[1] & 0xFFFFFFFF) == change)
 
     def _add(self, record: Record, position: int) -> UsbMessage | None:
         if record.register != SERIAL_NUMBER or self._serial_key is not None:

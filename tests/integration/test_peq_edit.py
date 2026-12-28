@@ -279,6 +279,7 @@ async def test_only_the_named_filter_changes(
     values: dict[str, object],
     stored: dict[str, int],
     setup_control: SetupControl,
+    connection: str,
 ) -> None:
     device = EditDevice()
     device.peq["peq_index"] = 5
@@ -301,7 +302,9 @@ async def test_only_the_named_filter_changes(
     assert (device.settings["volume"], device.mute) == (151, 0)
     # The attributes have the new values when the call returns.
     shown = attributes(hass, sensor)
-    assert shown["channels"] == ("together" if code == 2 else "separate")
+    joined = "together" if code == 2 else "separate"
+    # Over USB, the device does not tell whether both channels are joined.
+    assert shown["channels"] == (None if connection == "usb" else joined)
     for side in SIDES:
         item = device.slots[4]["filters"][side][2]
         assert shown[side]["filters"][2] == {

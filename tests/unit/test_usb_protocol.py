@@ -531,8 +531,9 @@ def test_only_some_registers_become_events() -> None:
     for register in range(0x7100, 0x7200):
         name, value = EVENTS.get(register, ("", 1))
         expected: object = UnrecognisedEvent(register)
-        if register in (0x710C, 0x7130, 0x7131, 0x7132, 0x7133, 0x7138):
-            # Parts of a reply with the known value, levels, and the serial number.
+        if register in (0x710C, 0x7130, 0x7131, 0x7132, 0x7133, 0x7134, 0x7138):
+            # Parts of a reply with the known value, levels and the request for them,
+            # and the serial number.
             expected = None
         elif name:
             expected = StatusEvent(
@@ -685,6 +686,7 @@ WRITES: dict[int, tuple[int, Sequence[int]]] = {
     0x712B: (396, [0, 1, 2]),
     0x712C: (398, [0, 1]),
     0x712D: (400, [0, 1, 2, 3]),
+    0x7132: (336, [0, 1]),
     0x7135: (401, [1]),
     0x7136: (402, [1]),
     0x713A: (403, [0, 10, 30, 60]),
@@ -700,11 +702,11 @@ RECORDED: list[dict[str, Any]] = json.loads(
     (Path(__file__).parent / "fixtures/dx5_ii_usb_write_evidence.json").read_bytes()
 )["writes"]
 # Recorded, but not allowed: the device replaced 10 and 12 with another function, 7106
-# was written only with the value it had, and 7132 is about the PEQ.
+# was written only with the value it had.
 REFUSED = {
     *((register, 10) for register in (0x7118, 0x7123, 0x7124, 0x713D)),
     *((register, 12) for register in (0x7118, 0x7123, 0x7124, 0x713D)),
-    *((0x7106, 1), (0x7132, 0), (0x7132, 1)),
+    (0x7106, 1),
 }
 # Numbers: samples of them were recorded, and they have the range that Bluetooth has.
 RANGES = {0x7102, 0x7116, 0x711B, 0x711C, 0x713F, 0x7140, 0x7141}

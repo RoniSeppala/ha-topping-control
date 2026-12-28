@@ -9,9 +9,11 @@ import logging
 import os
 import select
 import threading
+import time
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
+from contextlib import suppress
 from dataclasses import dataclass, field
 from pathlib import Path
 from secrets import token_hex
@@ -27,9 +29,16 @@ from .errors import ErrorText
 from .protocol import (
     CMD_BALANCE,
     CMD_INPUT,
+    CMD_PEQ_FILTER,
+    CMD_PEQ_PREAMP,
+    CMD_PEQ_PROFILE,
+    CMD_PEQ_STATE,
     CMD_STATUS,
+    PROFILE_COMMANDS,
     CommandAcknowledgement,
     DeviceStatus,
+    InputLevel,
+    PeqReply,
     ProtocolError,
     StatusEvent,
     UnrecognisedEvent,
@@ -48,14 +57,25 @@ from .transport import (
 from .usb_protocol import (
     COMMAND_REGISTERS,
     EMPTY_REPORT,
+    HEARTBEAT,
+    LEVEL_REPORTS,
+    PEQ_CHANGES,
+    PEQ_ENABLED,
+    PEQ_REPORTS,
     SAMPLING,
     SIDE_REPORTS,
     UNREPORTED,
+    Group,
+    SupersededProfiles,
     SupersededReply,
     UsbDecoder,
     UsbMessage,
+    UsbWrite,
     WriteReport,
-    build_write,
+    build_change,
+    edit_groups,
+    is_level_report,
+    parse_level,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -82,8 +102,22 @@ MAX_WAITING = 2048
 BATCH = 128
 # How long to wait before a status that a change has overtaken is read again.
 SUPERSEDED_DELAY = 0.1
+# An upload of the profiles begins with the active one, and the rest follows at once.
+UPLOAD_FOLLOWS = 0.05
 # How long to wait for the reports of a change that the device does not always report.
+# After a new name, the active profile came once within 0.05 s, and mostly not at all.
 UNREPORTED_WAIT = 0.25
+# The same after a new profile. Recorded once: 0.35 s after the first of its values.
+# The profiles are read after that in any case.
+PROFILE_WAIT = 2
+# The device sends input levels for up to 12 s after each heartbeat.
+HEARTBEAT_INTERVAL = 5
+# How often to look whether somebody wants the levels.
+LEVEL_CHECK = 1
+# Of about 48 levels a second, only the newest one is handed on this often, which is as
+# many as Bluetooth has.
+LEVEL_INTERVAL = 0.08
+type _Message = DeviceStatus | PeqReply | WriteReport | StatusEvent | UnrecognisedEvent
 # These have the same meaning for the shared session as a new balance. Register 0
 # stands for lost reports, of which one can have been about the balance.
 _BALANCE_REPORTS = (0, 0x7116)
@@ -201,11 +235,13 @@ class _Link:
         device: UsbDevice,
         on_reports: Callable[[_Link, list[bytes], bool], None],
         on_end: Callable[[_Link, str], None],
+        on_level: Callable[[InputLevel], None],
     ) -> None:
         self._loop = asyncio.get_running_loop()
         self._device = device
         self._on_reports = on_reports
         self._on_end = on_end
+        self._on_level = on_level
         self._worker = ThreadPoolExecutor(1, thread_name_prefix="topping_control usb")
         self._file: int | None = None
         self._reader: threading.Thread | None = None
@@ -219,6 +255,8 @@ class _Link:
         self._gap = False
         self._ended: str | None = None
         self._scheduled = False
+        # The newest complete input level, until the event loop takes it.
+        self._level: InputLevel | None = None
         self.is_open = False
 
     async def open(self) -> None:
@@ -226,9 +264,14 @@ class _Link:
         await asyncio.wrap_future(self._worker.submit(self._open))
         self.is_open = not self._stopped
 
-    def write(self, data: bytes) -> Future[None]:
-        """Write at once. If this is cancelled before it has begun, nothing is sent."""
-        return self._worker.submit(self._write, data)
+    def write(self, *frames: tuple[bytes, float]) -> Future[None]:
+        """Write at once, with the given pause in seconds after each frame.
+
+        If this is cancelled before it has begun, nothing is sent. After that, all of it
+        is sent: the device would hold a part of an edit back, and apply it with the
+        next one.
+        """
+        return self._worker.submit(self._write, frames)
 
     def stop(self) -> None:
         """Ignore everything from now on, and let the reader end."""
@@ -265,11 +308,14 @@ class _Link:
         reader.start()
         self._reader = reader
 
-    def _write(self, data: bytes) -> None:
+    def _write(self, frames: Sequence[tuple[bytes, float]]) -> None:
         if self._stopped or self._file is None:
             raise OSError(errno.ENODEV, "Not open")
-        if os.write(self._file, data) != len(data):
-            raise OSError(errno.EIO, "Incomplete write")
+        for data, pause in frames:
+            if os.write(self._file, data) != len(data):
+                raise OSError(errno.EIO, "Incomplete write")
+            if pause:
+                time.sleep(pause)
 
     def _close(self) -> None:
         if self._reader is not None:
@@ -297,6 +343,8 @@ class _Link:
         for poll in (both, stop):
             poll.register(self._stop, select.POLLIN)
         both.register(file, select.POLLIN)
+        group: list[bytes] = []
+        level_at = 0.0
         while True:
             events = dict(both.poll())
             reports: list[bytes] = []
@@ -308,8 +356,19 @@ class _Link:
                         self._hand_over(reports)
                         return "disconnected"
                     count += 1
-                    if report != EMPTY_REPORT:
+                    if report == EMPTY_REPORT:
+                        continue
+                    if not is_level_report(report):
                         reports.append(report)
+                        continue
+                    # Not with the others, so that they never wait for a level.
+                    group = [*group[1 - LEVEL_REPORTS :], report]
+                    if (
+                        time.monotonic() - level_at >= LEVEL_INTERVAL
+                        and (level := parse_level(group)) is not None
+                    ):
+                        level_at = time.monotonic()
+                        self._hand_over_level(level)
             except BlockingIOError:
                 if events.get(file, 0) & (select.POLLERR | select.POLLHUP):
                     self._hand_over(reports)
@@ -342,7 +401,21 @@ class _Link:
             return False
         return True
 
+    def _hand_over_level(self, level: InputLevel) -> None:
+        with self._lock:
+            waiting, self._level = self._level, level
+        if waiting is None:
+            # The event loop can be closed.
+            with suppress(RuntimeError):
+                self._loop.call_soon_threadsafe(self._deliver_level)
+
     # In the event loop.
+
+    def _deliver_level(self) -> None:
+        with self._lock:
+            level, self._level = self._level, None
+        if level is not None and not self._stopped:
+            self._on_level(level)
 
     def _deliver(self) -> None:
         if self.deliver():
@@ -377,13 +450,15 @@ def _for_session(
     return event
 
 
+# What each device may still hold back, by the fingerprint of its serial number.
+_HELD: HassKey[dict[str, set[Group]]] = HassKey(f"{DOMAIN}_usb_held")
+
+
 class UsbSession(DeviceSession):
     """A connection to a DX5 II on the USB ports of this computer."""
 
     capabilities = Capabilities(
-        commands=frozenset(COMMAND_REGISTERS),
-        peq=False,
-        levels=False,
+        commands=PEQ_CHANGES | COMMAND_REGISTERS.keys(),
         plain_replies=True,
         unreported=frozenset(
             command
@@ -404,10 +479,30 @@ class UsbSession(DeviceSession):
         # The reports that belong to the last change, and the control that made it.
         self._side: frozenset[int] = frozenset()
         self._side_of: object = None
+        # The profiles that can be reported as active because of the last change.
+        self._slots: set[int | None] = set()
+        # Hands on a profile that was reported again.
+        self._repeated: asyncio.TimerHandle | None = None
+        self._heartbeat: asyncio.TimerHandle | None = None
+        self._heartbeat_at: float | None = None
+
+    def check_live(self) -> None:
+        """Hand on what still waits before anybody relies on the present state."""
+        self._hand_on_repeated()
+        super().check_live()
+
+    def _hand_on_repeated(self) -> None:
+        """Pass on a profile that was reported again, and with which no upload began."""
+        if self._repeated is not None:
+            self._repeated.cancel()
+            self._repeated = None
+        if self._accepting and (event := self._decoder.take_pending()) is not None:
+            self._dispatch([event])
 
     def _fail(self, failure: CommunicationError) -> None:
         if self._accepting:
             self._cancel_timers()
+            self._stop_background()
             if self._link is not None:
                 self._link.stop()
         super()._fail(failure)
@@ -442,6 +537,11 @@ class UsbSession(DeviceSession):
             try:
                 await self._identify(device, secret)
                 if key and self._decoder.fingerprint == key:
+                    # What an interrupted edit has left there is still known.
+                    held = hass.data.setdefault(_HELD, {}).setdefault(key, set())
+                    held |= self._decoder.held
+                    self._decoder.held = held
+                    self._check_levels()
                     return
             except CommunicationError as error:
                 if self.failure is not None or len(devices) == 1:
@@ -458,7 +558,9 @@ class UsbSession(DeviceSession):
         self._decoder = UsbDecoder(secret)
         self._superseded = 0
         try:
-            self._link = link = _Link(device, self._on_reports, self._on_end)
+            self._link = link = _Link(
+                device, self._on_reports, self._on_end, self._on_level
+            )
         except OSError:
             # Too many open files.
             raise CommunicationError(
@@ -469,7 +571,7 @@ class UsbSession(DeviceSession):
             await self._step("connect", link.open(), OPEN_TIMEOUT, self.lost)
             await self._step(
                 "write_status",
-                asyncio.wrap_future(link.write(self._decoder.request_status())),
+                asyncio.wrap_future(link.write((self._decoder.request_status(), 0))),
                 transport.WRITE_TIMEOUT,
                 self.lost,
             )
@@ -489,55 +591,118 @@ class UsbSession(DeviceSession):
     async def _transmit(self, request: transport._Request) -> None:
         link = self._link
         assert link is not None
-        payload, register, value = b"", 0, 0
-        if request.command != CMD_STATUS:
-            register = COMMAND_REGISTERS[request.command]
-            # An action has no argument.
-            argument = next(iter(request.arguments.values()), 1)
-            assert type(argument) is int
-            value = argument
+        # What has already arrived counts for the change and the checks before the write.
+        while link.deliver():
+            pass
+        self.check_live()
+        change: UsbWrite | None = None
+        if request.command not in (CMD_STATUS, CMD_PEQ_STATE):
             try:
-                payload = build_write(register, value)
+                change = build_change(
+                    request.command,
+                    request.arguments,
+                    self._decoder.held,
+                    None if self.peq is None else self.peq.shown,
+                )
             except ProtocolError as error:
                 _LOGGER.debug("Transaction %d: %s", self.number, error)
                 raise ControlRejected(
                     ErrorText("control_unavailable"), "control", "not_ready"
                 ) from None
-        # What has already arrived counts for the checks before the write.
-        while link.deliver():
-            pass
-        self.check_live()
         self._submit(request)
         self._superseded = 0
-        if register:
-            self._side = SIDE_REPORTS.get(register, frozenset())
-            if request.command == CMD_INPUT and self._decoder.value(0x7122) == 0:
-                # Inferred: the PEQ follows the input, as it does with the output.
-                self._side = SIDE_REPORTS[0x7105]
-            self._side_of = self._control_events
-            self._decoder.expect(register, value)
-        else:
-            payload = self._decoder.request_status()
-        # The writing thread has nothing else to do, so it begins at once.
-        await asyncio.wrap_future(link.write(payload))
-        if register in UNREPORTED and not request.response.done():
-            self._unreported = self._loop.call_later(
-                UNREPORTED_WAIT, self._assume_written, request.response
+        if change is None:
+            data = (
+                self._decoder.request_status()
+                if request.command == CMD_STATUS
+                else self._decoder.request_profiles()
             )
+            await asyncio.wrap_future(link.write((data, 0)))
+            return
+        self._expect(request.command, change)
+        if request.command in (CMD_PEQ_FILTER, CMD_PEQ_PREAMP):
+            # Until the device reports the on value, a part of it may be held back.
+            self._decoder.held.update(edit_groups(request.command, request.arguments))
+        # The writing thread has nothing else to do, so it begins at once.
+        await asyncio.wrap_future(link.write(*change.frames))
+        if (
+            change.read_back or change.register in UNREPORTED
+        ) and not request.response.done():
+            timer = self._unreported = self._loop.call_later(
+                PROFILE_WAIT if request.command == CMD_PEQ_PROFILE else UNREPORTED_WAIT,
+                self._assume_written,
+                request.response,
+            )
+            request.response.add_done_callback(lambda _: timer.cancel())
+
+    def _expect(self, command: int, change: UsbWrite) -> None:
+        """Note which reports belong to a change that is written now."""
+        self._side = SIDE_REPORTS.get(change.register, frozenset())
+        self._slots = set()
+        if command == CMD_INPUT and self._decoder.value(0x7122) == 0:
+            # Inferred: the PEQ follows the input, as it does with the output.
+            self._side = SIDE_REPORTS[0x7105]
+        elif change.read_back:
+            # The profiles are read after it, and all of them are compared.
+            self._slots = {self._decoder.active_slot}
+            if command in PROFILE_COMMANDS:
+                # Recorded: besides the values, at most the profile that is active then,
+                # maybe late. A reading that began before that still has the old one.
+                self._slots.add(change.value + 1)
+            else:
+                self._side = PEQ_REPORTS
+        self._side_of = self._control_events
+        self._decoder.expect(change.register, change.value, change.before)
 
     def _assume_written(self, response: asyncio.Future[Any]) -> None:
-        """Go on without a report. The status that is read next decides."""
+        """Go on without a report. What is read next decides."""
         self._unreported = None
         if self._accepting and not response.done():
             response.set_result(CommandAcknowledgement(self._command, 1))
 
     def _accompanies(self, message: StatusEvent | UnrecognisedEvent) -> bool:
-        if not isinstance(message, UnrecognisedEvent):
-            return False
+        ours = self._side_of is self._control_events
+        if isinstance(message, StatusEvent):
+            return (
+                ours and message.field == "peq_index" and message.value in self._slots
+            )
         # The sampling rate changes with the music, whatever is being controlled.
-        return message.command == SAMPLING or (
-            self._side_of is self._control_events and message.command in self._side
-        )
+        return message.command == SAMPLING or (ours and message.command in self._side)
+
+    def _abandon_query(self) -> None:
+        self._decoder.abandon_profiles()
+        self._cancel_timers()
+
+    # The input levels, which the device sends only while it is asked for them.
+
+    def _check_levels(self) -> None:
+        """Ask for more levels in time, but only while somebody looks at them."""
+        self._heartbeat = self._loop.call_later(LEVEL_CHECK, self._check_levels)
+        now = self._loop.time()
+        if (
+            self._link is not None
+            and self.levels is not None
+            and self.levels.answers
+            # A change comes first.
+            and not self._request_active
+            and (
+                self._heartbeat_at is None
+                or now - self._heartbeat_at >= HEARTBEAT_INTERVAL
+            )
+        ):
+            self._heartbeat_at = now
+            # A lost device is noticed by the reader, and a lost heartbeat is harmless.
+            self._link.write((HEARTBEAT, 0))
+
+    def _stop_background(self) -> None:
+        for timer in (self._heartbeat, self._repeated):
+            if timer is not None:
+                timer.cancel()
+        self._heartbeat = self._repeated = None
+
+    def _on_level(self, level: InputLevel) -> None:
+        if self._accepting and self.levels is not None:
+            self.levels.receive(level)
 
     def _on_reports(self, link: _Link, reports: list[bytes], gap: bool) -> None:
         if link is not self._link or not self._accepting:
@@ -546,6 +711,10 @@ class UsbSession(DeviceSession):
         if first is None:
             with self._validating():
                 self._dispatch(self._with_reply(self._decode(link, reports, gap)))
+            if self._decoder.has_pending and self._repeated is None:
+                self._repeated = self._loop.call_later(
+                    UPLOAD_FOLLOWS, self._hand_on_repeated
+                )
             return
         # Before the device is known to be the right one, only its status matters.
         try:
@@ -564,23 +733,32 @@ class UsbSession(DeviceSession):
         if not self._first.done():
             self._first.set_exception(CommunicationError(message, stage, reason))
 
-    def _decode(
-        self, link: _Link, reports: list[bytes], gap: bool
-    ) -> list[DeviceStatus | WriteReport | StatusEvent | UnrecognisedEvent]:
-        """Decode reports, and repeat a status request that a change has overtaken."""
+    def _decode(self, link: _Link, reports: list[bytes], gap: bool) -> list[_Message]:
+        """Decode reports, and repeat a request whose reply something has overtaken."""
         decoded: list[UsbMessage | None] = []
         if gap:
             decoded.append(self._decoder.note_gap())
-        decoded += [self._decoder.feed(report) for report in reports]
-        messages: list[
-            DeviceStatus | WriteReport | StatusEvent | UnrecognisedEvent
-        ] = []
+            decoded.append(self._decoder.note_profile_change())
+        for report in reports:
+            decoded += self._decoder.receive(report)
+        messages: list[_Message] = []
         for message in decoded:
             if isinstance(message, SupersededReply):
                 self._superseded += 1
                 self._cancel_timers()
                 self._again = self._loop.call_later(
-                    SUPERSEDED_DELAY, self._request_again, link
+                    SUPERSEDED_DELAY,
+                    self._request_again,
+                    link,
+                    self._decoder.request_status,
+                )
+            elif isinstance(message, SupersededProfiles):
+                self._cancel_timers()
+                self._again = self._loop.call_later(
+                    SUPERSEDED_DELAY,
+                    self._request_again,
+                    link,
+                    self._decoder.request_profiles,
                 )
             elif isinstance(message, StatusEvent | UnrecognisedEvent):
                 messages.append(_for_session(message))
@@ -590,7 +768,7 @@ class UsbSession(DeviceSession):
 
     def _with_reply(
         self,
-        messages: list[DeviceStatus | WriteReport | StatusEvent | UnrecognisedEvent],
+        messages: list[_Message],
     ) -> list[transport._Message]:
         """Take the report of the written value for the reply to the change.
 
@@ -598,17 +776,28 @@ class UsbSession(DeviceSession):
         """
         result: list[transport._Message] = []
         for message in messages:
+            if isinstance(message, DeviceStatus):
+                self._note_enabled()
             if not isinstance(message, WriteReport):
                 result.append(message)
-            elif self.awaiting_response and self._command != CMD_STATUS:
+            elif self.awaiting_response and self._command not in (
+                CMD_STATUS,
+                CMD_PEQ_STATE,
+            ):
                 result.append(CommandAcknowledgement(self._command, 1))
             elif message.event is not None:
                 # Too late for a reply, or somebody else has made the same change.
                 result.append(_for_session(message.event))
         return result
 
-    def _request_again(self, link: _Link) -> None:
-        """Repeat a status request. The time limit of the first one still applies."""
+    def _note_enabled(self) -> None:
+        """Take from a status whether the PEQ is on, which Bluetooth does not tell."""
+        value = self._decoder.value(PEQ_ENABLED)
+        if self.peq is not None and value in (0, 1):
+            self.peq.report("enable", value)
+
+    def _request_again(self, link: _Link, request: Callable[[], bytes]) -> None:
+        """Repeat a request. The time limit of the first one still applies."""
         self._again = None
         if link is not self._link or not self._accepting:
             return
@@ -617,7 +806,7 @@ class UsbSession(DeviceSession):
             if not result.cancelled() and result.exception() is not None:
                 self._loop.call_soon_threadsafe(self._on_end, link, "backend_failure")
 
-        link.write(self._decoder.request_status()).add_done_callback(written)
+        link.write((request(), 0)).add_done_callback(written)
 
     def _cancel_timers(self) -> None:
         for timer in (self._again, self._unreported):
@@ -647,6 +836,7 @@ class UsbSession(DeviceSession):
 
     async def _close(self, timeout: float) -> bool:
         self._cancel_timers()
+        self._stop_background()
         if self._link is None:
             return True
         if not await self._link.close(timeout):

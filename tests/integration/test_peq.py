@@ -466,7 +466,7 @@ async def test_a_recalled_slot_is_read_and_does_not_keep_the_device_muted(
 ) -> None:
     device = PeqDevice()
     device.recalled_slot[command] = 6
-    device.boosts[6] = 200
+    device.boosts[6] = 120
     entry = await setup_control(
         device.configure, mode, loud_changes="limits", max_volume_hpa_bal=140
     )
@@ -482,7 +482,8 @@ async def test_a_recalled_slot_is_read_and_does_not_keep_the_device_muted(
     await known_slot(entry, 6)
     assert entry.runtime_data.control_available
     assert hass.states.is_state(entities["peq_index_control"], "EQ6")
-    assert hass.states.is_state(entities["peq_boost"], "20.0")
+    # Over USB, the filters are read after the number of the slot.
+    await wait_until(lambda: hass.states.is_state(entities["peq_boost"], "12.0"))
 
 
 @MODES
