@@ -49,6 +49,7 @@ CMD_MUTE = 260
 CMD_INPUT = 262
 CMD_OUTPUT = 264
 CMD_APTX = 268
+CMD_USB_MODE = 272
 CMD_REMOTE = 270
 CMD_STATUS = 278
 CMD_LINE_OUT = 288
@@ -141,7 +142,7 @@ _KEY_FUNCTIONS = {
 # (docs/control-protocol.md, "Setters for the remaining settings").
 SETTING_OPTIONS: dict[int, tuple[str, dict[int, str]]] = {
     266: ("audio_bt_enable", {0: "off", 1: "on", 2: "bluetooth_input_only"}),
-    272: ("usb_mode", {0: "UAC 1.0", 1: "UAC 2.0"}),
+    CMD_USB_MODE: ("usb_mode", {0: "UAC 1.0", 1: "UAC 2.0"}),
     274: ("brightness_type", {0: "low", 1: "medium", 2: "high"}),
     284: (
         "filter",

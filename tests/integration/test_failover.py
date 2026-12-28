@@ -40,9 +40,11 @@ from custom_components.topping_control.const import (
     DOMAIN,
 )
 from custom_components.topping_control.protocol import (
+    CMD_APTX,
     CMD_BUTTON_A,
     CMD_BUTTON_A_FUNCTION,
     CMD_INPUT,
+    CMD_LINE_OUT,
     CMD_MUTE,
     CMD_PEQ_STATE,
     CMD_POWER,
@@ -117,6 +119,7 @@ class Dac:
         self.faults: dict[int, str] = {}
         # Why a kind of connection cannot be opened.
         self.refused: dict[str, str] = {}
+        self.attempts = 0
         # Connections of these kinds cannot be closed.
         self.stuck: set[str] = set()
         # Stops the next command, or the next attempt to connect.
@@ -141,6 +144,9 @@ class Dac:
             for _, kind, command, data in self.log
             if command not in (CMD_STATUS, CMD_PEQ_STATE)
         ]
+
+    def apply(self, command: int, data: Mapping[str, object]) -> None:
+        self.raw.update({"volume": 110} if command == CMD_SCENE_1 else data)
 
     async def devices(self, _: HomeAssistant) -> list[int]:
         self.looks += 1
@@ -194,6 +200,7 @@ class Link(transport.DeviceSession):
 
     async def connect(self, hass: HomeAssistant, key: str) -> None:
         dac = self.dac
+        dac.attempts += 1
         assert key == {USB: FINGERPRINT, BLUETOOTH: ADDRESS}[self.kind]
         await dac.hold(self.kind)
         if self.kind == USB and not dac.plugged:
@@ -231,7 +238,7 @@ class Link(transport.DeviceSession):
             "dropped",
             "silent",
         ):
-            dac.raw.update({"volume": 110} if command == CMD_SCENE_1 else data)
+            dac.apply(command, data)
         if fault in ("lost", "dropped"):
             dac.lose(self.kind)
         elif fault != "silent":
@@ -514,6 +521,38 @@ async def test_both_with_a_bad_contact_do_not_replace_each_other_all_the_time(
         await wait_until(lambda: entry.runtime_data.last_update_success)
 
 
+@pytest.mark.parametrize("lasts", [False, True])
+async def test_usb_cannot_be_opened_directly_after_it_appears(
+    hass: HomeAssistant, dac: Dac, lasts: bool
+) -> None:
+    """Recorded: the system refuses it for 0.1 s. Only a longer refusal is a problem."""
+    entry = await start(hass, dac)
+    runtime = entry.runtime_data
+    usb = runtime.monitor.targets[0]
+    failures: list[str] = []
+    with (
+        patch.object(persistent, "USB_READY_TIME", 0.1 if lasts else 60),
+        patch.object(
+            runtime, "note_failure", lambda error: failures.append(error.reason)
+        ),
+    ):
+        dac.refused = {USB: "usb_no_access", BLUETOOTH: "no_connectable_device"}
+        dac.unplug()
+        await wait_until(lambda: not dac.open)
+        dac.plug += 1
+        dac.plugged = True
+        if lasts:
+            await wait_until(lambda: "usb_no_access" in failures)
+            assert runtime.monitor._failures[usb] > 0
+        else:
+            attempts = dac.attempts
+            await wait_until(lambda: dac.attempts > attempts + 5)
+            assert "usb_no_access" not in failures
+        # Bluetooth stays away, as it would otherwise take over.
+        del dac.refused[USB]
+        await taken_over(entry, dac, USB)
+
+
 async def test_the_setup_tries_both(hass: HomeAssistant, dac: Dac) -> None:
     dac.refused[USB] = "usb_no_access"
     entry = add_entry(hass)
@@ -652,6 +691,107 @@ async def test_a_lost_power_change_is_uncertain_until_a_status_shows_it(
         dac.session.receive(StatusEvent("is_on", 0))
     await wait_until(lambda: runtime.control_state == ("standby", None))
     assert [command for _, command, _ in dac.changes] == [CMD_POWER]
+
+
+@KINDS
+@pytest.mark.parametrize("polling", [True, False])
+@pytest.mark.parametrize("answers", [True, False])
+async def test_the_lock_after_a_lost_change_ends_in_time(
+    hass: HomeAssistant, dac: Dac, kind: str, polling: bool, answers: bool
+) -> None:
+    """One status is read when the time is over, not only at the next poll."""
+    entry = await start(hass, dac, kind)
+    hass.config_entries.async_update_entry(entry, pref_disable_polling=not polling)
+    runtime = entry.runtime_data
+    dac.faults[CMD_POWER] = "dropped"
+    with patch.object(coordinator, "CONFIRMATION_WINDOW", 0.3):
+        await failed(runtime.async_set_power(0))
+        await taken_over(entry, dac, OTHER[kind])
+        assert runtime.control_state == ("confirming", None)
+        await asyncio.sleep(0.1)
+        reads = len(dac.log)
+        if not answers:
+            # The next connection settles it.
+            dac.faults[CMD_STATUS] = "silent"
+        await wait_until(lambda: runtime.control_available)
+        await asyncio.sleep(0.1)
+    assert len(dac.log) == reads + (1 if answers else 2)
+    assert [command for _, command, _ in dac.changes] == [CMD_POWER]
+    await runtime.async_set_mute(1)
+
+
+async def test_the_lock_is_read_for_only_once(hass: HomeAssistant, dac: Dac) -> None:
+    entry = await start(hass, dac)
+    dac.faults[CMD_POWER] = "dropped"
+    runtime = entry.runtime_data
+    with (
+        patch.object(coordinator, "CONFIRMATION_WINDOW", 0.1),
+        patch.object(runtime, "confirm_pending", return_value=False),
+    ):
+        await failed(runtime.async_set_power(0))
+        await taken_over(entry, dac, BLUETOOTH)
+        await asyncio.sleep(0.3)
+    # The first one of the new connection, and one after the time.
+    assert [item[1:3] for item in dac.log[-2:]] == [(BLUETOOTH, CMD_STATUS)] * 2
+    assert dac.log[-3][2] == CMD_POWER
+    hass.data[coordinator._PENDING].clear()
+
+
+async def test_nothing_is_read_for_the_lock_after_an_unload(
+    hass: HomeAssistant, dac: Dac
+) -> None:
+    entry = await start(hass, dac)
+    dac.faults[CMD_POWER] = "dropped"
+    with patch.object(coordinator, "CONFIRMATION_WINDOW", 0.2):
+        await failed(entry.runtime_data.async_set_power(0))
+        await taken_over(entry, dac, BLUETOOTH)
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        reads = len(dac.log)
+        await asyncio.sleep(0.3)
+        assert len(dac.log) == reads
+        # The lock outlives it, and the first status of the next setup ends it.
+        assert hass.data[coordinator._PENDING]
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await wait_until(lambda: entry.runtime_data.control_available)
+
+
+@KINDS
+@pytest.mark.parametrize("dac_mode", [True, False])
+async def test_dac_mode_that_no_status_has_shown(
+    hass: HomeAssistant, dac: Dac, kind: str, dac_mode: bool
+) -> None:
+    """Somebody returns to Preamp at the device before the next connection."""
+    dac.raw |= {"mode": 0, "is_mute": 1, "output_type": 6}
+    dac.plugged = kind == USB
+    limits: dict[str, Any] = {
+        f"max_volume_{output}": 0 for output in ("lo_se", "lo_bal", "hpa_se", "hpa_bal")
+    }
+    entry = add_entry(hass, **(limits | {"loud_changes": "muted"}))
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    dac.plugged = True
+    runtime = entry.runtime_data
+    command = CMD_LINE_OUT if dac_mode else CMD_DISPLAY_BRIGHTNESS
+    lose = dac.lose
+
+    def back_to_preamp(kind: str) -> None:
+        assert dac.raw["mode"] == int(dac_mode)
+        dac.raw |= {"mode": 0, "is_mute": 0}
+        lose(kind)
+
+    dac.faults[command] = "lost"
+    with patch.object(dac, "lose", back_to_preamp):
+        await failed(runtime.async_set_setting(command, 1 if dac_mode else 2))
+    await taken_over(entry, dac, OTHER[kind])
+    assert (runtime.data.raw["mode"], runtime.data.raw["is_mute"]) == (0, 0)
+    dac.log.clear()
+    if dac_mode:
+        # The next input has another level, which nobody knows.
+        message = await failed(runtime.async_set_route(CMD_INPUT, 1))
+        assert "mute the device first" in message
+        assert dac.changes == []
+    else:
+        await runtime.async_set_route(CMD_INPUT, 1)
+        assert dac.changes == [(OTHER[kind], CMD_INPUT, {"input_type": 1})]
 
 
 @KINDS
@@ -805,6 +945,163 @@ async def test_volume_steps_that_are_not_sent_yet_are_dropped(
         assert isinstance(steps[-1].exception(), HomeAssistantError)
     await asyncio.sleep(0.05)
     assert not dac.changes
+
+
+# aptX restarts Bluetooth, but not the connection over USB.
+
+
+async def test_aptx_over_usb_keeps_the_connection(
+    hass: HomeAssistant, dac: Dac
+) -> None:
+    dac.raw["aptx_enable"] = 1
+    entry = await start(hass, dac)
+    runtime = entry.runtime_data
+    await runtime.async_set_setting(CMD_APTX, 0)
+    # Confirmed by a status on the same connection, so nothing is left open.
+    assert runtime.data.raw["aptx_enable"] == 0
+    assert runtime.control_available
+    assert not hass.data[coordinator._PENDING]
+    assert dac.changes == [(USB, CMD_APTX, {"aptx_enable": 0})]
+    assert dac.kinds == [USB]
+    monitor = runtime.monitor
+    assert set(monitor._failures.values()) == {0}
+    await runtime.async_set_volume(-48)
+    assert dac.kinds == [USB]
+
+
+@pytest.mark.parametrize("fault", [None, "lost", "dropped"])
+async def test_bluetooth_gets_time_to_come_back_after_aptx(
+    hass: HomeAssistant, dac: Dac, fault: str | None
+) -> None:
+    dac.raw["aptx_enable"] = 1
+    entry = await start(hass, dac)
+    runtime = entry.runtime_data
+    monitor = runtime.monitor
+    bluetooth = monitor.targets[1]
+    with patch.object(persistent, "BLUETOOTH_RESTART_DELAY", 0.3):
+        if fault is None:
+            await runtime.async_set_setting(CMD_APTX, 0)
+            dac.lose(USB)
+        else:
+            dac.faults[CMD_APTX] = fault
+            with patch.object(coordinator, "CONFIRMATION_WINDOW", 0.6):
+                assert await failed(runtime.async_set_setting(CMD_APTX, 0))
+        await asyncio.sleep(0.15)
+        assert dac.kinds == [USB]
+        await taken_over(entry, dac, BLUETOOTH)
+    assert dac.kinds == [USB, BLUETOOTH]
+    assert monitor._failures[bluetooth] == 0
+    assert dac.changes == [(USB, CMD_APTX, {"aptx_enable": 0})]
+    if fault == "dropped":
+        # The old value keeps control closed for a while, as for power.
+        assert not runtime.control_available
+        await wait_until(lambda: runtime.control_available)
+    assert runtime.control_available
+    assert runtime.data.raw["aptx_enable"] == int(fault == "dropped")
+
+
+async def lose_bluetooth(entry: ConfigEntry, dac: Dac) -> None:
+    """Refuse Bluetooth once, let it work, and lose it once more, as recorded."""
+    dac.refused[BLUETOOTH] = "no_connectable_device"
+    looks = dac.attempts
+    await wait_until(lambda: dac.attempts > looks)
+    dac.refused.clear()
+    await taken_over(entry, dac, BLUETOOTH)
+    dac.session.invalidate("disconnected")
+    await wait_until(lambda: not dac.open)
+    await taken_over(entry, dac, BLUETOOTH)
+
+
+@KINDS
+@pytest.mark.parametrize("settled", [False, True])
+async def test_bluetooth_that_fails_after_aptx_is_expected(
+    hass: HomeAssistant, dac: Dac, kind: str, settled: bool
+) -> None:
+    """Recorded: it was back after 36 s, and was lost once more after 45 s."""
+    dac.raw["aptx_enable"] = 1
+    entry = await start(hass, dac, kind)
+    runtime = entry.runtime_data
+    monitor = runtime.monitor
+    bluetooth = monitor.targets[1]
+    failures: list[str] = []
+    with (
+        patch.object(persistent, "BLUETOOTH_RESTART_DELAY", 0.05),
+        patch.object(persistent, "BLUETOOTH_UNSTABLE", 0 if settled else 60),
+        patch.object(
+            runtime, "note_failure", lambda error: failures.append(error.reason)
+        ),
+    ):
+        await runtime.async_set_setting(CMD_APTX, 0)
+        dac.plugged = False
+        if kind == USB:
+            dac.lose(USB)
+        await lose_bluetooth(entry, dac)
+    assert runtime.data.raw["aptx_enable"] == 0
+    assert (monitor._failures[bluetooth] > 0) == settled
+    assert ("no_connectable_device" in failures) == settled
+
+
+async def test_aptx_that_was_not_sent_does_not_hold_bluetooth_back(
+    hass: HomeAssistant, dac: Dac
+) -> None:
+    dac.raw["aptx_enable"] = 1
+    entry = await start(hass, dac)
+    dac.faults[CMD_APTX] = "unsent"
+    assert await failed(entry.runtime_data.async_set_setting(CMD_APTX, 0))
+    await taken_over(entry, dac, BLUETOOTH)
+    assert dac.changes == []
+    assert entry.runtime_data.data.raw["aptx_enable"] == 1
+
+
+async def test_aptx_with_usb_as_the_only_connection(
+    hass: HomeAssistant, dac: Dac
+) -> None:
+    dac.raw["aptx_enable"] = 1
+    entry = add_entry(hass, connection=USB)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await entry.runtime_data.async_set_setting(CMD_APTX, 0)
+    dac.session.invalidate("disconnected")
+    await wait_until(lambda: len(dac.sessions) == 2)
+    await taken_over(entry, dac, USB)
+    assert dac.changes == [(USB, CMD_APTX, {"aptx_enable": 0})]
+
+
+# A new volume ends the mute, and the device then plays at the old one for 0.1 s.
+
+
+@KINDS
+@pytest.mark.parametrize(
+    "muted", ["status", "event", "by us", "with the volume", "later"]
+)
+async def test_no_volume_is_written_while_the_device_is_muted(
+    hass: HomeAssistant, dac: Dac, kind: str, muted: str
+) -> None:
+    """The old volume can be far louder than the new one."""
+    dac.raw |= {"volume": 60, "is_mute": int(muted == "status")}
+    entry = await start(hass, dac, kind)
+    runtime = entry.runtime_data
+    requests: list[Awaitable[None]] = []
+
+    def mute_at_the_device() -> None:
+        dac.raw["is_mute"] = 1
+        dac.session.receive(StatusEvent("is_mute", 1))
+
+    if muted == "event":
+        # The status that is known is still a fresh one without the mute.
+        mute_at_the_device()
+    elif muted == "by us":
+        await runtime.async_set_mute(1)
+    elif muted == "with the volume":
+        requests.append(asyncio.ensure_future(runtime.async_set_mute(1)))
+    requests.append(asyncio.ensure_future(runtime.async_set_volume(-90)))
+    if muted == "later":
+        await settle()
+        mute_at_the_device()
+    results = await asyncio.gather(*requests, return_exceptions=True)
+    assert isinstance(results[-1], HomeAssistantError)
+    await asyncio.sleep(0.05)
+    assert CMD_VOLUME not in [command for _, command, _ in dac.changes]
+    assert (dac.raw["is_mute"], dac.raw["volume"]) == (1, 60)
 
 
 # A loss during the switch, and the end of the entry at every moment.

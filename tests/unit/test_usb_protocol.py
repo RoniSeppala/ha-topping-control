@@ -544,9 +544,56 @@ def test_only_some_registers_become_events() -> None:
         assert decoder.feed(report(register, value)) == expected, hex(register)
 
 
+BLUETOOTH_READY = 0x7138
+
+
+def test_the_recorded_order_around_a_restart_of_bluetooth() -> None:
+    """7138 goes to 0 by itself, stays 0 in the statuses, and goes back to 1 later."""
+    decoder = ready()
+    decoder.expect(0x7107, 0)
+    assert decoder.feed(report(0x7107, 0)) == WriteReport()
+    decoder.request_status()
+    changed = replaced(setting(21, 0), report(BLUETOOTH_READY, 0))
+    # 0.14 or 0.30 s after the request.
+    [status] = feed(decoder, [*changed[:40], report(BLUETOOTH_READY, 0), *changed[40:]])
+    assert raw(status) == {**STATUS, "aptx_enable": 0}
+    assert raw(read(decoder, changed)) == {**STATUS, "aptx_enable": 0}
+    # About 10 s later.
+    assert decoder.feed(report(BLUETOOTH_READY, 1)) is None
+    last = replaced(setting(21, 0))
+    assert raw(read(decoder, last)) == {**STATUS, "aptx_enable": 0}
+
+
+@pytest.mark.parametrize("place", range(len(REPLY) + 1))
+@pytest.mark.parametrize("alone", [0, 1])
+@pytest.mark.parametrize("last", [0, 1])
+def test_a_spontaneous_bluetooth_report_is_ignored(
+    place: int, alone: int, last: int
+) -> None:
+    """Directly before the last record of a reply it is taken for that one."""
+    decoder = ready()
+    reply = replaced(report(BLUETOOTH_READY, last))
+    mixed = [*reply[:place], report(BLUETOOTH_READY, alone), *reply[place:]]
+    assert raw(read(decoder, mixed)) == STATUS
+    # Nothing is left of it for the next reply, or for a change.
+    decoder.expect(0x7102, 182)
+    assert decoder.feed(report(0x7102, 182)) == WriteReport()
+    status = read(decoder, replaced(setting(9, 182), report(BLUETOOTH_READY, last)))
+    assert raw(status) == {**STATUS, "volume": 182}
+
+
+def test_a_bluetooth_report_between_the_last_records_is_harmless() -> None:
+    """The real last record then follows after the next request."""
+    decoder = ready()
+    decoder.request_status()
+    [status] = feed(decoder, [*REPLY[:-1], report(BLUETOOTH_READY, 0)])
+    assert raw(status) == STATUS
+    assert raw(read(decoder, [REPLY[-1], *REPLY])) == STATUS
+
+
 def test_a_new_value_of_an_unknown_register_of_the_reply_is_reported() -> None:
     decoder = ready()
-    for register, known in ((0x7132, 1), (0x7138, 1), (0x713E, 0)):
+    for register, known in ((0x7132, 1), (0x713E, 0)):
         assert decoder.feed(report(register, known)) is None
         assert decoder.feed(report(register, 5)) == UnrecognisedEvent(register)
         assert decoder.feed(report(register, 5)) is None
@@ -656,6 +703,7 @@ WRITES: dict[int, tuple[int, Sequence[int]]] = {
     0x7103: (260, [0, 1]),
     0x7104: (262, [0, 1, 2, 3]),
     0x7105: (264, [0, 1, 2, 3, 4, 5, 6]),
+    0x7106: (266, [1]),
     0x7108: (270, [0, 1]),
     0x710A: (274, [0, 1, 2]),
     0x710D: (284, [0, 1, 2, 3, 4, 5, 6, 7]),
@@ -701,17 +749,35 @@ WRITES: dict[int, tuple[int, Sequence[int]]] = {
 RECORDED: list[dict[str, Any]] = json.loads(
     (Path(__file__).parent / "fixtures/dx5_ii_usb_write_evidence.json").read_bytes()
 )["writes"]
-# Recorded, but not allowed: the device replaced 10 and 12 with another function, 7106
-# was written only with the value it had.
+# Recorded, but not allowed: the device replaced 10 and 12 with another function.
 REFUSED = {
     *((register, 10) for register in (0x7118, 0x7123, 0x7124, 0x713D)),
     *((register, 12) for register in (0x7118, 0x7123, 0x7124, 0x713D)),
-    (0x7106, 1),
 }
 # Numbers: samples of them were recorded, and they have the range that Bluetooth has.
 RANGES = {0x7102, 0x7116, 0x711B, 0x711C, 0x713F, 0x7140, 0x7141}
 # Tested in the same session, but not in the recording.
 UNRECORDED = {(0x7121, 0), (0x7121, 1)}
+# Tested in a later session, which is not in the recording either.
+LATER: dict[int, tuple[int, list[int]]] = {
+    # Bluetooth audio.
+    0x7106: (266, [0, 2]),
+    # aptX.
+    0x7107: (268, [0, 1]),
+    # USB mode.
+    0x7109: (272, [0, 1]),
+    # Line mode.
+    0x710E: (288, [0, 1]),
+    # Power trigger, 12 V.
+    0x7115: (348, [1]),
+}
+# Everything that can be written, as register and value.
+ALLOWED = {
+    (register, value)
+    for table in (WRITES, LATER)
+    for register, (_, values) in table.items()
+    for value in values
+}
 
 
 def written(item: dict[str, Any]) -> tuple[int, int]:
@@ -720,22 +786,23 @@ def written(item: dict[str, Any]) -> tuple[int, int]:
     return data[5] * 256 + data[6], int.from_bytes(data[7:11], "big", signed=True)
 
 
-def test_exactly_the_recorded_changes_can_be_written() -> None:
-    allowed = {
-        (register, value)
-        for register, (_, values) in WRITES.items()
-        for value in values
-    }
+def test_only_tested_changes_can_be_written() -> None:
+    later = {(key, value) for key, (_, values) in LATER.items() for value in values}
     recorded = {written(item) for item in RECORDED}
-    assert recorded - allowed == REFUSED
+    assert recorded - ALLOWED == REFUSED
     # Every choice was tested, and at least two values of every number.
-    assert {item for item in allowed - recorded if item[0] not in RANGES} == UNRECORDED
+    assert not later & (recorded | UNRECORDED)
+    assert {
+        item for item in ALLOWED - recorded if item[0] not in RANGES
+    } == UNRECORDED | later
     for register in RANGES:
         assert len({value for number, value in recorded if number == register}) >= 2
-    assert not allowed & REFUSED
-    assert {(key, value) for key in WRITABLE for value in WRITABLE[key]} == allowed
+    assert not ALLOWED & REFUSED
+    assert {(key, value) for key in WRITABLE for value in WRITABLE[key]} == ALLOWED
     assert dict(COMMAND_REGISTERS) == {
-        command: register for register, (command, _) in WRITES.items()
+        command: register
+        for table in (WRITES, LATER)
+        for register, (command, _) in table.items()
     }
 
 
@@ -749,14 +816,9 @@ def test_a_change_is_written_as_recorded(item: dict[str, Any]) -> None:
 
 
 def test_nothing_else_can_be_written() -> None:
-    allowed = {
-        (register, value)
-        for register, (_, values) in WRITES.items()
-        for value in values
-    }
     for register in (*range(0x7000, 0x7300), 0x110A, 0x1120, 0x1206, 0x9101, -1):
         for value in (*range(-100, 260), 1023, 2047, 4095, 2**31, -(2**31) - 1):
-            if (register, value) not in allowed:
+            if (register, value) not in ALLOWED:
                 with pytest.raises(ProtocolError):
                     build_write(register, value)
     invalid: list[Any] = [True, 180.0, "180", None]
@@ -823,14 +885,22 @@ def test_a_new_step_forgets_the_reported_number_of_the_volume() -> None:
 def test_lost_reports_supersede_a_reply() -> None:
     decoder = UsbDecoder()
     # Nothing is known yet that could be wrong.
-    assert decoder.note_gap() is None
+    assert decoder.note_gap() == []
     assert raw(read(decoder)) == STATUS
-    assert decoder.note_gap() == UnrecognisedEvent(0)
+    assert decoder.note_gap() == [UnrecognisedEvent(0)]
     for place in range(len(REPLY)):
-        decoder.request_status()
-        assert feed(decoder, REPLY[:place]) == []
-        assert decoder.note_gap() == UnrecognisedEvent(0)
-        assert feed(decoder, REPLY[place:]) == [SupersededReply()]
+        for lost in (0, 1, 5, len(REPLY)):
+            decoder.request_status()
+            assert feed(decoder, REPLY[:place]) == []
+            assert decoder.note_gap() == [SupersededReply(), UnrecognisedEvent(0)]
+            # Only once, and the rest is no reply, also not to the next request.
+            assert decoder.note_gap() == [UnrecognisedEvent(0)]
+            rest = REPLY[place + lost :]
+            assert feed(decoder, rest[:10]) == []
+            if len(rest) < len(REPLY):
+                decoder.request_status()
+                assert feed(decoder, rest[10:]) == []
+                assert [raw(item) for item in feed(decoder, REPLY)] == [STATUS]
     assert raw(read(decoder)) == STATUS
 
 

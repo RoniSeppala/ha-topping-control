@@ -34,6 +34,7 @@ from .protocol import (
     CMD_PEQ_PROFILE,
     CMD_PEQ_STATE,
     CMD_STATUS,
+    CMD_USB_MODE,
     PROFILE_COMMANDS,
     CommandAcknowledgement,
     DeviceStatus,
@@ -98,6 +99,8 @@ DRIVER_REPORTS = 63
 COLLECT = 10
 # Reports that wait for the event loop. More of them end the session.
 MAX_WAITING = 2048
+# Stands between two reports where the driver may have dropped others.
+LOST = b""
 # Reports that are handled at once, before the event loop can do something else.
 BATCH = 128
 # How long to wait before a status that a change has overtaken is read again.
@@ -258,7 +261,6 @@ class _Link:
         # Shared with the reader.
         self._lock = threading.Lock()
         self._waiting: deque[bytes] = deque()
-        self._gap = False
         self._ended: str | None = None
         self._scheduled = False
         # The newest complete input level, until the event loop takes it.
@@ -391,13 +393,15 @@ class _Link:
         self, reports: list[bytes], *, gap: bool = False, ended: str | None = None
     ) -> bool:
         """Pass on in order. Return false if too much is waiting, or nobody."""
+        if gap:
+            # The driver keeps the oldest ones, so the lost ones follow them.
+            reports = [*reports, LOST]
         with self._lock:
             if len(self._waiting) + len(reports) > MAX_WAITING:
                 return False
             self._waiting.extend(reports)
-            self._gap |= gap
             self._ended = ended
-            if self._scheduled or not (reports or gap or ended):
+            if self._scheduled or not (reports or ended):
                 return True
             self._scheduled = True
         try:
@@ -429,10 +433,14 @@ class _Link:
 
     def deliver(self) -> bool:
         """Handle what has arrived, and return whether there is more."""
+        reports: list[bytes] = []
+        gap = False
         with self._lock:
-            count = min(BATCH, len(self._waiting))
-            reports = [self._waiting.popleft() for _ in range(count)]
-            gap, self._gap = self._gap, False
+            while self._waiting and len(reports) < BATCH and not gap:
+                if (report := self._waiting.popleft()) == LOST:
+                    gap = True
+                else:
+                    reports.append(report)
             more = self._scheduled = bool(self._waiting)
             ended = None
             if not more:
@@ -466,12 +474,14 @@ class UsbSession(DeviceSession):
     capabilities = Capabilities(
         commands=PEQ_CHANGES | COMMAND_REGISTERS.keys(),
         plain_replies=True,
+        ended_by=frozenset({CMD_USB_MODE}),
         unreported=frozenset(
             command
             for command, register in COMMAND_REGISTERS.items()
             if register in UNREPORTED
         ),
     )
+    restarting = "usb_restart"
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
@@ -491,6 +501,8 @@ class UsbSession(DeviceSession):
         self._repeated: asyncio.TimerHandle | None = None
         self._heartbeat: asyncio.TimerHandle | None = None
         self._heartbeat_at: float | None = None
+        # The interface is gone because of a change that is still to be completed.
+        self._restarted = False
 
     def check_live(self) -> None:
         """Hand on what still waits before anybody relies on the present state."""
@@ -515,7 +527,7 @@ class UsbSession(DeviceSession):
 
     @property
     def is_open(self) -> bool:
-        return self._link is not None and self._link.is_open
+        return self._link is not None and (self._link.is_open or self._restarted)
 
     @property
     def resolved(self) -> bool:
@@ -786,13 +798,16 @@ class UsbSession(DeviceSession):
             self._first.set_exception(CommunicationError(message, stage, reason))
 
     def _decode(self, link: _Link, reports: list[bytes], gap: bool) -> list[_Message]:
-        """Decode reports, and repeat a request whose reply something has overtaken."""
+        """Decode reports, and repeat a request whose reply is of no use.
+
+        Something has overtaken it, or a part of it may be in the gap after the reports.
+        """
         decoded: list[UsbMessage | None] = []
-        if gap:
-            decoded.append(self._decoder.note_gap())
-            decoded.append(self._decoder.note_profile_change())
         for report in reports:
             decoded += self._decoder.receive(report)
+        if gap:
+            decoded += self._decoder.note_gap()
+            decoded.append(self._decoder.note_profile_change())
         messages: list[_Message] = []
         for message in decoded:
             if isinstance(message, SupersededReply):
@@ -808,9 +823,9 @@ class UsbSession(DeviceSession):
                 self._cancel_timers()
                 self._again = self._loop.call_later(
                     SUPERSEDED_DELAY,
-                    self._request_again,
+                    self._request_profiles_again,
                     link,
-                    self._decoder.request_profiles,
+                    self._decoder.upload_reports if message.lost else None,
                 )
             elif isinstance(message, StatusEvent | UnrecognisedEvent):
                 messages.append(_for_session(message))
@@ -860,6 +875,19 @@ class UsbSession(DeviceSession):
 
         link.write((request(), 0)).add_done_callback(written)
 
+    def _request_profiles_again(self, link: _Link, seen: int | None) -> None:
+        """Repeat the request, but not while the rest of a damaged upload arrives.
+
+        It is unknown what the device does with a request then.
+        """
+        now = self._decoder.upload_reports
+        if seen not in (None, now) and self._decoder.arriving:
+            self._again = self._loop.call_later(
+                SUPERSEDED_DELAY, self._request_profiles_again, link, now
+            )
+            return
+        self._request_again(link, self._decoder.request_profiles)
+
     def _cancel_timers(self) -> None:
         for timer in (self._again, self._unreported):
             if timer is not None:
@@ -868,6 +896,17 @@ class UsbSession(DeviceSession):
 
     def _on_end(self, link: _Link, reason: str) -> None:
         if link is not self._link:
+            return
+        if (
+            reason == "disconnected"
+            and self._command in self.capabilities.ended_by
+            and self._response is not None
+        ):
+            # The change ends the session itself, and the device does not report it. The
+            # status on the next connection shows the result.
+            self._restarted = True
+            if self.awaiting_response:
+                self._response.set_result(CommandAcknowledgement(self._command, 1))
             return
         if self._first is not None:
             message = "transaction_failed"

@@ -115,13 +115,13 @@ If it does not work for you, use an ESPHome Bluetooth proxy. [More about direct 
 
 ### With a USB cable
 
-If the DX5 II is close to the computer that runs Home Assistant, you can connect it there with a USB cable instead of Bluetooth, or use both, so that Home Assistant switches to the other one if a connection is lost. Over USB, the DAC also answers after a power cut without the help of the TOPPING app. [A few settings](docs/usage.md#what-is-missing-over-usb) are not available while USB is in use.
+If the DX5 II is close to the computer that runs Home Assistant, you can connect it there with a USB cable instead of Bluetooth, or use both, so that Home Assistant switches to the other one if a connection is lost. Over USB, the DAC also answers after a power cut without the help of the TOPPING app.
 
 - **New DAC:** select **Add integration > TOPPING Control > USB**.
 - **DAC that is already set up:** select **Reconfigure** in the menu of its entry. Do not add it again.
 
 > [!NOTE]
-> This is new. **Nothing over USB has been tested with a real DAC in Home Assistant yet, and neither has the switch between USB and Bluetooth.** A container or your own Linux installation may need [access to the USB device](docs/usage.md#access-to-the-usb-connection).
+> This is new. It was tested with a real DX5 II (V2.63) in a test installation of Home Assistant on Linux, in a container, but not yet in everyday use and not on Home Assistant OS. A container or your own Linux installation may need [access to the USB device](docs/usage.md#access-to-the-usb-connection).
 
 [More about the connection over USB](docs/usage.md#connection-over-usb).
 
@@ -229,6 +229,7 @@ Your entity IDs can differ. Nothing happens if a control is unavailable, for exa
 - After the DAC was without power, it does not answer Home Assistant until the TOPPING app has connected to it once. Standby is not affected.
 - Volume cannot be changed while the device is muted, because the device would unmute itself.
 - The device does not tell whether PEQ is on when Home Assistant connects. The PEQ switch is unknown until it changes, and always in fresh connection mode.
+- While Home Assistant uses USB, the TOPPING app can lock its PEQ page. [What to do](docs/usage.md#if-the-topping-app-locks-its-peq-page).
 - PEQ filters can be changed only in the active slot. Deleting PEQ profiles needs the TOPPING app.
 - The content of a stored scene cannot be shown, because the device does not tell it. Home Assistant can [save](docs/usage.md#save-a-scene) and recall the scenes C1 and C2.
 - In fresh connection mode, a slow connection can make a change fail. Nothing is sent then, and you can try again.

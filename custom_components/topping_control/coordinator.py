@@ -70,6 +70,7 @@ from .protocol import (
     CMD_BALANCE,
     CMD_BUTTON_A,
     CMD_GAIN,
+    CMD_LINE_OUT,
     CMD_MUTE,
     CMD_PEQ_ENABLE,
     CMD_PEQ_PROFILE,
@@ -1372,8 +1373,14 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             )
         await self._execute(request)
 
+    @property
+    def confirmation_ends(self) -> float | None:
+        """When any status ends the wait for an unconfirmed command, if there is one."""
+        pending = self.hass.data.get(_PENDING, {}).get(self.identity)
+        return None if pending is None else pending[3]
+
     def confirm_pending(self, status: DeviceStatus) -> bool:
-        """Settle an unconfirmed power or aptX command from a full status read.
+        """Settle an unconfirmed power, aptX or USB mode command from a full status read.
 
         The fence clears on confirmed target status with unchanged settings, or
         on any full status read taken after the fence window, so a changed
@@ -1584,7 +1591,10 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             elif request.command == CMD_PEQ_SLOT:
                 # The device normally sends the new filters after the reply.
                 self.peq.stale = True
-            if request.command in (CMD_POWER, CMD_APTX):
+            if request.command == CMD_LINE_OUT and request.value == 1:
+                # The device may return to Preamp before a status shows DAC mode.
+                self.note_dac_mode()
+            if request.command in (CMD_POWER, CMD_APTX, *self.capabilities.ended_by):
                 self.hass.data.setdefault(_PENDING, {})[self.identity] = (
                     before,
                     request.command,

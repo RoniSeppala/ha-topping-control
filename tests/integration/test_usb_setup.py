@@ -61,7 +61,17 @@ from .conftest import (
     wait_until,
 )
 from .test_peq_edit import EditDevice, attributes, set_filter
-from .usb_dac import GET_PROFILES, OTHER_SERIAL, SERIAL, UsbDac, UsbPorts
+from .test_usb_gaps import Loser, lose_once
+from .test_usb_gaps import lose as lose
+from .usb_dac import (
+    GET_PROFILES,
+    OTHER_SERIAL,
+    REQUEST,
+    SERIAL,
+    UsbDac,
+    UsbPorts,
+    write_frame,
+)
 
 LIMITS = dict.fromkeys(LIMIT_KEYS, 80)
 # Invented, like the serial numbers.
@@ -1306,3 +1316,21 @@ async def test_each_connection_edits_the_profile_that_it_has_read(
         assert [register for register, _ in written(dac)][-1] == 0x910A
         assert len(device.edits) == 2
         assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+# Lost reports
+
+
+async def test_a_loss_at_the_start_does_not_change_to_bluetooth(
+    hass: HomeAssistant, simulation: Simulation, dac: UsbDac, lose: Loser
+) -> None:
+    lose_once(dac, lose, 35, 1)
+    entry = await linked_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await wait_until(lambda: shown_connection(hass, entry) == USB)
+    simulation.connect.assert_not_called()
+    assert dac.opened == 1 and set(dac.written) <= {
+        REQUEST,
+        write_frame(GET_PROFILES, 1),
+    }
+    assert await hass.config_entries.async_unload(entry.entry_id)

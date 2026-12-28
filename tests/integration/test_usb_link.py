@@ -13,6 +13,7 @@ import threading
 import time
 from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import asynccontextmanager
+from functools import partial
 from importlib import import_module
 from pathlib import Path
 from typing import Any
@@ -28,6 +29,7 @@ from custom_components.topping_control.protocol import (
     CMD_BUTTON_A,
     CMD_CROSSFEED,
     CMD_INPUT,
+    CMD_LINE_OUT,
     CMD_MUTE,
     CMD_OUTPUT,
     CMD_POWER,
@@ -68,11 +70,10 @@ WRITES: dict[str, Any] = json.loads(
         Path(__file__).parents[1] / "unit/fixtures/dx5_ii_usb_write_evidence.json"
     ).read_bytes()
 )
-# Written in the session, and not allowed: the device replaced the first eight,
-# and the last one was written only with the value it had.
+# Written in the session, and not allowed: the device replaced them with another function.
 REFUSED = {
     *((register, value) for register in (0x7118, 0x7123, 0x7124) for value in (10, 12)),
-    *((0x713D, 10), (0x713D, 12), (0x7106, 1)),
+    *((0x713D, 10), (0x713D, 12)),
 }
 # 0 and 1 were tested, but are not in the recording.
 RECORDED: dict[int, list[int]] = {0x7121: [0, 1]}
@@ -84,6 +85,17 @@ for _item in WRITES["writes"]:
     )
     if _place not in REFUSED:
         RECORDED.setdefault(_place[0], []).append(_place[1])
+# Tested in a later session, but not recorded.
+LATER: dict[str, tuple[int, ...]] = {
+    # Bluetooth audio.
+    "audio_bt_enable": (0, 2),
+    # aptX.
+    "aptx_enable": (0, 1),
+    # Line mode.
+    "mode": (0, 1),
+    # Power trigger, 12 V.
+    "power_trigger": (1,),
+}
 
 
 def resources() -> tuple[int, int]:
@@ -657,12 +669,14 @@ async def test_lost_reports_during_a_reply(hass: HomeAssistant, dac: UsbDac) -> 
 # Changing
 
 
-# Every command of a setting that has a proven register, with one of its values.
+# Every command of a setting that has a register, with one of its values.
 SETTINGS = {
     command: (field, value)
     for command, (field, _) in CONTROL_ARGUMENTS.items()
-    if field in REGISTERS
-    for value in RECORDED[REGISTERS[field]]
+    # The line mode has its own test, because it changes the volume too, and so has the
+    # USB mode, because it ends the connection.
+    if field in REGISTERS and field not in ("mode", "usb_mode")
+    for value in (*RECORDED.get(REGISTERS[field], ()), *LATER.get(field, ()))
     if value != EVIDENCE["bluetooth_status"][field]
 }
 
@@ -689,9 +703,80 @@ async def test_change(hass: HomeAssistant, dac: UsbDac, command: int) -> None:
     assert dac.written.count(REQUEST) == 4
 
 
+@pytest.mark.parametrize("protected", [False, True])
+async def test_dac_mode_and_back(
+    hass: HomeAssistant, dac: UsbDac, protected: bool
+) -> None:
+    """Leaving it recalls another volume than the one of before."""
+    dac.settings["output_type"] = 6
+    recall = partial(
+        usb_link.UsbSession.recall,
+        authorised=lambda: True,
+        policy=accept,
+        submitted=accept,
+        unmute_policy=accept if protected else None,
+    )
+    around = ([(0x7103, 1)], [(0x7103, 0)]) if protected else ([], [])
+    expected: list[tuple[int, int]] = []
+    with patch.object(transport, "RECALL_SETTLE", 0.01):
+        async with connected(hass) as session:
+            for value, volume in ((1, 0), (0, 70)):
+                after = await recall(session, CMD_LINE_OUT, value)
+                assert (after.raw["mode"], after.raw["volume"]) == (value, volume)
+                assert after.raw["is_mute"] == 0
+                expected += [*around[0], (0x710E, value), *around[1]]
+                assert dac.changes == expected
+            assert session.failure is None
+
+
+@pytest.mark.parametrize("when", ["before the reply", "in the reply", "after it"])
+async def test_a_restart_of_bluetooth_is_no_change(
+    hass: HomeAssistant, dac: UsbDac, when: str
+) -> None:
+    """Recorded: 7138 goes to 0 around the status after a change, and later to 1."""
+
+    def answer() -> None:
+        reply = dac.reply()
+        place = {"before the reply": 0, "in the reply": 30, "after it": len(reply)}
+        dac.send(*reply[: place[when]])
+        dac.restart_bluetooth()
+        dac.send(*reply[place[when] :])
+        dac.on_request = dac.answer
+
+    # Longer than the change takes, also on a busy computer.
+    dac.bluetooth_restart = 1
+    async with connected(hass) as session:
+        dac.on_request = answer
+        assert (await control(session)).raw["volume"] == 182
+        # While it is 0, everything else works.
+        assert dac.bluetooth_ready == 0
+        assert (await session.read_status()).raw["volume"] == 182
+        await wait_until(lambda: dac.bluetooth_ready == 1)
+        assert (await control(session, value=184)).raw["volume"] == 184
+        assert session.unrecognised == []
+        assert session.failure is None
+    assert dac.changes == [(VOLUME, 182), (VOLUME, 184)]
+
+
+async def test_a_status_between_the_end_of_the_mute_and_the_new_volume(
+    hass: HomeAssistant, dac: UsbDac
+) -> None:
+    """The device then plays at the old volume, and only a moment later at the new one."""
+    dac.settings |= {"is_mute": 1, "volume": 60}
+    dac.mute_pause = 0.2
+    async with connected(hass) as session:
+        await session.read_status()
+        dac.change("volume", 180)
+        status = await session.read_status()
+        assert (status.raw["is_mute"], status.raw["volume"]) == (0, 60)
+        await wait_until(lambda: StatusEvent("volume", 180) in session.events)
+        assert session.events[0] == StatusEvent("is_mute", 0)
+        assert (await session.read_status()).raw["volume"] == 180
+
+
 async def test_every_setting_was_tried() -> None:
     names = {field for field, _ in SETTINGS.values()}
-    assert names == REGISTERS.keys()
+    assert names == REGISTERS.keys() - {"mode", "usb_mode"}
 
 
 async def test_waking_ends_the_mute_without_a_report(
@@ -1082,7 +1167,11 @@ async def test_the_recorded_reports_are_understood(
     ]
     field = NAMES[register]
     if command not in (*ACTION_COMMANDS, *SAVE_COMMANDS):
-        others = [other for other in RECORDED[register] if other != value]
+        others = [
+            other
+            for other in (*RECORDED[register], *LATER.get(field, ()))
+            if other != value
+        ]
         dac.settings[field] = others[0]
         # As in the hardware session, where only a volume change ended the mute.
         if field not in ("is_mute", "volume"):
@@ -1183,22 +1272,38 @@ def test_every_test_that_is_left_out_exists() -> None:
 
 
 async def test_value_or_command_without_evidence_sends_nothing(
-    hass: HomeAssistant, dac: UsbDac
+    hass: HomeAssistant, dac: UsbDac, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     async with connected(hass) as session:
-        # USB mode, Bluetooth audio, aptX and line mode.
-        for command in (272, 266, 268, 288):
-            assert not session.capabilities.supports(command)
-            field, _ = CONTROL_ARGUMENTS[command]
-            with pytest.raises(transport.ControlRejected):
-                await session.send(command, {field: 1}, lambda: None)
-        # 12 V.
+        # The channels of the PEQ.
+        assert not session.capabilities.supports(342)
+        with pytest.raises(transport.ControlRejected):
+            await session.send(342, {"channel": 1}, lambda: None)
+        # The device replaces this function of a button with another one.
+        monkeypatch.setitem(CONTROL_ARGUMENTS, 356, ("multifunction_key", range(16)))
         with pytest.raises(transport.ControlRejected) as error:
-            await control(session, 348, 1, forbidden)
+            await control(session, 356, 10, forbidden)
         assert error.value.reason == "not_ready"
         # The session can still be used.
         assert (await control(session)).raw["volume"] == 182
     assert dac.changes == [(VOLUME, 182)]
+
+
+async def test_a_standby_after_the_12_v_trigger_is_not_undone(
+    hass: HomeAssistant, dac: UsbDac
+) -> None:
+    """Not seen: with 12 V, the device stayed on for the second of the test."""
+
+    def change(field: str, value: int) -> None:
+        dac.change(field, value)
+        dac.change("is_on", 0)
+
+    dac.on_change = change
+    with pytest.raises(transport.CommunicationError) as error:
+        async with connected(hass) as session:
+            await control(session, 348, 1)
+    assert error.value.reason == "state_mismatch"
+    assert dac.changes == [(0x7115, 1)]
 
 
 async def test_the_present_value_is_not_written(
@@ -1491,6 +1596,34 @@ async def test_an_incomplete_write(hass: HomeAssistant, dac: UsbDac) -> None:
     ):
         await usb_link.async_identify(hass)
     assert error.value.reason == "backend_failure"
+
+
+async def test_nothing_is_written_after_the_stop(
+    usb_ports: UsbPorts, dac: UsbDac
+) -> None:
+    """Also if the write was already waiting for its thread."""
+    device = usb_link._find("hidraw0")
+    assert device is not None
+    link = usb_link._Link(device, *[lambda *_: None] * 3)
+    await link.open()
+    link.stop()
+    with patch.object(os, "write") as write, pytest.raises(OSError, match="Not open"):
+        await asyncio.wrap_future(link.write((bytes(16), 0)))
+    write.assert_not_called()
+    assert await link.close(1)
+
+
+async def test_nothing_is_opened_after_the_stop(
+    usb_ports: UsbPorts, dac: UsbDac
+) -> None:
+    device = usb_link._find("hidraw0")
+    assert device is not None
+    link = usb_link._Link(device, *[lambda *_: None] * 3)
+    link.stop()
+    await link.open()
+    assert not link.is_open
+    assert dac.opened == 0
+    assert await link.close(1)
 
 
 # The end

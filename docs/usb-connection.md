@@ -2,7 +2,7 @@
 
 Use this when: working on USB support ([#234](https://github.com/RoniSeppala/ha-topping-control/issues/234), [#276](https://github.com/RoniSeppala/ha-topping-control/issues/276), [#277](https://github.com/RoniSeppala/ha-topping-control/issues/277), [#268](https://github.com/RoniSeppala/ha-topping-control/issues/268)). Evidence labels: **verified (hardware)**, **verified (simulated)**, **recorded**, **inferred**, **unknown**. Facts that were only read in a source are labelled **read, not tested**.
 
-An entry can use USB alone or together with Bluetooth. How a user sets that up is in [usage.md](usage.md#connection-over-usb). It is tested with a simulated device only: no real DAC has been used over USB in Home Assistant yet. What the device sends is in [usb-protocol.md](usb-protocol.md).
+An entry can use USB alone or together with Bluetooth. How a user sets that up is in [usage.md](usage.md#connection-over-usb). It was tested with a real DX5 II (V2.63) in a test installation of Home Assistant on Linux, in a container. What the device sends is in [usb-protocol.md](usb-protocol.md).
 
 ## Goal
 
@@ -25,7 +25,7 @@ The DX5 II can be read and controlled over USB, next to Bluetooth. One DAC stays
 - **Noticing a new connection:** a DAC that is pulled out and plugged in again quickly can get the same `hidraw` number. `busnum` and `devnum` of the USB device tell the two connections apart, because Linux counts `devnum` up (read, not tested). If they cannot be read, the DAC is still found, but a quick reconnection can stay unnoticed there.
 - **Reading:** a thread reads the device and drops the empty reports, about 500 a second, so that the event loop never sees them. It ends quickly and with certainty when the session closes or the cable is pulled.
 - **After opening:** reports can be old changes. They are dropped until the first complete reply to our own request.
-- **Changes:** one is done only after the reply of the DAC **and** a full status that matches. Mute and unmute are the exception, as over Bluetooth: they are done after the reply, and the full status follows. Only registers that a supervised test has changed can be written.
+- **Changes:** one is done only after the reply of the DAC **and** a full status that matches. Mute and unmute are the exception, as over Bluetooth: they are done after the reply, and the full status follows. Only registers that a supervised test has changed may be written in a release.
 - **PEQ and input level:** available, with the same limits as over Bluetooth. [Details](#peq).
 
 ## Connection
@@ -37,7 +37,8 @@ The DX5 II can be read and controlled over USB, next to Bluetooth. One DAC stays
 - **The right DAC** is known only from the serial number in its first status, so every connection begins with one. With several, each one is asked until the right one is found. The others are closed again and get no change.
 - **Two threads for each connection.** One only reads. The other opens, writes and closes, strictly one after the other. So a device whose opening was cancelled is still closed, and no file is closed while something is written to it. A write that blocks does not stop the event loop. If the time limit has passed, a write that has not begun is dropped.
 - **The reading thread** wakes about 100 times a second instead of 500, because it lets reports collect for 10 ms. It drops the empty ones and passes the others on in order. More than 2048 waiting reports end the session.
-- **Lost reports:** the driver drops reports silently if the thread is late. When it finds as many as the driver can keep, some may be missing. Then a reply that is arriving is requested again, and the full status is read before the next change.
+- **Lost reports:** the driver drops reports silently if the thread is late. When it finds as many as the driver can keep, some may be missing after them. Then a reply that is expected or arriving is not used, also if only its end can be missing, and is requested again after 0.1 s. For the PEQ profiles, this waits until the rest of the damaged upload has arrived. The time limit of the first request stays. A change is never repeated. If reports are lost while a setting or the PEQ is changed, the result is uncertain. A recalled scene is confirmed by the full status after its settle time, so a loss before that status does no harm. After a loss during it, the recall fails and a temporary mute stays. Where only the reply counts, as for the media keys, a loss after the reply changes nothing. The full status is read before the next change.
+- **Reports are lost when Home Assistant starts**, because its event loop and threads are busy then. In 3 of 7 observed restarts, the reading thread was 0.09 to 0.15 s late, records of the first status were missing, and Home Assistant used Bluetooth for 70 to 80 s (recorded, V2.63). With the status requested again, 5 of 5 starts used USB, although reports were lost in each of them (verified (hardware), V2.63, 28 December 2026). The same for the profiles is verified (simulated).
 - **Before a write**, everything that has already arrived is handled first, so that the last checks know it.
 - **The reply to a change** is the first report after the write of that register with the requested value. Another value is a change that somebody else made, and makes the result uncertain. If the change was refused at the last moment, or nobody waits for the reply any more, the report counts as a change like any other. The reply to a new input or output has no volume, unlike over Bluetooth. The full status shows it.
 - **Without a report:** [a few changes have none](usb-protocol.md#what-the-device-reports-after-a-change). For these the session waits 0.25 s, and then only the full status decides. After saving a scene or pressing a button, it shows that the device still answers. A saved scene must also have changed nothing.
@@ -82,11 +83,11 @@ The connection writes the heartbeat every 5 s, only while an entity shows the le
 
 | Label in `CHANGES` | Meaning | Result |
 | --- | --- | --- |
-| Verified (hardware) | Compared with the same setting over Bluetooth on our device, for a change over Bluetooth or USB | Event with the value. For `7105`, `711e`, `7121`, `713f`, `7140` and `7141` it also asks for a full status. A setting that has no event over Bluetooth has none here either, and is treated like an inferred one |
-| Inferred | Only the name in [toppingctl](https://github.com/gjcourt/toppingctl/blob/main/vendor_commands.py) | `UnrecognisedEvent`, except for the line mode (`710e`): its event only adds caution, because a short visit to DAC mode changes which volume is recalled later |
+| Verified (hardware) | Compared with the same setting over Bluetooth on our device, for a change over Bluetooth or USB | Event with the value. For `7105`, `711e`, `7121`, `713f`, `7140` and `7141` it also asks for a full status. A setting that has no event over Bluetooth has none here either, and is treated like an inferred one. The line mode (`710e`) has one that only adds caution, because a short visit to DAC mode changes which volume is recalled later |
+| Inferred | Only the name in [toppingctl](https://github.com/gjcourt/toppingctl/blob/main/vendor_commands.py) | `UnrecognisedEvent` |
 
 - **`UnrecognisedEvent`** makes the persistent connection read the full status before the next change, as for an unknown message over Bluetooth. So a missing name costs time, but a wrong one cannot show a wrong value. Unknown registers and unknown values are treated in the same way.
-- **Ignored:** the [input levels](usb-protocol.md#input-level) `7130` and `7131`, which do not reach the decoder, the request for them, and unchanged values of the registers at the end of a reply. Otherwise two programs that read the same DAC would keep causing requests of each other.
+- **Ignored:** the [input levels](usb-protocol.md#input-level) `7130` and `7131`, which do not reach the decoder, the request for them, `7138` outside its place in a reply, which [belongs to a restart of Bluetooth](usb-protocol.md#bluetooth-restart), and unchanged values of the registers at the end of a reply. Otherwise two programs that read the same DAC would keep causing requests of each other.
 - **Writing:** the table `WRITABLE` has the registers and values [with evidence](usb-protocol.md#changing-a-setting). Everything else is refused. For a setting, `Capabilities.commands` says so before anything is sent. A value is checked directly before the write. Volume, balance and masks have the range of Bluetooth, and all limits of the shared session apply before it.
 
 ## Identity
@@ -100,10 +101,18 @@ The connection writes the heartbeat every 5 s, only while an entity shows the le
 
 - The option **Connection** has the values automatic, only Bluetooth and only USB. Existing entries stay on only Bluetooth.
 - Only one connection is open at a time. USB is preferred.
+- **DAC mode** follows the same rules on both connections. That it was left is remembered for the device and not for the connection. So the next change of input or output counts as one with an unknown level, also if the connection was switched in between (**verified (simulated)**).
 - An interrupted change is never repeated on the other connection. It is uncertain, as after any lost connection, and waiting changes are dropped.
 - After every switch comes a full status, and only then a change.
+- **aptX** restarts only the Bluetooth of the device. USB stays in use, and the full status over USB confirms the change. Bluetooth is not tried for 15 s after it, the time that it also gets after a change over Bluetooth. [It can take longer, and be lost once more](usb-protocol.md#aptx), so for 60 s a failure of Bluetooth is expected: it does not count, and causes no message under Repairs.
 - The integration returns to the preferred connection only when that one has been stable for a while and no change runs or waits.
+- **Directly after the DAC appears on USB**, Linux does not let it be opened for about 0.1 s. A refusal in the first 3 s is therefore no failure, and the next attempt follows after 2 s. A later one is a real problem with the access.
 - Entries that use a fresh connection for each request stay on Bluetooth and work as before.
+- **USB mode** (`7109`) ends the connection over which it is changed, because [the device restarts its USB interface](usb-protocol.md#usb-mode):
+    - The device does not report the change, so it counts as sent when the interface disappears. It is confirmed only by the first full status after that, and never sent again. Until then no other change is accepted, for at most 30 s after the change was sent if a status shows the old mode. One more status is then read.
+    - The restart is no failure. The interface is opened again as soon as Linux shows a new connection (`busnum` and `devnum`). The old one is not opened meanwhile, only after 20 s if it is still there. When the new one appears, it has 10 s to answer, and attempts that fail in that time do not count either. One that lasts longer is an ordinary failure.
+    - Bluetooth is used only if USB stays away or does not answer in that time. If it stays away, a warning in the log says so.
+    - **The device keeps its product ID and name.** If it had others after the change, it would not be found on USB and never opened (**verified (simulated)**). The entry would then use Bluetooth, or be unavailable with only USB, until the mode is changed back.
 
 ## Access to the device
 
@@ -131,9 +140,9 @@ Two properties of the [kernel driver](https://github.com/torvalds/linux/blob/mas
 
 These need a supervised test with a DX5 II:
 
-1. Does the device accept more samples of volume, balance and enabled choices? And how does it react to `7106`, `7107`, `7109`, `710e` and 12 V for the trigger?
+1. Does the device accept more samples of volume, balance and enabled choices?
 2. When is the content of a reply fixed: at the request, or for each record as it is sent?
-3. Do `7109`, `710e`, `710f` and `712a` belong to the USB mode, line out mode, sampling rate and DC detection?
+3. Do `710f` and `712a` belong to the sampling rate and DC detection?
 4. Does the DAC report a volume that an input or output recalls?
 5. Can the end of an old reply arrive after opening?
 6. PEQ: does the device accept other letters than `ä` in a name, and `ä` in the name of a new profile? When does it report the active profile after a new name? How long is a value held? What does the device do with a request for the profiles while it sends them, and what does a new profile contain in the place of a lost value?

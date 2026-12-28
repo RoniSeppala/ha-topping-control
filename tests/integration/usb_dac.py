@@ -32,16 +32,23 @@ FOLLOWING = {
     "pcm_options": 0x7140,
     "crossfeed_options": 0x7141,
 }
-# The registers which the hardware session has written, by the name of the setting.
+# The registers which the hardware sessions have written, by the name of the setting.
 REGISTERS = {
     "is_on": 0x7101,
     "volume": 0x7102,
     "is_mute": 0x7103,
     "input_type": 0x7104,
     "output_type": 0x7105,
+    "audio_bt_enable": 0x7106,
     "remote_enable": 0x7108,
+    # Not reported: the interface restarts at once, see restart().
+    "usb_mode": 0x7109,
     "brightness_type": 0x710A,
+    # Only Bluetooth restarts.
+    "aptx_enable": 0x7107,
     "filter": 0x710D,
+    # It changes the volume too, see recall_level().
+    "mode": 0x710E,
     "display_mode": 0x7113,
     "theme": 0x7114,
     "power_trigger": 0x7115,
@@ -215,6 +222,11 @@ class UsbDac:
         }
         # What a scene sets.
         self.scene: dict[str, int] = {}
+        # The volume that the device recalls when it leaves DAC mode, which is not the one
+        # of before, and the one of the next input or output, which counts only then.
+        self.preamp_level = 70
+        self.next_level = 198
+        self.left_dac = False
         # Every program that has opened it, each with its reports.
         self.programs: dict[socket.socket, asyncio.Queue[bytes | None]] = {}
         self.tasks: list[asyncio.Task[None]] = []
@@ -223,7 +235,19 @@ class UsbDac:
         # Sent to a program as soon as it opens the device.
         self.old_changes: list[bytes] = []
         self.open_error: int | None = None
+        # After it was plugged in, the system needs 0.1 s to allow programs to open it.
+        # Only the tests about that set it.
+        self.ready_time = 0.0
+        self.ready_at = 0.0
+        # Between the end of a mute and the new volume that has ended it. Recorded: 0.09 s.
+        self.mute_pause = 0.02
+        # The value of 7138, and how long it is 0 when Bluetooth restarts. Recorded: 10 s.
+        self.bluetooth_ready = 1
+        self.bluetooth_restart = 0.1
+        self.timers: list[asyncio.TimerHandle] = []
         self.on_open: Callable[[], None] = lambda: None
+        # How long the interface is away after a new USB mode, or None if it stays.
+        self.restart_time: float | None = 0.05
         # Replaces the answer to a change or to a request for the settings.
         self.on_change: Callable[[str, int], None] = self.change
         self.on_request: Callable[[], None] = self.answer
@@ -269,7 +293,19 @@ class UsbDac:
             self.act(field)
             return
         old = self.settings[field]
+        if field in ("aptx_enable", "audio_bt_enable") and old != value:
+            # Directly after the report of the change.
+            self.later(0, self.restart_bluetooth)
+        if field == "volume" and self.settings["is_mute"]:
+            # Until the new volume follows, a status shows the old one without a mute.
+            self.settings["is_mute"] = 0
+            self.report_setting("is_mute")
+            self.later(self.mute_pause, self.change, field, value)
+            return
         self.settings[field] = value
+        if field == "mode" and value == old == 0:
+            # Not reported.
+            return
         if field == "is_on":
             self.send(report(0x1114, 1 - value, index=1))
             self.report_setting("is_on")
@@ -281,18 +317,21 @@ class UsbDac:
                 self.report_setting("vu_meter_level")
                 self.report_setting("display_mode")
             return
-        if field == "volume" and self.settings["is_mute"]:
-            # Reported about 0.15 s before the volume.
-            self.settings["is_mute"] = 0
-            self.report_setting("is_mute")
-        elif field == "step" and old != value:
+        if field == "step" and old != value:
             # Not reported.
             volume = self.settings["volume"]
             self.settings["volume"] = volume // 2 if value else volume * 2
+        elif field in ("mode", "input_type", "output_type") and old != value:
+            self.recall_level(field, value)
         elif field == "crossfeed_type":
             if value == 2 and old != value:
                 for name in CROSSFEED:
                     self.report_setting(name)
+            return
+        elif field == "usb_mode":
+            # Also with the value that it already has.
+            if self.restart_time is not None:
+                self.restart(self.restart_time)
             return
         for item in BEFORE.get(field, ()):
             if isinstance(item, str):
@@ -301,6 +340,36 @@ class UsbDac:
                 register, number, index = item
                 self.send(report(register, number, index=index))
         self.report_setting(field)
+        if field == "mode" and value:
+            self.report_setting("vu_meter_level")
+
+    def restart_bluetooth(self) -> None:
+        """Report 7138 without a request, as recorded: 0, and later 1."""
+        self.set_bluetooth_ready(0)
+        self.later(self.bluetooth_restart, self.set_bluetooth_ready, 1)
+
+    def set_bluetooth_ready(self, value: int) -> None:
+        self.bluetooth_ready = value
+        self.send(report(0x7138, value))
+
+    def later(self, delay: float, action: Callable[..., None], *args: Any) -> None:
+        self.timers.append(self.ports.loop.call_later(delay, action, *args))
+
+    def recall_level(self, field: str, value: int) -> None:
+        """Change the volume with the line mode, or with the first route after it.
+
+        The volume is not reported, so that only a status shows it. The one of the next
+        route was only recorded over Bluetooth.
+        """
+        if field != "mode":
+            if self.left_dac:
+                self.settings["volume"] = self.next_level
+            self.left_dac = False
+        elif value:
+            self.settings["volume"] = 0
+        else:
+            self.settings["volume"] = self.preamp_level
+            self.left_dac = True
 
     def act(self, action: str) -> None:
         """Recall a scene, press a button that sets the brightness, or save a scene."""
@@ -480,6 +549,7 @@ class UsbDac:
             (0x7133, part): self.serial[4 * part : 4 * part + 4] for part in range(12)
         }
         values: dict[tuple[int, int], int | bytes] = {**records}
+        values[0x7138, 0] = self.bluetooth_ready
         values[PEQ_ON, 0] = self.peq_on
         for field, value in self.settings.items():
             if field in FOLLOWING:
@@ -510,12 +580,19 @@ class UsbDac:
         for queue in self.programs.values():
             queue.put_nowait(None)
 
+    def restart(self, away: float) -> None:
+        """Leave USB and come back with the same name and numbers, as after a replug."""
+        self.unplug()
+        self.later(away, self.ports.plug, self)
+
     # The file
 
     def open(self) -> int:
         """Return the file of a program that opens the device."""
         if self.open_error is not None:
             raise OSError(self.open_error, os.strerror(self.open_error))
+        if self.ports.loop.time() < self.ready_at:
+            raise OSError(errno.EACCES, os.strerror(errno.EACCES))
         ours, theirs = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
         for end in (ours, theirs):
             end.setblocking(False)
@@ -635,6 +712,7 @@ class UsbPorts:
         (entry / "device").symlink_to(hid)
         # The numbers of a socket.
         (entry / "dev").write_text("0:0\n")
+        dac.ready_at = self.loop.time() + dac.ready_time
         self.plugged[dac.name] = dac
 
     def remove(self, dac: UsbDac) -> None:
@@ -660,6 +738,8 @@ class UsbPorts:
 
     async def close(self) -> None:
         for dac in self.all:
+            for timer in dac.timers:
+                timer.cancel()
             for queue in dac.programs.values():
                 queue.put_nowait(None)
             await asyncio.gather(*dac.tasks)

@@ -72,7 +72,7 @@ Since v0.8.0 the integration also works with a Bluetooth adapter connected direc
 
 Home Assistant can also reach the DX5 II with a USB cable between the DAC and the computer that runs Home Assistant. It can use USB alone, or USB and Bluetooth for the same DAC. If you do not add USB, nothing changes, and the integration never looks for a DAC on USB.
 
-**Nothing over USB has been tested with a real DAC in Home Assistant yet, and neither has the switch between USB and Bluetooth.** The commands were tested on a DX5 II, and the integration with a simulated one.
+The connection over USB was tested with a real DX5 II (V2.63) in a test installation of Home Assistant on Linux, in a container, but not yet in everyday use and not on Home Assistant OS.
 
 - **After a power cut**, the DAC answers over USB at once. Over Bluetooth it does not answer [until the TOPPING app has connected to it once](#after-the-dac-was-without-power).
 - **The cable must lead to the computer that runs Home Assistant.** If the DAC plays music from another computer, its USB port is already in use there, and only Bluetooth is possible.
@@ -93,15 +93,6 @@ Home Assistant can also reach the DX5 II with a USB cable between the DAC and th
 Entities, history, volume limits and the other options stay as they are. **Reconfigure** also removes the added connection again. The connection with which the entry was created cannot be removed. To get rid of that one, delete the entry and set the DAC up again.
 
 If the DAC already has two entries, Home Assistant does not combine them. Write down the options of the one you do not want to keep, delete it, and then add its connection to the other one.
-
-### What is missing over USB
-
-While USB is in use, these are unavailable, also if you have added Bluetooth:
-
-- **Bluetooth audio**, **aptX**, **USB mode** and **Line out mode**
-- the choice **12V** of **Power trigger**. The other two work
-
-**If you need one of them, set the option Connection to Only Bluetooth.**
 
 ### If a connection is lost
 
@@ -316,10 +307,23 @@ The integration reads the active PEQ slot after connecting and with every status
 - The boost is the slot gain, plus the gain of every enabled filter that boosts, plus the overshoot of steep shelf, low-pass and high-pass filters, for the louder channel. A slot gain that is off counts only if it is positive. Filters rarely add up at one frequency, so **the real boost is usually lower**. The value does not depend on whether PEQ is on.
 - The known filter types are peaking, low-pass, high-pass, low shelf and high shelf. With another type the boost is unknown.
 - **The device does not tell whether PEQ is on or off when asked.** The **PEQ** switch is therefore unknown after connecting until the device reports it, which it does after a change in persistent mode. In fresh mode it stays unknown. While it is unknown, Home Assistant shows separate on and off buttons (lightning bolts), and both work. Over USB, the device tells it with every status.
+- **Over USB, reading the profiles locks the PEQ page of the TOPPING app** ("Controlled by computer"). See [below](#if-the-topping-app-locks-its-peq-page).
 - If you delete a profile in the TOPPING app, the later ones move up. A profile can then have another slot number, also in your automations.
 - Slots without a name are left out of `names`. The attribute is missing if the device sent no names that can be used. A name that you change in the TOPPING app should appear after the next read. This has not been tested with a real device. Names are cut after 64 characters, and characters that cannot be shown or that change the direction of the text are removed.
 - Your profile names are not stored in the history, and the integration does not write them to its log messages or to the diagnostics download. Like every attribute, they are visible to the users of your Home Assistant and to integrations that export states. The debug log of Home Assistant itself (`homeassistant.core`) also contains the attributes of all entities.
 - If the device does not answer, the slot and boost are unknown until a later read succeeds. After three failures in a row the integration stops asking until it is reloaded, and removes `names`, because they could be outdated. The rest of the monitoring continues.
+
+### If the TOPPING app locks its PEQ page
+
+While Home Assistant uses USB, the PEQ page of the TOPPING app can show "Controlled by computer" and be locked. The device does this after the profiles were read over USB. Home Assistant reads them after connecting, with every status read (every 60 seconds by default) while the DAC is awake, and around changes of the PEQ. So the lock can come back at any time.
+
+To edit the PEQ in the app:
+
+1. Switch off the option **Monitoring enabled**, or disable the entry. Home Assistant then reads nothing, and Bluetooth is free for the app. **Only Bluetooth** also ends the reading over USB, but with a persistent connection [the app may not be able to connect](#connection-modes).
+2. Wait a few minutes, then close the app and open it again. In an app that stayed open, the page was still locked after 8.5 minutes. After closing and opening it, it was still locked about 2 minutes after a reading, and usable after about 4 minutes. When exactly the lock ends is unknown.
+3. Switch the option on again when you have finished.
+
+The times were measured with a real DX5 II (V2.63). That these options prevent the lock follows from what Home Assistant reads, and was not tested with the app.
 
 ### Attributes of the PEQ
 
@@ -386,7 +390,7 @@ data:
 
 ### Add, rename, import and export PEQ profiles
 
-Three actions work with whole profiles. Their target is also the sensor **PEQ maximum boost**. They were tested with simulated devices only. The commands that they send were tested with a real DX5 II, but not from Home Assistant yet. Deleting a profile is possible only in the TOPPING app.
+Three actions work with whole profiles. Their target is also the sensor **PEQ maximum boost**. Over USB, they were tested from Home Assistant with a real DX5 II (V2.63) on 28 December 2026: export, rename, and a new profile while the device was sending its profiles. All values were stored. In the same test, selecting a profile, PEQ on and off, changes of filters and the preamp, and refusals also worked. Over Bluetooth, the three actions were tested with simulated devices only, and their commands with a real DX5 II. Deleting a profile is possible only in the TOPPING app.
 
 **`topping_control.add_peq_profile`** writes a new profile to the next free slot. Without `text` it is flat: the preamp is 0 dB, and all ten filters are off.
 
@@ -497,7 +501,7 @@ actions:
 | Available | `available` | The device can be controlled. A single control can still be unavailable because of its own [rules](#rules-for-single-controls), for example **Volume control** while muted |
 | Turned off in the options | `disabled` | **Device control** is off |
 | No connection | `no_connection` | The last status read failed |
-| Waiting for confirmation | `confirming` | A standby, wake or aptX change is not confirmed yet |
+| Waiting for confirmation | `confirming` | A standby, wake or aptX change is not confirmed yet, or a new USB mode that was set over USB |
 | Standby | `standby` | Only **Power control** can be available |
 | Untested firmware | `unsupported_firmware` | Control has been tested only with firmware V2.63 and Bluetooth firmware 1.04. With other versions it stays off as a precaution, and it is not known whether it would work. Please [report](https://github.com/RoniSeppala/ha-topping-control/issues/new?template=device.yml) your version |
 | Unsupported setting | `unsupported_setting` | Another setting has a value with which control has not been tested. The attribute `detail` has the key of that setting, for example `headphone_gain` |
@@ -627,9 +631,9 @@ Except for **Power control**, all controls need the device to be awake. If a rul
 **Device setup.** Some of these affect more than the DX5 II:
 
 - **Power trigger** and **Trigger output** can switch connected equipment on or off.
-- **USB mode** interrupts USB audio, and the computer detects the device again.
+- **USB mode** interrupts USB audio, and the computer detects the device again. If Home Assistant uses USB for the DAC, the controls are unavailable until it has found the device again and read the new mode, which takes up to about 15 seconds. If USB does not come back, Home Assistant uses Bluetooth after about 20 seconds. Then set the other USB mode in Home Assistant, or without Bluetooth in the menu of the device. If **Power trigger** is on Signal, the device goes into standby after about a minute without USB, so wake it first. Keep a copy of your PEQ profiles before you change the USB mode ([Home Assistant can export them](#add-rename-import-and-export-peq-profiles)), because in one test they were back to the factory presets afterwards, for an unknown reason.
 - Turning **Remote control** off disables the infrared remote until you turn it on again here, in the app or on the device.
-- **aptX** restarts the device's Bluetooth. The controls are unavailable until a new connection confirms the change, normally within half a minute.
+- **aptX** restarts the device's Bluetooth. If Home Assistant uses Bluetooth, the controls are unavailable until a new connection confirms the change. This can take about a minute, and the connection can be lost once more in that time.
 - **Input switching** cannot be set to Auto Detect while muted, while volume memory follows the input, while it follows the output at high gain, or directly after DAC mode, because the device could then change to a louder stored volume by itself.
 - A function that was assigned to the knob on the device can be one that the integration does not know. The selector then shows unknown, and you can still select any listed function.
 
@@ -790,7 +794,6 @@ If a card is missing or shows "Custom element doesn't exist":
 | "The Bluetooth connection could not be closed" | Wait a minute. The integration keeps trying, and connects again only after the old connection is closed. If that does not help, restart the Bluetooth proxy |
 | Home Assistant does not find the DAC on USB, or is not allowed to use it | See [set up USB](#set-up-usb) and [access to the USB connection](#access-to-the-usb-connection) |
 | Setup says that the settings over Bluetooth and over USB are not the same | Check that both connections lead to the same DAC. Then do not change anything on it for a moment, and try again |
-| A setting is unavailable only while USB is in use | A few are [missing over USB](#what-is-missing-over-usb) |
 | The TOPPING app cannot connect | Turn off **Monitoring enabled** in the options while you use the app |
 
 ### Another Bluetooth connection

@@ -83,8 +83,8 @@ The names are those of the [Bluetooth status](protocol.md#status-interpretation)
 | `713e` | 1 | `remote_mute` (verified (hardware) through a [change](#changing-a-setting)) |
 | `713f`, `7140`, `7141` | 1 each | The values of `peq_options`, `pcm_options` and `crossfeed_options` (verified (hardware)) |
 | `7132` | 1 | Whether the PEQ is on (verified (hardware) through a [change](#peq)) |
-| `7138` | 1 | Was 1. Meaning not tested |
 | `7133` | 12 | **Serial number of the DAC.** toppingctl calls it `UsbSerial` |
+| `7138` | 1 | No setting. 1, except [around a restart of Bluetooth](#bluetooth-restart), when it is 0 (**recorded**). It probably means that Bluetooth of the DAC is ready (**inferred**) |
 
 ## Changes that the device reports
 
@@ -103,7 +103,7 @@ These old changes came from 34 registers. The names are those of toppingctl's [l
 
 A change has the form of a report, with opcode `20`, count 1, number 1, the register and the new value. The checksum is 0. For example, a volume of 182 (-91 dB) is `22 33 20 01 01 71 02 00 00 00 b6 00 00 66 77 00`. **Only `7101` (power) is different:** it needs number 0 and a real checksum.
 
-The numbers are those of the [Bluetooth commands](control-protocol.md). The integration writes only these registers, those of the [PEQ](#peq), and the request for the [input level](#input-level):
+The numbers are those of the [Bluetooth commands](control-protocol.md). The integration writes only these registers and [the last settings](#the-last-settings), and only what the table `WRITABLE` has, besides those of the [PEQ](#peq) and the request for the [input level](#input-level):
 
 - **Choices:** only values that were tested.
 - **Numbers** (volume, balance and the masks of enabled choices): the same range as over Bluetooth. The samples in the table prove that the number has the same meaning. The other values were not tested over USB.
@@ -121,7 +121,7 @@ The numbers are those of the [Bluetooth commands](control-protocol.md). The inte
 | `7111`, `7112` | Recall scene C1 or C2 | 1 |
 | `7113` | `display_mode` | 0 to 2 |
 | `7114` | `theme` | 0 to 8 |
-| `7115` | `power_trigger` | 0, 2. Not 1 (12 V) |
+| `7115` | `power_trigger` | 0, 2 |
 | `7116` | `balance` | Samples: -95, -5, 0, 5, 95 |
 | `7117` | `headphone_gain` | 0, 1 |
 | `7118`, `7123`, `7124`, `713d` | `multifunction_key`, `remote_a_key_function`, `remote_b_key_function`, `multifunction_double_key` | 0 to 9, 11, 13, 14, 15. The device replaces 10 and 12 with another function |
@@ -151,7 +151,69 @@ The numbers are those of the [Bluetooth commands](control-protocol.md). The inte
 | `7140` | `pcm_options` | Samples: 127, 255 |
 | `7141` | `crossfeed_options` | Samples: 63, 127 |
 
-**Not proven:** `7109` (USB mode) was never written, and `7106` (Bluetooth audio) only with the value that it had. aptX (`7107`), the line mode (`710e`) and 12 V for the trigger (`7115` = 1) were not written either. These four settings cannot be changed over USB yet, and nor can that value.
+### The last settings
+
+**Verified (hardware)**, 28 December 2026, V2.63, supervised and muted at -90 dB. They were tested in a session of their own and are not in the fixture. Every value was compared over Bluetooth.
+
+| Register | Setting | Tested values | What else happens |
+| --- | --- | --- | --- |
+| `7106` | `audio_bt_enable` | 0 to 2 | With a Bluetooth client connected: nothing, and its connection for control stays. Without one, from 0 to 2: [`7138` is reported](#bluetooth-restart) |
+| `7107` | `aptx_enable` | 0, 1 | [Bluetooth restarts](#aptx), USB stays |
+| `7109` | `usb_mode` | 0, 1 | [The USB interface restarts](#usb-mode) |
+| `710e` | `mode` (line mode) | 0, 1, on LO BAL | [The volume changes](#line-mode) |
+| `7115` | `power_trigger` | 1 (12 V) | Nothing in the one second for which it was set: the DAC stayed on. Not tested: a longer time |
+
+#### aptX
+
+After a change over USB, a Bluetooth client was connected again only after 33 and 36 s. One attempt before that found no advertising. About 45 s after the last change, the client lost the connection once more. Over Bluetooth, a new connection once answered [within about 11 s](control-protocol.md#setters-for-the-remaining-settings-pr-77).
+
+#### Bluetooth restart
+
+**Recorded**, 28 December 2026, V2.63. The DAC reports `7138` by itself, without a change of a setting:
+
+| Change | `7138` = 0 | `7138` = 1 |
+| --- | --- | --- |
+| `7107`, first time | 0.14 s after the status request that follows the change | 10.2 s after the 0 |
+| `7107`, second time | 0.30 s after that request | 9.4 s after the 0 |
+| `7106` from 0 to 2, without a Bluetooth client | Reported 0.3 s after the change. The value was not noted | Not recorded |
+
+The statuses in between end with `7138` = 0. In all other recordings, more than 600 statuses, it was 1 and never came alone. So the integration ignores it outside its place in a reply, and accepts both values there. Otherwise it would make the change uncertain, as it did for `7106`. Since it is ignored, the changes to 0, 1 and 2 over USB pass in Home Assistant (**verified (hardware)**, same day and firmware).
+
+#### USB mode
+
+- **The device does not report the new mode.** The interface was gone 0.02 s after the change. Writing the present value restarts it too.
+- **How long it is away depends on the mode:**
+
+| New mode | Interface back after | First full status after |
+| --- | --- | --- |
+| 1 (UAC 2.0, 480 Mbit/s) | 1.2 s | About 3 s |
+| 0 (UAC 1.0, 12 Mbit/s) | 11.2 to 11.4 s | 13.4 s |
+
+- **It comes back with the same** product ID, name and interface number. For about 0.1 s, Linux shows `/dev/hidraw` but does not let it be opened yet, because udev sets its permissions after that.
+- Input, volume, mute and all other settings were unchanged, with Auto Detect off and on.
+- After a change over Bluetooth (`272`), the interface goes after about 1 s.
+
+**Through Home Assistant over USB** (**verified (hardware)**, 28 December 2026, V2.63, on Linux):
+
+| New mode | Changes | Back and confirmed after |
+| --- | ---: | --- |
+| 1 (UAC 2.0) | 5 | 3.4 to 3.7 s |
+| 0 (UAC 1.0) | 6 | 13.5 to 13.9 s |
+
+- USB was kept each time, without a change to Bluetooth, also with 3 s between two changes. It also came back after each of 24 later changes.
+- In both modes, the kernel log shows the device on the bus again after about 1 s. In UAC 1.0, Linux needs about 10 s more until the HID interface exists.
+- **Once, USB did not come back** after a change to UAC 1.0. The cause is unknown, and the same short pause did not reproduce it. The integration warned after 20 s, used Bluetooth and showed the right mode. After about 1 minute without USB, the device went into standby by itself, with **Power trigger** on Signal. Waking it did not bring USB back. Setting UAC 2.0 over Bluetooth did, within 3 s.
+- **Recorded once:** after that standby and wake, the PEQ profiles of the device were the five factory presets. This was not reproduced, and the cause is unknown. It is not known either whether the USB mode has anything to do with it.
+
+#### Line mode
+
+| Change | Reports | Status after it |
+| --- | --- | --- |
+| 0 to 1 | `710e`, then `711f` | Volume 0, the fixed level. Still muted |
+| 1 to 0 | `710e` | Volume 70 (-35 dB), **not the 180 (-90 dB) of before**. Still muted |
+| 0 to 0 | None | Unchanged |
+
+The new volume is not reported.
 
 ### What the device reports after a change
 
@@ -168,8 +230,8 @@ The numbers are those of the [Bluetooth commands](control-protocol.md). The inte
 | `7101` = 0 | 760 ms |
 | `7101` = 1 | 2.2 s, and the last related report after up to 3.9 s |
 
-- **Some changes have no report of their own:** `712b` with 0, 1 or the value that it already has, saving a scene (`7135`, `7136`), and the buttons (`7125`, `7126`). A button reports only what it changes. So a missing report is no failure there, and only a full status shows the result. A saved scene is confirmed only by a later recall.
-- **A volume change ends the mute**, as over Bluetooth. The device reports `7103` = 0 after 11 ms, and **the new volume only about 0.15 s later**. Changes of the input, output, gain and step, and recalls, do not end the mute.
+- **Some changes have no report of their own:** `712b` with 0, 1 or the value that it already has, `7109`, `710e` with 0 while it is 0, saving a scene (`7135`, `7136`), and the buttons (`7125`, `7126`). A button reports only what it changes. So a missing report is no failure there, and only a full status shows the result. A saved scene is confirmed only by a later recall.
+- **A volume change ends the mute**, as over Bluetooth. The device reports `7103` = 0 after 11 ms, and **the new volume only about 0.15 s later**. Another time it was 215 ms and 307 ms (28 December 2026). In between, the device reports itself **unmuted at the old volume**. So the integration never writes a volume while the device is muted. Changes of the input, output, gain and step, and recalls, do not end the mute.
 - **Waking ends the mute too, and the device does not report that.**
 - **A new step changes the volume number**, from 180 to 90 at 1 dB steps, and back. The level stays the same. The device reports only `711e`, not `7102`.
 - **A new volume memory can change the volume.** Under mute, 2 to 0 recalled -30 dB, 0 to 1 recalled -55 dB, and 1 to 2 went back to -90 dB. The mute stayed.
@@ -181,6 +243,7 @@ The numbers are those of the [Bluetooth commands](control-protocol.md). The inte
 | `7104` | `712c`, `712d`, `712b` |
 | `7105` | `711f`, `712c`, `712d`, `712b`, `1206`, `1204`, `7132` |
 | `7113` | `711f` |
+| `710e` = 1 | `711f` |
 | `7122` | `1206`, `1204`, `7132` |
 | `712b` = 2, `712d` | `712c`, `712d` |
 
@@ -226,6 +289,8 @@ After `1120` = 1 the device reports `1206` with the number of the selected profi
 | 74 to 77 | 0 |
 
 The units are those of [Bluetooth](protocol.md): frequency in Hz, gain in 0.1 dB with a sign, Q × 10000, and the preamp as a linear factor × 2^25. Names are UTF-8: `Test ä`, set over Bluetooth, was `54 65 73 74 20 c3 a4` (verified (hardware) for `ä`, inferred for other letters).
+
+**The TOPPING app locks its PEQ page after a reading over USB**, with the text "Controlled by computer" (recorded, V2.63). In an app that stayed open, the page was still locked 8.5 minutes after the last reading. After closing and opening the app, it was still locked about 2 minutes after a reading, and usable about 4 and 9 minutes after one. When exactly the lock ends is unknown.
 
 ### Editing a profile
 
@@ -298,6 +363,7 @@ VLC on a Linux computer reacted to all three keys. With the OPT input selected, 
 ## Together with Bluetooth and audio
 
 - Reading over USB and Bluetooth worked at the same time.
+- **A status request over USB also causes a message over Bluetooth:** about 0.15 s after `710c`, the device sent command `336` (PEQ on or off) there, 12 of 12 times (recorded, V2.63). If another program asks just before a change over Bluetooth, the integration can refuse the change with `state_mismatch`. Nothing is written then, and the connection is back after about 11 s.
 - During three requests, 25 s of silence played at 48 kHz. The audio stream was not restarted (same `trigger_time` in Linux), and no setting changed. Whether anything can be heard was not tested.
 
 ## Fixture

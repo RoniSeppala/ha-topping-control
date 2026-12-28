@@ -138,18 +138,16 @@ SKIPPED: dict[str, tuple[str, ...]] = {
     "request are the present ones, which test_usb_peq.py checks": (
         "test_a_late_reply_does_not_answer_the_next_query",
     ),
-    "Changes a setting whose register is not proven, such as aptX or the line mode. "
-    "test_usb_link.py tries every other one": (
+    "Over USB, aptX does not end the connection. test_failover.py has the tests": (
         "test_aptx_recovery_read_outlasts_a_failing_poll",
-        "test_headphone_output_in_dac_mode_only_offers_the_way_back",
-        "test_line_out_mode_is_refused_without_a_zero_limit",
         "test_aptx_confirmation_survives_a_reload",
         "test_aptx_is_confirmed_on_a_new_connection_and_never_resent",
         "test_aptx_restart_is_neither_a_failure_nor_unsubscribed",
-        "test_line_out_mode_needs_a_zero_limit_and_returns",
+    ),
+    "Changes the USB mode too, which ends the connection. test_usb_mode.py has the "
+    "tests, and test_usb_link.py tries every other setting": (
         "test_settings_are_confirmed_and_repeats_write_nothing",
         "test_settings_work_under_mute_but_not_in_standby",
-        "test_the_route_change_after_dac_mode_recalls_a_level",
     ),
     "Starts from a status without a volume step, which a USB status always has": (
         "test_internal_error_recovers_without_reload",
@@ -223,7 +221,6 @@ COMMANDS = {
 SCENES = {COMMANDS[name]: ACTIONS[name] for name in ("scene_1", "scene_2")}
 # Reported under this name in toppingctl, and only used to ask for the status.
 OTHER = {
-    "mode": 0x710E,
     "sampling": 0x710F,
     "dc_detection_sensitivity": 0x712A,
 }

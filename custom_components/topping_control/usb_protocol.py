@@ -60,6 +60,9 @@ SERIAL_NUMBER = 0x7133
 # not cause a status request.
 _METERS = {0x7130: 2, 0x7131: 8}
 LEVEL_REPORTS = sum(_METERS.values())
+# Recorded: goes to 0 and back to 1 by itself around a restart of Bluetooth. Inferred:
+# Bluetooth of the device is ready. It is no setting.
+BLUETOOTH_READY = 0x7138
 # Requests that change nothing: more input levels, and the PEQ profiles.
 _HEARTBEAT, _GET_PROFILES = 0x7134, 0x1120
 
@@ -128,20 +131,25 @@ _SETTINGS_FIELDS = {
 # These records have one bit for the chosen value: 1 << value.
 _CHOICE_FIELDS = {43: "convolution", 44: "simple"}
 # Registers that follow with one record each. Whether the PEQ is on is no part of a status
-# over Bluetooth, and the meaning of the last one is unknown.
+# over Bluetooth, and neither is the last one.
 _FOLLOWING_FIELDS = {
     0x713E: "remote_mute",
     0x713F: "peq_options",
     0x7140: "pcm_options",
     0x7141: "crossfeed_options",
     PEQ_ENABLED: None,
-    0x7138: None,
+    BLUETOOTH_READY: None,
 }
 _COUNTS = {SETTINGS: 52, SERIAL_NUMBER: 12}
 # Register, count and index of every report of a reply, in the recorded order.
 _REPLY = [
     (register, _COUNTS.get(register, 1), index)
-    for register in (SETTINGS, *list(_FOLLOWING_FIELDS)[:-1], SERIAL_NUMBER, 0x7138)
+    for register in (
+        SETTINGS,
+        *list(_FOLLOWING_FIELDS)[:-1],
+        SERIAL_NUMBER,
+        BLUETOOTH_READY,
+    )
     for index in range(_COUNTS.get(register, 1))
 ]
 
@@ -158,9 +166,8 @@ class Evidence(Enum):
 
 LINE_MODE = 0x710E
 SAMPLING = 0x710F
-# The registers in which the device reports a change. An inferred one, except for the
-# line mode, never becomes an event with a value: it only makes the integration read
-# the status.
+# The registers in which the device reports a change. An inferred one never becomes an
+# event with a value: it only makes the integration read the status.
 CHANGES: Mapping[int, tuple[str, Evidence]] = MappingProxyType(
     {
         0x7101: ("is_on", Evidence.VERIFIED),
@@ -168,13 +175,13 @@ CHANGES: Mapping[int, tuple[str, Evidence]] = MappingProxyType(
         0x7103: ("is_mute", Evidence.VERIFIED),
         0x7104: ("input_type", Evidence.VERIFIED),
         0x7105: ("output_type", Evidence.VERIFIED),
-        0x7106: ("audio_bt_enable", Evidence.INFERRED),
-        0x7107: ("aptx_enable", Evidence.INFERRED),
+        0x7106: ("audio_bt_enable", Evidence.VERIFIED),
+        0x7107: ("aptx_enable", Evidence.VERIFIED),
         0x7108: ("remote_enable", Evidence.VERIFIED),
-        0x7109: ("usb_mode", Evidence.INFERRED),
+        0x7109: ("usb_mode", Evidence.VERIFIED),
         0x710A: ("brightness_type", Evidence.VERIFIED),
         0x710D: ("filter", Evidence.VERIFIED),
-        LINE_MODE: ("mode", Evidence.INFERRED),
+        LINE_MODE: ("mode", Evidence.VERIFIED),
         SAMPLING: ("sampling", Evidence.INFERRED),
         0x7113: ("display_mode", Evidence.VERIFIED),
         0x7114: ("theme", Evidence.VERIFIED),
@@ -231,7 +238,7 @@ def _numbers(command: int) -> Collection[int]:
 # The registers that may be written, with their values. Each choice is verified
 # (hardware): written to our device and read back over USB and Bluetooth. For numbers,
 # that was done with samples, and they have the range that Bluetooth has. Nothing else
-# may be added without a test, even if the same value works over Bluetooth.
+# may be released without a test, even if the same value works over Bluetooth.
 WRITABLE: Mapping[int, Collection[int]] = MappingProxyType(
     {
         0x7101: (0, 1),
@@ -239,16 +246,22 @@ WRITABLE: Mapping[int, Collection[int]] = MappingProxyType(
         0x7103: (0, 1),
         0x7104: range(4),
         0x7105: range(7),
+        0x7106: range(3),
         0x7108: (0, 1),
+        # Restarts the USB interface, which ends this connection.
+        0x7109: (0, 1),
         0x710A: range(3),
+        # Restarts Bluetooth, but not this connection.
+        0x7107: (0, 1),
         0x710D: range(8),
+        # DAC mode plays at the full level on the line outputs.
+        LINE_MODE: (0, 1),
         # Scenes C1 and C2.
         0x7111: (1,),
         0x7112: (1,),
         0x7113: range(3),
         0x7114: range(9),
-        # Without 1 (12 V), which could put the device into standby.
-        0x7115: (0, 2),
+        0x7115: range(3),
         0x7116: _numbers(CMD_BALANCE),
         0x7117: (0, 1),
         # The device replaces 10 and 12 with another function.
@@ -351,7 +364,7 @@ class Record:
 
 @dataclass(frozen=True)
 class SupersededReply:
-    """A complete reply that a change overtook, so the status must be read again."""
+    """A change overtook the reply, or a part is lost: the status must be read again."""
 
 
 @dataclass(frozen=True)
@@ -364,7 +377,13 @@ class WriteReport:
 
 @dataclass(frozen=True)
 class SupersededProfiles:
-    """Somebody else's upload ended, which may have replaced the requested one."""
+    """The profiles must be requested again.
+
+    Somebody else's upload ended, which may have replaced the requested one, or a part
+    was lost. Then the rest may still arrive.
+    """
+
+    lost: bool = False
 
 
 type UsbMessage = (
@@ -675,9 +694,13 @@ def build_change(
     return UsbWrite(((build_write(register, value), 0),), register, value)
 
 
+def _register(report: bytes) -> int:
+    return int.from_bytes(report[5:7], "big")
+
+
 def is_level_report(report: bytes) -> bool:
     """Whether a report is part of an input level, without checking it."""
-    return int.from_bytes(report[5:7], "big") in _METERS
+    return _register(report) in _METERS
 
 
 def parse_level(reports: Sequence[bytes]) -> InputLevel | None:
@@ -897,6 +920,11 @@ class UsbDecoder:
         """
         return self._arriving or self._expected > 0 or self._active_again
 
+    @property
+    def arriving(self) -> bool:
+        """Whether an upload has begun and its end has not been seen."""
+        return self._arriving
+
     def forget_uploads(self) -> None:
         """Expect no more of any upload, because none has been arriving for long."""
         self._arriving = False
@@ -931,11 +959,26 @@ class UsbDecoder:
         # The same number can stand for another profile, so it is always passed on.
         return StatusEvent("peq_index", self._active + 1, True)
 
-    def note_gap(self) -> UnrecognisedEvent | None:
-        """Reports may have been lost, so any setting can have changed unnoticed."""
+    def note_gap(self) -> list[UsbMessage]:
+        """Reports may have been lost here, so any setting can have changed unnoticed.
+
+        Any part of a reply can be missing, also its end, which nothing would show. So
+        the rest of it is ignored, and the caller asks again.
+        """
+        messages: list[UsbMessage] = []
         if self._position is not None:
-            self._superseded = True
-        return UnrecognisedEvent(0) if self._synchronised else None
+            self._position = None
+            self._records.clear()
+            messages.append(SupersededReply())
+        self._upload = None
+        if self._wanted:
+            # An upload that begins before the next request is not used either: the
+            # report before it, of the active profile, may be missing.
+            self._wanted = False
+            messages.append(SupersededProfiles(lost=True))
+        if self._synchronised:
+            messages.append(UnrecognisedEvent(0))
+        return messages
 
     def receive(self, report: bytes) -> list[UsbMessage]:
         """Decode one report, and add an event that has waited for it."""
@@ -944,7 +987,11 @@ class UsbDecoder:
         messages: list[UsbMessage] = []
         if pending and self._upload is None:
             # Otherwise the report was only the beginning of an upload.
-            messages.append(self._active_event())
+            if message is None and _register(report) == BLUETOOTH_READY:
+                # It says nothing, so the upload can still follow.
+                self._active_again = True
+            else:
+                messages.append(self._active_event())
         if message is not None:
             messages.append(message)
         return messages
@@ -981,6 +1028,9 @@ class UsbDecoder:
             return self._activate(record.number)
         if record.register == _SELECT_PROFILE or record.register in _PROFILE_CHANGES:
             return self._change_profile(record)
+        if record.register == BLUETOOTH_READY:
+            # Outside its place in a reply it says nothing about a setting.
+            return None
         return self._change(record)
 
     def _add_profile(self, record: Record) -> PeqReply | SupersededProfiles | None:
