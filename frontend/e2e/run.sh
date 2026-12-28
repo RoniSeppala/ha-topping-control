@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Test the committed card in a disposable Home Assistant. Needs Linux or WSL with Docker or Podman.
 # Optional argument: a directory for the screenshots.
-# Optional variable: E2E_BROWSER=chromium, firefox or webkit runs only the tests of that browser.
+# Optional variables: E2E_BROWSER=chromium, firefox or webkit runs only the tests of that browser.
+# E2E_PART=1/3 runs only the first of three parts. Playwright splits the tests by file.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -38,7 +39,7 @@ trap 'exit 143' TERM
 "$engine" create --stop-timeout 0 --name "$name-browser" --network "container:$name-ha" --shm-size 1g --workdir /srv \
     "$PLAYWRIGHT_IMAGE" \
     sh -c 'npm ci --ignore-scripts --no-audit --no-fund && npx playwright test --config e2e/playwright.config.ts "$@"' \
-    sh ${E2E_BROWSER:+"--project=$E2E_BROWSER"} >/dev/null
+    sh ${E2E_BROWSER:+"--project=$E2E_BROWSER"} ${E2E_PART:+"--shard=$E2E_PART"} >/dev/null
 tar -C frontend -c package.json package-lock.json tsconfig.json e2e | "$engine" cp - "$name-browser:/srv" >/dev/null
 # In the background, because Bash handles a signal only after a command in the foreground has ended.
 "$engine" start --attach "$name-browser" &

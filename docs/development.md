@@ -167,7 +167,7 @@ frontend/e2e/run.sh <directory>
 E2E_BROWSER=firefox frontend/e2e/run.sh
 ```
 
-With a directory, the script also saves screenshots for a review: the cards, the add-card menu, the editor, and the cards, setup and options in every language. The device states in them are invented. `E2E_BROWSER` runs only the tests of `chromium`, `firefox` or `webkit`. CI runs the three at the same time, each in its own Home Assistant. The pictures in the README and in [cards.md](cards.md) are from a test installation with a simulated device. The script uses Docker, or Podman if there is no `docker` command. It publishes no port, and removes its containers also when a test fails or you stop it with Ctrl+C. CI tests it only with Docker. The images are pinned by digest. Update the Home Assistant image together with the `ha-test` group, which a repository test checks, and the Playwright image together with `@playwright/test`.
+With a directory, the script also saves screenshots for a review: the cards, the add-card menu, the editor, and the cards, setup and options in every language. The device states in them are invented. `E2E_BROWSER` runs only the tests of `chromium`, `firefox` or `webkit`, and `E2E_PART=1/3` only the first of three parts, which Playwright splits by file. CI runs the browsers and the three parts of Chromium at the same time, each in its own Home Assistant. The pictures in the README and in [cards.md](cards.md) are from a test installation with a simulated device. The script uses Docker, or Podman if there is no `docker` command. It publishes no port, and removes its containers also when a test fails or you stop it with Ctrl+C. CI tests it only with Docker. The images are pinned by digest. Update the Home Assistant image together with the `ha-test` group, which a repository test checks, and the Playwright image together with `@playwright/test`.
 
 ## Continuous integration
 
@@ -178,7 +178,7 @@ The [CI workflow](../.github/workflows/ci.yml) runs on every pull request and pu
 | Native (Windows, Linux, macOS) | Locked installation, Ruff lint and format checks, strict mypy, and unit, repository and distribution tests |
 | Home Assistant (Linux) | Locked isolated installation, strict mypy, integration tests and their branch coverage |
 | Card (Linux) | Locked installation, strict type check, unit tests, and a rebuild that must reproduce the committed bundle |
-| Card in Home Assistant (Chromium, Firefox, WebKit) | The committed cards in the pinned Home Assistant version on Linux, with one job for each browser. Chromium also shows the cards, setup and options in every language |
+| Card in Home Assistant (Chromium, Firefox, WebKit) | The committed cards in the pinned Home Assistant version on Linux, with one job for Firefox and WebKit and three for Chromium. Chromium also shows the cards, setup and options in every language |
 | Repository validation | Whitespace, conflict markers, metadata, offline documentation links, workflow syntax and security, and secret scanning |
 | HACS validation | Official integration-category repository validator at the exact PR head or pushed commit |
 | Dependency audit (advisory) | Known Python and card dependency vulnerabilities and adverse package statuses |
