@@ -1682,7 +1682,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                     )
                     confirmed = True
                 except ControlRejected as error:
-                    # A status was read after the change, or nothing was sent.
+                    # Nothing was sent, or a status was read after the change. For an
+                    # edit of the PEQ it can be older, but its writes were acknowledged.
                     confirmed = error.status is not None
                     raise
                 finally:
