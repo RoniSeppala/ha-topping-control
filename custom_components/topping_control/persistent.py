@@ -9,7 +9,9 @@ from collections.abc import Awaitable, Callable
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
-from .connection import async_look_at_usb, async_settle_others
+from homeassistant.util.hass_dict import HassKey
+
+from .connection import async_look_at_usb
 from .control import depends_on_peq, is_baseline_fresh, recalls_peq
 from .protocol import (
     CMD_APTX,
@@ -1052,9 +1054,7 @@ class PersistentMonitor:
             session.levels = self.coordinator.levels
             session.on_status = self.coordinator.media.note
             try:
-                await async_settle_others(
-                    self.coordinator.hass, self.coordinator.linked, self.target
-                )
+                await self.coordinator.async_settle_others()
                 async with async_persistent_session(
                     self.coordinator.hass, self.target, session
                 ):

@@ -104,6 +104,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> 
 async def async_remove_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> None:
     """Retry any unresolved cleanup, including for entries already unloaded."""
     from .connection import linked_targets
+    from .coordinator import LEFT_OPEN
     from .issues import async_note_adapter, async_note_answer
     from .media import async_remove_record
     from .transport import async_retry_cleanup
@@ -112,6 +113,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> 
     async_note_answer(hass, entry.entry_id)
     if not hass.config_entries.async_entries(entry.domain):
         async_note_adapter(hass, permitted=True)
+    hass.data.get(LEFT_OPEN, {}).pop(entry.entry_id, None)
     linked = linked_targets(entry)
     if entry.unique_id in {target.owner for target in linked}:
         for target in linked:

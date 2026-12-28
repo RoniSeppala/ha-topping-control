@@ -544,6 +544,11 @@ async def async_retry_cleanup(hass: HomeAssistant, target: Target | str) -> bool
             _schedule_cleanup_retry(hass, target, transaction)
 
 
+def held_by(hass: HomeAssistant, target: Target) -> object | None:
+    """Return the connection to a target that is in use, or was not closed completely."""
+    return hass.data.get(_TRANSACTIONS, {}).get(target.owner)
+
+
 async def async_settle(hass: HomeAssistant, target: Target) -> bool:
     """Release what an earlier connection still holds, and return whether that is all.
 

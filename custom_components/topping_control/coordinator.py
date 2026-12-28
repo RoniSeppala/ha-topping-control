@@ -116,6 +116,7 @@ from .transport import (
     async_retry_cleanup,
     async_set_control,
     capabilities_of,
+    held_by,
     queries_peq,
 )
 
@@ -162,6 +163,10 @@ _PENDING: HassKey[dict[str, tuple[DeviceStatus, int, int, float]]] = HassKey(
 # not a restart.
 _DAC_ROUTE: HassKey[dict[str, tuple[object, object] | None]] = HassKey(
     "topping_control_dac_route"
+)
+# Connections that could not be closed, by the entry that used them.
+LEFT_OPEN: HassKey[dict[str, dict[Target, object]]] = HassKey(
+    "topping_control_left_open"
 )
 
 
@@ -260,6 +265,11 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         # Every connection of the device, and those that may be used, by preference.
         self.linked = linked_targets(entry)
         self.targets = entry_targets(entry)
+        # What the coordinator before could not close, which can be a connection that was
+        # removed from the entry since.
+        self._left_open = hass.data.setdefault(LEFT_OPEN, {}).setdefault(
+            entry.entry_id, {}
+        )
         self._options = dict(entry.options)
         self.control_enabled = entry.options.get(
             CONF_CONTROL_ENABLED, DEFAULT_CONTROL_ENABLED
@@ -1816,7 +1826,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 status = await self._persistent_monitor.start()
             else:
                 async with self._operation:
-                    await async_settle_others(self.hass, self.linked, self.target)
+                    await self.async_settle_others()
                     status = await async_get_status(
                         self.hass,
                         self.target,
@@ -1845,6 +1855,21 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             self._active_finished.set()
         self._accept_status(status)
         return status
+
+    async def async_settle_others(self) -> None:
+        """Make sure that no other connection is open, also none that was removed."""
+        await async_settle_others(
+            self.hass, (*self.linked, *self._still_open()), self.target
+        )
+        self._left_open.clear()
+
+    def _still_open(self) -> list[Target]:
+        """Return what is left open, but not what somebody else has opened since."""
+        return [
+            target
+            for target, held in self._left_open.items()
+            if held_by(self.hass, target) is held
+        ]
 
     async def async_shutdown(self) -> None:
         """Cancel polling, wait for the in-flight transaction and retry cleanup."""
@@ -1879,8 +1904,14 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 # the enclosing Core setup task's on-unload callbacks.
                 await self._active_finished.wait()
             await super().async_shutdown()
-            for target in self.linked:
+            left_open = {}
+            for target in dict.fromkeys((*self.linked, *self._still_open())):
                 await async_retry_cleanup(self.hass, target)
+                if (held := held_by(self.hass, target)) is not None:
+                    left_open[target] = held
+            # For the next coordinator of this entry.
+            self._left_open.clear()
+            self._left_open.update(left_open)
             self.last_update_success = False
             self.async_update_listeners()
             _LOGGER.debug("Coordinator shutdown complete")

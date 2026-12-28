@@ -8,6 +8,7 @@ import asyncio
 import json
 import zlib
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
+from contextlib import nullcontext
 from dataclasses import replace
 from types import MappingProxyType
 from typing import Any, ClassVar
@@ -25,6 +26,7 @@ from custom_components.topping_control import (
     config_flow,
     connection,
     coordinator,
+    media,
     persistent,
     transport,
     usb_link,
@@ -459,6 +461,69 @@ async def test_another_connection_of_the_last_setup_is_settled_first(
     dac.stuck.clear()
     assert await hass.config_entries.async_reload(entry.entry_id)
     assert set(dac.kinds[1:]) == {BLUETOOTH}
+
+
+@KINDS
+async def test_a_removed_connection_is_settled_first(
+    hass: HomeAssistant, dac: Dac, kind: str
+) -> None:
+    """The entry no longer names it, but the DAC can still be connected with it."""
+    entry = await start(hass, dac, kind)
+    dac.stuck.add(kind)
+    removed = {USB: CONF_USB, BLUETOOTH: CONF_ADDRESS}[kind]
+    # Only the connection that did not create the entry can be removed.
+    owner = {USB: ADDRESS, BLUETOOTH: f"usb:{FINGERPRINT}"}[kind]
+    hass.config_entries.async_update_entry(
+        entry,
+        data={name: value for name, value in entry.data.items() if name != removed},
+        unique_id=owner,
+        options={**entry.options, CONF_CONNECTION: OTHER[kind]},
+    )
+    # Also after another failed attempt, however early it failed.
+    for early in (False, True, False):
+        with (
+            patch.object(media.MediaControl, "async_load", side_effect=OSError)
+            if early
+            else nullcontext()
+        ):
+            await hass.config_entries.async_reload(entry.entry_id)
+        assert entry.state is (
+            ConfigEntryState.SETUP_ERROR if early else ConfigEntryState.SETUP_RETRY
+        )
+        assert dac.kinds == [kind]
+    dac.stuck.clear()
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    assert set(dac.kinds[1:]) == {OTHER[kind]}
+    # Nothing is kept for an entry that no longer exists.
+    assert await hass.config_entries.async_remove(entry.entry_id)
+    assert entry.entry_id not in hass.data[coordinator.LEFT_OPEN]
+
+
+@KINDS
+async def test_a_removed_connection_can_have_a_new_user(
+    hass: HomeAssistant, dac: Dac, kind: str
+) -> None:
+    """It was closed later, and somebody else has opened it since."""
+    entry = await start(hass, dac, kind)
+    target = entry.runtime_data.target
+    dac.stuck.add(kind)
+    removed = {USB: CONF_USB, BLUETOOTH: CONF_ADDRESS}[kind]
+    hass.config_entries.async_update_entry(
+        entry,
+        data={name: value for name, value in entry.data.items() if name != removed},
+        unique_id={USB: ADDRESS, BLUETOOTH: f"usb:{FINGERPRINT}"}[kind],
+        options={**entry.options, CONF_CONNECTION: OTHER[kind]},
+    )
+    await hass.config_entries.async_reload(entry.entry_id)
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    dac.stuck.clear()
+    assert await transport.async_retry_cleanup(hass, target)
+    other = transport.create_session(target, lambda event: None, lambda: None)
+    await transport._claim(hass, target, other)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    assert set(dac.kinds[1:]) == {OTHER[kind]}
+    assert transport.held_by(hass, target) is other
+    transport._forget(hass.data[transport._TRANSACTIONS], target)
 
 
 async def test_both_fail_in_turn_with_their_waiting_times(
