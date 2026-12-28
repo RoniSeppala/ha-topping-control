@@ -10,6 +10,7 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
+from bleak.exc import BleakError
 from homeassistant import config_entries
 from homeassistant.components import bluetooth
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState, ConfigFlowResult
@@ -435,6 +436,24 @@ async def test_add_bluetooth(
     )
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_add_bluetooth_to_a_device_that_does_not_answer(
+    hass: HomeAssistant, simulation: Simulation, dac: UsbDac
+) -> None:
+    entry = await usb_entry(hass)
+    data = dict(entry.data)
+    advertise(hass)
+    simulation.connect.side_effect = BleakError("synthetic")
+    result = await reconfigure(hass, entry, "add_bluetooth")
+    result = await submit(hass, result, **{CONF_ADDRESS: ADDRESS})
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "cannot_connect"}
+    assert entry.data == data
+    simulation.connect.side_effect = simulation.establish
+    result = await submit(hass, result, **{CONF_ADDRESS: ADDRESS})
+    assert result["reason"] == "bluetooth_added"
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 

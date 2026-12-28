@@ -2107,6 +2107,26 @@ async def test_mute_event_does_not_replace_ack_and_full_verification(
     assert not state.attributes["pending"]
 
 
+async def test_a_flood_of_events_during_a_change_ends_it(
+    hass: HomeAssistant, simulation: Simulation, setup_control: SetupControl
+) -> None:
+    """A device that never stops reporting must not fill the memory."""
+    device = ControlDevice()
+    entry = await setup_control(device.configure, "persistent")
+    device.ack_hold = asyncio.Event()
+    operation = asyncio.create_task(entry.runtime_data.async_set_mute(1))
+    await reached(device.setter_entered)
+    gatt = simulation.clients[-1]
+    gatt.expected_setters.append((260, 1))
+    for number in range(200):
+        gatt.emit(event_frame(380, remote_a_key_function=number % 2))
+    device.ack_hold.set()
+    with pytest.raises(HomeAssistantError, match="event_limit"):
+        await operation
+    await wait_until(lambda: not gatt.client.is_connected)
+    assert device.mute == 1
+
+
 @pytest.mark.parametrize("trigger", ["disconnect", "reconnect_button"])
 async def test_connection_change_revokes_coalescing_volume(
     hass: HomeAssistant,
