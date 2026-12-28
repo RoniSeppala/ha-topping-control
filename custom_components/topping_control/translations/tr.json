@@ -4,7 +4,7 @@
         "step": {
             "user": {
                 "title": "TOPPING DX5 II kurulumu",
-                "description": "Home Assistant DX5 II’ye nasıl ulaşıyor? Bu DX5 II zaten kuruluysa tekrar eklemeyin. Bunun yerine, diğer bağlantıyı eklemek için girişinin menüsünden “Yeniden Yapılandır” seçeneğini seçin.",
+                "description": "Home Assistant DX5 II’ye nasıl ulaşıyor? Bu DX5 II zaten kuruluysa tekrar eklemeyin. Bunun yerine, diğer bağlantıyı eklemek için yapılandırma girişinin menüsünden “Yeniden Yapılandır” seçeneğini seçin.",
                 "menu_options": {
                     "bluetooth_device": "Bluetooth",
                     "usb_device": "USB"
@@ -30,7 +30,7 @@
             },
             "bluetooth_confirm_usb": {
                 "title": "TOPPING DX5 II cihazını onaylayın",
-                "description": "USB üzerinden zaten bir DX5 II kurulu. Bu aynı DAC ise tekrar eklemeyin: ikinci girişin kendi ses seviyesi sınırları olurdu. Bunun yerine, Bluetooth’u oraya eklemek için mevcut girişin menüsünden “Yeniden Yapılandır” seçeneğini seçin. Yalnızca Bluetooth adresi {address} olan DX5 II başka bir DAC ise devam edin. Önce TOPPING uygulamasını kapatın. Siz seçeneklerde cihaz kontrolünü etkinleştirene kadar Home Assistant yalnızca cihazın durumunu okur."
+                "description": "USB üzerinden zaten bir DX5 II kurulu. Bu aynı DAC ise tekrar eklemeyin: ikinci yapılandırma girişinin kendi ses seviyesi sınırları olurdu. Bunun yerine, Bluetooth’u oraya eklemek için mevcut yapılandırma girişinin menüsünden “Yeniden Yapılandır” seçeneğini seçin. Yalnızca Bluetooth adresi {address} olan DX5 II başka bir DAC ise devam edin. Önce TOPPING uygulamasını kapatın. Siz seçeneklerde cihaz kontrolünü etkinleştirene kadar Home Assistant yalnızca cihazın durumunu okur."
             },
             "usb_device": {
                 "title": "DX5 II’yi USB üzerinden kurun",
@@ -42,7 +42,7 @@
             },
             "add_bluetooth": {
                 "title": "Bu DX5 II’ye Bluetooth ekle",
-                "description": "Önce TOPPING uygulamasını kapatın. Yalnızca Home Assistant’ın USB üzerinden zaten ulaştığı DAC’ın aynısını seçerseniz devam edin. Aksi takdirde Home Assistant yanlış DAC’ın ses seviyesini değiştirebilir. Bluetooth eklenmeden önce iki bağlantı üzerinden okunan ayarlar karşılaştırılır. Ardından “Bağlantı” seçeneği “Otomatik” olarak ayarlanır: Home Assistant USB’yi tercih eder, USB kullanılamadığı sürece Bluetooth kullanır.",
+                "description": "Önce TOPPING uygulamasını kapatın. Yalnızca Home Assistant’ın USB üzerinden zaten ulaştığı DAC’ı seçerseniz devam edin. Aksi takdirde Home Assistant yanlış DAC’ın ses seviyesini değiştirebilir. Bluetooth eklenmeden önce iki bağlantı üzerinden okunan ayarlar karşılaştırılır. Ardından “Bağlantı” seçeneği “Otomatik” olarak ayarlanır: Home Assistant USB’yi tercih eder, USB kullanılamadığı sürece Bluetooth kullanır.",
                 "data": {
                     "address": "Cihaz"
                 },
@@ -80,14 +80,14 @@
             "already_configured": "Bu cihaz zaten yapılandırılmış.",
             "incompatible_device": "Cihaz bir DX5 II değil.",
             "no_connectable_path": "Kapsama alanındaki hiçbir Bluetooth vekili veya adaptörü bu cihaza bağlanamıyor.",
-            "usb_other_entry": "Bu DX5 II’nin USB için zaten kendi girişi var, bu yüzden hiçbir şey eklenmedi. İki giriş asla birleştirilmez. Tek bir DAC için her iki bağlantıyı da kullanmak istiyorsanız diğer girişi silin (bu, seçeneklerini de siler) ve ardından USB’yi burada tekrar ekleyin.",
-            "bluetooth_other_entry": "Bu DX5 II’nin Bluetooth için zaten kendi girişi var, bu yüzden hiçbir şey eklenmedi. İki giriş asla birleştirilmez. Tek bir DAC için her iki bağlantıyı da kullanmak istiyorsanız diğer girişi silin (bu, seçeneklerini de siler) ve ardından Bluetooth’u burada tekrar ekleyin.",
+            "usb_other_entry": "Bu DX5 II’nin USB için zaten kendi yapılandırma girişi var, bu yüzden hiçbir şey eklenmedi. İki yapılandırma girişi asla birleştirilmez. Tek bir DAC için her iki bağlantıyı da kullanmak istiyorsanız diğer yapılandırma girişini silin (bu, seçeneklerini de siler) ve ardından USB’yi burada tekrar ekleyin.",
+            "bluetooth_other_entry": "Bu DX5 II’nin Bluetooth için zaten kendi yapılandırma girişi var, bu yüzden hiçbir şey eklenmedi. İki yapılandırma girişi asla birleştirilmez. Tek bir DAC için her iki bağlantıyı da kullanmak istiyorsanız diğer yapılandırma girişini silin (bu, seçeneklerini de siler) ve ardından Bluetooth’u burada tekrar ekleyin.",
             "usb_added": "USB eklendi. “Bağlantı” seçeneği artık “Otomatik” olarak ayarlı.",
             "bluetooth_added": "Bluetooth eklendi. “Bağlantı” seçeneği artık “Otomatik” olarak ayarlı.",
             "usb_removed": "USB kaldırıldı. Home Assistant artık bu DX5 II için yalnızca Bluetooth kullanıyor.",
             "bluetooth_removed": "Bluetooth kaldırıldı. Home Assistant artık bu DX5 II için yalnızca USB kullanıyor.",
-            "entry_removed": "Bu giriş bu arada silindi, bu yüzden hiçbir şey değiştirilmedi.",
-            "connection_changed": "Bu girişin bağlantıları bu arada başka bir pencerede değiştirildi, bu yüzden burada hiçbir şey değiştirilmedi. “Yeniden Yapılandır” seçeneğini tekrar seçin."
+            "entry_removed": "Bu yapılandırma girişi bu arada silindi, bu yüzden hiçbir şey değiştirilmedi.",
+            "connection_changed": "Bu yapılandırma girişinin bağlantıları bu arada başka bir pencerede değiştirildi, bu yüzden burada hiçbir şey değiştirilmedi. “Yeniden Yapılandır” seçeneğini tekrar seçin."
         }
     },
     "options": {

@@ -1006,7 +1006,7 @@
         "maybe_added": {"message": "PEQ profiil võis olla lisatud, seega kontrolli profiile enne, kui uuesti proovid: {error}"},
         "maybe_pressed": {"message": "Pleier võis meediaklahvi kätte saada, aga ei pruukinud, ja seda uuesti ei saadeta: {error}"},
         "maybe_renamed": {"message": "PEQ profiilil võib juba olla uus nimi, seega kontrolli seda enne, kui uuesti proovid: {error}"},
-        "maybe_saved": {"message": "Stseen võidi üle kirjutada, aga ei pruugitud. Kui soovid kindel olla, salvesta see uuesti: {error}"},
+        "maybe_saved": {"message": "Võimalik, et stseen kirjutati üle, aga võimalik, et mitte. Kui soovid kindel olla, salvesta see uuesti: {error}"},
         "maybe_still_muted": {"message": "Seade võib olla endiselt vaigistatud: {error}"},
         "missing_address": {"message": "Häälestatud seadme aadress puudub"},
         "missing_service": {"message": "Juhtimisteenus puudub ({code})"},

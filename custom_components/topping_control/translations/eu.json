@@ -4,7 +4,7 @@
         "step": {
             "user": {
                 "title": "Konfiguratu TOPPING DX5 II bat",
-                "description": "Nola iristen da Home Assistant DX5 II gailura? DX5 II hau dagoeneko konfiguratuta badago, ez gehitu berriro. Horren ordez, hautatu «Berkonfiguratu» bere sarreraren menuan, beste konexioa gehitzeko.",
+                "description": "Nola iristen da Home Assistant DX5 II gailura? DX5 II hau dagoeneko konfiguratuta badago, ez gehitu berriro. Horren ordez, hautatu «Berkonfiguratu» bere konfigurazio-sarreraren menuan, beste konexioa gehitzeko.",
                 "menu_options": {
                     "bluetooth_device": "Bluetooth",
                     "usb_device": "USB"
@@ -30,7 +30,7 @@
             },
             "bluetooth_confirm_usb": {
                 "title": "Berretsi TOPPING DX5 II",
-                "description": "DX5 II bat dagoeneko konfiguratuta dago USB bidez. DAC bera bada, ez gehitu berriro: bigarren sarrerak bere bolumen-mugak izango lituzke. Horren ordez, hautatu «Berkonfiguratu» lehendik dagoen sarreraren menuan, Bluetooth hor gehitzeko. Jarraitu soilik {address} Bluetooth helbidea duen DX5 II gailua beste DAC bat bada. Itxi lehenik TOPPING aplikazioa. Home Assistant-ek gailuaren egoera irakurri baino ez du egiten, aukeretan gailuaren kontrola gaitu arte."
+                "description": "DX5 II bat dagoeneko konfiguratuta dago USB bidez. DAC bera bada, ez gehitu berriro: bigarren konfigurazio-sarrerak bere bolumen-mugak izango lituzke. Horren ordez, hautatu «Berkonfiguratu» lehendik dagoen konfigurazio-sarreraren menuan, Bluetooth hor gehitzeko. Jarraitu soilik {address} Bluetooth helbidea duen DX5 II gailua beste DAC bat bada. Itxi lehenik TOPPING aplikazioa. Home Assistant-ek gailuaren egoera irakurri baino ez du egiten, aukeretan gailuaren kontrola gaitu arte."
             },
             "usb_device": {
                 "title": "Konfiguratu DX5 II USB bidez",
@@ -80,14 +80,14 @@
             "already_configured": "Gailu hau konfiguratuta dago dagoeneko.",
             "incompatible_device": "Gailua ez da DX5 II bat.",
             "no_connectable_path": "Irismenean dagoen Bluetooth proxy edo egokitzaile bat ere ezin da gailu honetara konektatu.",
-            "usb_other_entry": "DX5 II honek badu dagoeneko USBrako bere sarrera, beraz ez da ezer gehitu. Bi sarrera ez dira inoiz bateratzen. DAC bakar baterako bi konexioak erabiltzeko, ezabatu beste sarrera, horrek bere aukerak ere ezabatzen ditu, eta gero gehitu USB hemen berriro.",
-            "bluetooth_other_entry": "DX5 II honek badu dagoeneko Bluetootherako bere sarrera, beraz ez da ezer gehitu. Bi sarrera ez dira inoiz bateratzen. DAC bakar baterako bi konexioak erabiltzeko, ezabatu beste sarrera, horrek bere aukerak ere ezabatzen ditu, eta gero gehitu Bluetooth hemen berriro.",
+            "usb_other_entry": "DX5 II honek badu dagoeneko USBrako bere konfigurazio-sarrera, beraz ez da ezer gehitu. Bi konfigurazio-sarrera ez dira inoiz bateratzen. DAC bakar baterako bi konexioak erabiltzeko, ezabatu beste konfigurazio-sarrera, horrek bere aukerak ere ezabatzen ditu, eta gero gehitu USB hemen berriro.",
+            "bluetooth_other_entry": "DX5 II honek badu dagoeneko Bluetootherako bere konfigurazio-sarrera, beraz ez da ezer gehitu. Bi konfigurazio-sarrera ez dira inoiz bateratzen. DAC bakar baterako bi konexioak erabiltzeko, ezabatu beste konfigurazio-sarrera, horrek bere aukerak ere ezabatzen ditu, eta gero gehitu Bluetooth hemen berriro.",
             "usb_added": "USB gehitu da. «Konexioa» aukera «Automatikoa» balioan dago orain.",
             "bluetooth_added": "Bluetooth gehitu da. «Konexioa» aukera «Automatikoa» balioan dago orain.",
             "usb_removed": "USB kendu da. Home Assistant-ek orain Bluetooth bakarrik erabiltzen du DX5 II honetarako.",
             "bluetooth_removed": "Bluetooth kendu da. Home Assistant-ek orain USB bakarrik erabiltzen du DX5 II honetarako.",
-            "entry_removed": "Sarrera hau bitartean ezabatu da, beraz ez da ezer aldatu.",
-            "connection_changed": "Sarrera honen konexioak bitartean beste leiho batean aldatu dira, beraz hemen ez da ezer aldatu. Hautatu «Berkonfiguratu» berriro."
+            "entry_removed": "Konfigurazio-sarrera hau bitartean ezabatu da, beraz ez da ezer aldatu.",
+            "connection_changed": "Konfigurazio-sarrera honen konexioak bitartean beste leiho batean aldatu dira, beraz hemen ez da ezer aldatu. Hautatu «Berkonfiguratu» berriro."
         }
     },
     "options": {
@@ -125,7 +125,7 @@
                     "max_volume_hpa_se_high": "Home Assistant-ek irteera honetan ezar dezakeen bolumenik altuena, entzungailuen irabazia altua den bitartean. Eremu hau hutsik badago, Home Assistant-ek bolumena jaitsi baino ezin du egin.",
                     "max_volume_hpa_bal_high": "Home Assistant-ek irteera honetan ezar dezakeen bolumenik altuena, entzungailuen irabazia altua den bitartean. Eremu hau hutsik badago, Home Assistant-ek bolumena jaitsi baino ezin du egin.",
                     "max_peq_boost": "Home Assistant-etik PEQ iragazki bat edo PEQ aurreanplifikazioa aldatzeak eragin dezakeen anplifikaziorik handiena. Anplifikazioa balio honetatik gora igoko lukeen aldaketa baztertu egiten da. 0 dB-an, aldaketa batek ere ezin du anplifikaziorik eragin. Honek ez du mugatzen zein PEQ zirrikitu hauta daitekeen, eta ez du eraginik TOPPING aplikazioan.",
-                    "media_button": "“Erreproduzitu/pausatu”, “Hurrengo pista” eta “Aurreko pista” botoiak gehitzen ditu. Gailuaren USB atakara konektatutako ordenagailuko edo streamerreko erreproduzigailua kontrolatzen dute. Sarrera USB den bitartean bakarrik funtzionatzen dute, eta gailuaren kontrola eta konexio iraunkorra behar dituzte. Sakatze bakoitzean, Home Assistant-ek multimedia-funtzioa ematen dio une batez aukeratutako urruneko agintearen botoiari, sakatu egiten du eta gero haren jatorrizko funtzioa leheneratzen du. Denbora horretan, normalean 1 eta 2 segundo artean, benetako urruneko agintearen botoi horrek ere erreproduzigailua kontrolatzen du. Bitartean konexioa galtzen bada, funtzioa hurrengo konexioan leheneratzen da."
+                    "media_button": "«Erreproduzitu/pausatu», «Hurrengo pista» eta «Aurreko pista» botoiak gehitzen ditu. Gailuaren USB atakara konektatutako ordenagailuko edo streamerreko erreproduzigailua kontrolatzen dute. Sarrera USB den bitartean bakarrik funtzionatzen dute, eta gailuaren kontrola eta konexio iraunkorra behar dituzte. Sakatze bakoitzean, Home Assistant-ek multimedia-funtzioa ematen dio une batez aukeratutako urruneko agintearen botoiari, sakatu egiten du eta gero haren jatorrizko funtzioa leheneratzen du. Denbora horretan, normalean 1 eta 2 segundo artean, benetako urruneko agintearen botoi horrek ere erreproduzigailua kontrolatzen du. Bitartean konexioa galtzen bada, funtzioa hurrengo konexioan leheneratzen da."
                 }
             }
         },

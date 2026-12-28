@@ -4,7 +4,7 @@
         "step": {
             "user": {
                 "title": "Configurar um TOPPING DX5 II",
-                "description": "Como é que o Home Assistant chega ao DX5 II? Se este DX5 II já estiver configurado, não o adicione novamente. Em vez disso, selecione «Reconfigurar» no menu da respetiva entrada para adicionar a outra ligação.",
+                "description": "Como é que o Home Assistant chega ao DX5 II? Se este DX5 II já estiver configurado, não o adicione novamente. Em vez disso, selecione «Reconfigurar» no menu da respetiva entrada de configuração para adicionar a outra ligação.",
                 "menu_options": {
                     "bluetooth_device": "Bluetooth",
                     "usb_device": "USB"
@@ -16,7 +16,7 @@
             },
             "bluetooth_device": {
                 "title": "Selecione um TOPPING DX5 II",
-                "description": "Feche primeiro a aplicação TOPPING. O Home Assistant só lê o estado do dispositivo até ativar o controlo do dispositivo nas opções.",
+                "description": "Feche primeiro a aplicação TOPPING. O Home Assistant só lê o estado do dispositivo até que o utilizador ative o controlo do dispositivo nas opções.",
                 "data": {
                     "address": "Dispositivo"
                 },
@@ -26,11 +26,11 @@
             },
             "bluetooth_confirm": {
                 "title": "Confirmar o TOPPING DX5 II",
-                "description": "Adicionar o DX5 II com o endereço Bluetooth {address}? Feche primeiro a aplicação TOPPING. O Home Assistant só lê o estado do dispositivo até ativar o controlo do dispositivo nas opções."
+                "description": "Adicionar o DX5 II com o endereço Bluetooth {address}? Feche primeiro a aplicação TOPPING. O Home Assistant só lê o estado do dispositivo até que o utilizador ative o controlo do dispositivo nas opções."
             },
             "bluetooth_confirm_usb": {
                 "title": "Confirmar o TOPPING DX5 II",
-                "description": "Já existe um DX5 II configurado por USB. Se este for o mesmo DAC, não o adicione novamente: a segunda entrada teria os seus próprios limites de volume. Em vez disso, selecione «Reconfigurar» no menu da entrada existente para adicionar aí o Bluetooth. Continue apenas se o DX5 II com o endereço Bluetooth {address} for outro DAC. Feche primeiro a aplicação TOPPING. O Home Assistant só lê o estado do dispositivo até que o utilizador ative o controlo do dispositivo nas opções."
+                "description": "Já existe um DX5 II configurado por USB. Se este for o mesmo DAC, não o adicione novamente: a segunda entrada de configuração teria os seus próprios limites de volume. Em vez disso, selecione «Reconfigurar» no menu da entrada de configuração existente para adicionar aí o Bluetooth. Continue apenas se o DX5 II com o endereço Bluetooth {address} for outro DAC. Feche primeiro a aplicação TOPPING. O Home Assistant só lê o estado do dispositivo até que o utilizador ative o controlo do dispositivo nas opções."
             },
             "usb_device": {
                 "title": "Configurar o DX5 II por USB",
@@ -80,14 +80,14 @@
             "already_configured": "Este dispositivo já está configurado.",
             "incompatible_device": "O dispositivo não é um DX5 II.",
             "no_connectable_path": "Nenhum proxy ou adaptador Bluetooth ao alcance consegue estabelecer ligação a este dispositivo.",
-            "usb_other_entry": "Este DX5 II já tem uma entrada própria para USB, pelo que nada foi adicionado. Duas entradas nunca são combinadas. Para usar as duas ligações com um DAC, elimine a outra entrada, o que também elimina as respetivas opções, e depois adicione aqui o USB novamente.",
-            "bluetooth_other_entry": "Este DX5 II já tem uma entrada própria para Bluetooth, pelo que nada foi adicionado. Duas entradas nunca são combinadas. Para usar as duas ligações com um DAC, elimine a outra entrada, o que também elimina as respetivas opções, e depois adicione aqui o Bluetooth novamente.",
+            "usb_other_entry": "Este DX5 II já tem uma entrada de configuração própria para USB, pelo que nada foi adicionado. Duas entradas de configuração nunca são combinadas. Para usar as duas ligações com um DAC, elimine a outra entrada de configuração, o que também elimina as respetivas opções, e depois adicione aqui o USB novamente.",
+            "bluetooth_other_entry": "Este DX5 II já tem uma entrada de configuração própria para Bluetooth, pelo que nada foi adicionado. Duas entradas de configuração nunca são combinadas. Para usar as duas ligações com um DAC, elimine a outra entrada de configuração, o que também elimina as respetivas opções, e depois adicione aqui o Bluetooth novamente.",
             "usb_added": "O USB foi adicionado. A opção «Ligação» está agora definida como «Automático».",
             "bluetooth_added": "O Bluetooth foi adicionado. A opção «Ligação» está agora definida como «Automático».",
             "usb_removed": "O USB foi removido. O Home Assistant usa agora apenas o Bluetooth para este DX5 II.",
             "bluetooth_removed": "O Bluetooth foi removido. O Home Assistant usa agora apenas o USB para este DX5 II.",
-            "entry_removed": "Esta entrada foi eliminada entretanto, pelo que nada foi alterado.",
-            "connection_changed": "As ligações desta entrada foram entretanto alteradas noutra janela, pelo que nada foi alterado aqui. Selecione «Reconfigurar» novamente."
+            "entry_removed": "Esta entrada de configuração foi eliminada entretanto, pelo que nada foi alterado.",
+            "connection_changed": "As ligações desta entrada de configuração foram entretanto alteradas noutra janela, pelo que nada foi alterado aqui. Selecione «Reconfigurar» novamente."
         }
     },
     "options": {

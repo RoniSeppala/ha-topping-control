@@ -4,7 +4,7 @@
         "step": {
             "user": {
                 "title": "En TOPPING DX5 II ariichten",
-                "description": "Wéi erreecht den Home Assistant den DX5 II? Wann dësen DX5 II scho ageriicht ass, setz en net nach eng Kéier derbäi. Wiel amplaz am Menü vu senger Entrée „Reconfigure“, fir déi aner Verbindung derbäizesetzen.",
+                "description": "Wéi erreecht den Home Assistant den DX5 II? Wann dësen DX5 II scho ageriicht ass, setz en net nach eng Kéier derbäi. Wiel amplaz am Menü vu senger Konfiguratiouns-Entrée „Reconfigure“, fir déi aner Verbindung derbäizesetzen.",
                 "menu_options": {
                     "bluetooth_device": "Bluetooth",
                     "usb_device": "USB"
@@ -30,7 +30,7 @@
             },
             "bluetooth_confirm_usb": {
                 "title": "TOPPING DX5 II confirméieren",
-                "description": "En DX5 II ass scho iwwer USB ageriicht. Wann dat deeselwechten DAC ass, setz en net nach eng Kéier derbäi: Déi zweet Entrée hätt hir eege Lautstäerktlimitten. Wiel amplaz am Menü vun der bestoender Entrée „Reconfigure“, fir do Bluetooth derbäizesetzen. Maach nëmme weider, wann den DX5 II mat der Bluetooth-Adress {address} en aneren DAC ass. Maach fir d’éischt d’TOPPING-App zou. Den Home Assistant liest nëmmen de Status vum Apparat, bis s du an den Optiounen d’Apparatsteierung aktivéiers."
+                "description": "En DX5 II ass scho iwwer USB ageriicht. Wann dat deeselwechten DAC ass, setz en net nach eng Kéier derbäi: Déi zweet Konfiguratiouns-Entrée hätt hir eege Lautstäerktlimitten. Wiel amplaz am Menü vun der bestoender Konfiguratiouns-Entrée „Reconfigure“, fir do Bluetooth derbäizesetzen. Maach nëmme weider, wann den DX5 II mat der Bluetooth-Adress {address} en aneren DAC ass. Maach fir d’éischt d’TOPPING-App zou. Den Home Assistant liest nëmmen de Status vum Apparat, bis s du an den Optiounen d’Apparatsteierung aktivéiers."
             },
             "usb_device": {
                 "title": "Den DX5 II iwwer USB ariichten",
@@ -80,14 +80,14 @@
             "already_configured": "Dësen Apparat ass scho konfiguréiert.",
             "incompatible_device": "Den Apparat ass keen DX5 II.",
             "no_connectable_path": "Kee Bluetooth-Proxy oder -Adapter a Reechwäit ka sech mat dësem Apparat verbannen.",
-            "usb_other_entry": "Dësen DX5 II huet schonn eng eegen Entrée fir USB, dofir gouf näischt derbäigesat. Zwou Entréeë ginn ni zesummegeluecht. Fir béid Verbindunge fir een DAC ze benotzen, läsch déi aner Entrée, woubäi och hir Optioune geläscht ginn, a setz dann USB hei nach eng Kéier derbäi.",
-            "bluetooth_other_entry": "Dësen DX5 II huet schonn eng eegen Entrée fir Bluetooth, dofir gouf näischt derbäigesat. Zwou Entréeë ginn ni zesummegeluecht. Fir béid Verbindunge fir een DAC ze benotzen, läsch déi aner Entrée, woubäi och hir Optioune geläscht ginn, a setz dann Bluetooth hei nach eng Kéier derbäi.",
+            "usb_other_entry": "Dësen DX5 II huet schonn eng eege Konfiguratiouns-Entrée fir USB, dofir gouf näischt derbäigesat. Zwou Konfiguratiouns-Entréeë ginn ni zesummegeluecht. Fir béid Verbindunge fir een DAC ze benotzen, läsch déi aner Konfiguratiouns-Entrée, woubäi och hir Optioune geläscht ginn, a setz dann USB hei nach eng Kéier derbäi.",
+            "bluetooth_other_entry": "Dësen DX5 II huet schonn eng eege Konfiguratiouns-Entrée fir Bluetooth, dofir gouf näischt derbäigesat. Zwou Konfiguratiouns-Entréeë ginn ni zesummegeluecht. Fir béid Verbindunge fir een DAC ze benotzen, läsch déi aner Konfiguratiouns-Entrée, woubäi och hir Optioune geläscht ginn, a setz dann Bluetooth hei nach eng Kéier derbäi.",
             "usb_added": "USB gouf derbäigesat. D’Optioun „Verbindung“ steet elo op „Automatesch“.",
             "bluetooth_added": "Bluetooth gouf derbäigesat. D’Optioun „Verbindung“ steet elo op „Automatesch“.",
             "usb_removed": "USB gouf ewechgeholl. Den Home Assistant benotzt fir dësen DX5 II elo nëmme Bluetooth.",
             "bluetooth_removed": "Bluetooth gouf ewechgeholl. Den Home Assistant benotzt fir dësen DX5 II elo nëmmen USB.",
-            "entry_removed": "Dës Entrée gouf an der Zwëschenzäit geläscht, dofir gouf näischt geännert.",
-            "connection_changed": "D’Verbindunge vun dëser Entrée goufen an der Zwëschenzäit an enger anerer Fënster geännert, dofir gouf hei näischt geännert. Wiel nach eng Kéier „Reconfigure“."
+            "entry_removed": "Dës Konfiguratiouns-Entrée gouf an der Zwëschenzäit geläscht, dofir gouf näischt geännert.",
+            "connection_changed": "D’Verbindunge vun dëser Konfiguratiouns-Entrée goufen an der Zwëschenzäit an enger anerer Fënster geännert, dofir gouf hei näischt geännert. Wiel nach eng Kéier „Reconfigure“."
         }
     },
     "options": {

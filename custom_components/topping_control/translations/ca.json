@@ -4,7 +4,7 @@
         "step": {
             "user": {
                 "title": "Configura un TOPPING DX5 II",
-                "description": "Com arriba Home Assistant al DX5 II? Si aquest DX5 II ja està configurat, no l’afegeixis una altra vegada. En lloc d’això, selecciona «Reconfigura» al menú de la seva entrada per afegir l’altra connexió.",
+                "description": "Com arriba Home Assistant al DX5 II? Si aquest DX5 II ja està configurat, no l’afegeixis una altra vegada. En lloc d’això, selecciona «Reconfigura» al menú de la seva entrada de configuració per afegir l’altra connexió.",
                 "menu_options": {
                     "bluetooth_device": "Bluetooth",
                     "usb_device": "USB"
@@ -30,7 +30,7 @@
             },
             "bluetooth_confirm_usb": {
                 "title": "Confirma el TOPPING DX5 II",
-                "description": "Ja hi ha un DX5 II configurat per USB. Si és el mateix DAC, no l’afegeixis una altra vegada: la segona entrada tindria els seus propis límits de volum. En lloc d’això, selecciona «Reconfigura» al menú de l’entrada existent per afegir-hi el Bluetooth. Continua només si el DX5 II amb l’adreça Bluetooth {address} és un altre DAC. Tanca abans l’aplicació TOPPING. Home Assistant només llegeix l’estat del dispositiu fins que activis el control del dispositiu a les opcions."
+                "description": "Ja hi ha un DX5 II configurat per USB. Si és el mateix DAC, no l’afegeixis una altra vegada: la segona entrada de configuració tindria els seus propis límits de volum. En lloc d’això, selecciona «Reconfigura» al menú de l’entrada de configuració existent per afegir-hi el Bluetooth. Continua només si el DX5 II amb l’adreça Bluetooth {address} és un altre DAC. Tanca abans l’aplicació TOPPING. Home Assistant només llegeix l’estat del dispositiu fins que activis el control del dispositiu a les opcions."
             },
             "usb_device": {
                 "title": "Configura el DX5 II per USB",
@@ -80,14 +80,14 @@
             "already_configured": "Aquest dispositiu ja està configurat.",
             "incompatible_device": "El dispositiu no és un DX5 II.",
             "no_connectable_path": "Cap servidor intermediari o adaptador Bluetooth a l’abast es pot connectar a aquest dispositiu.",
-            "usb_other_entry": "Aquest DX5 II ja té una entrada pròpia per a USB, així que no s’ha afegit res. Dues entrades no es combinen mai. Per fer servir totes dues connexions per a un DAC, suprimeix l’altra entrada, cosa que també suprimeix les seves opcions, i després torna a afegir l’USB aquí.",
-            "bluetooth_other_entry": "Aquest DX5 II ja té una entrada pròpia per a Bluetooth, així que no s’ha afegit res. Dues entrades no es combinen mai. Per fer servir totes dues connexions per a un DAC, suprimeix l’altra entrada, cosa que també suprimeix les seves opcions, i després torna a afegir el Bluetooth aquí.",
+            "usb_other_entry": "Aquest DX5 II ja té una entrada de configuració pròpia per a USB, així que no s’ha afegit res. Dues entrades de configuració no es combinen mai. Per fer servir totes dues connexions per a un DAC, suprimeix l’altra entrada de configuració, cosa que també suprimeix les seves opcions, i després torna a afegir l’USB aquí.",
+            "bluetooth_other_entry": "Aquest DX5 II ja té una entrada de configuració pròpia per a Bluetooth, així que no s’ha afegit res. Dues entrades de configuració no es combinen mai. Per fer servir totes dues connexions per a un DAC, suprimeix l’altra entrada de configuració, cosa que també suprimeix les seves opcions, i després torna a afegir el Bluetooth aquí.",
             "usb_added": "S’ha afegit l’USB. L’opció «Connexió» ara està posada a «Automàtic».",
             "bluetooth_added": "S’ha afegit el Bluetooth. L’opció «Connexió» ara està posada a «Automàtic».",
             "usb_removed": "S’ha eliminat l’USB. Ara Home Assistant només fa servir Bluetooth per a aquest DX5 II.",
             "bluetooth_removed": "S’ha eliminat el Bluetooth. Ara Home Assistant només fa servir USB per a aquest DX5 II.",
-            "entry_removed": "Mentrestant, aquesta entrada s’ha suprimit, així que no s’ha canviat res.",
-            "connection_changed": "Mentrestant, les connexions d’aquesta entrada s’han canviat en una altra finestra, així que aquí no s’ha canviat res. Torna a seleccionar «Reconfigura»."
+            "entry_removed": "Mentrestant, aquesta entrada de configuració s’ha suprimit, així que no s’ha canviat res.",
+            "connection_changed": "Mentrestant, les connexions d’aquesta entrada de configuració s’han canviat en una altra finestra, així que aquí no s’ha canviat res. Torna a seleccionar «Reconfigura»."
         }
     },
     "options": {

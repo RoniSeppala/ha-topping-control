@@ -4,7 +4,7 @@
         "step": {
             "user": {
                 "title": "Agordi TOPPING DX5 II",
-                "description": "Kiel Home Assistant atingas la DX5 II? Se ĉi tiu DX5 II jam estas agordita, ne aldonu ĝin denove. Anstataŭe elektu “Reconfigure” en la menuo de ĝia enigo por aldoni la alian konekton.",
+                "description": "Kiel Home Assistant atingas la DX5 II? Se ĉi tiu DX5 II jam estas agordita, ne aldonu ĝin denove. Anstataŭe elektu “Reconfigure” en la menuo de ĝia agorda enskribo por aldoni la alian konekton.",
                 "menu_options": {
                     "bluetooth_device": "Bluetooth",
                     "usb_device": "USB"
@@ -30,7 +30,7 @@
             },
             "bluetooth_confirm_usb": {
                 "title": "Konfirmi TOPPING DX5 II",
-                "description": "Iu DX5 II jam estas agordita per USB. Se ĉi tiu estas la sama DAC, ne aldonu ĝin denove: la dua enigo havus proprajn laŭtecajn limojn. Anstataŭe elektu “Reconfigure” en la menuo de la ekzistanta enigo por aldoni Bluetooth tie. Daŭrigu nur se la DX5 II kun la Bluetooth-adreso {address} estas alia DAC. Unue fermu la aplikaĵon TOPPING. Home Assistant nur legas la staton de la aparato, ĝis vi ŝaltas la regadon de la aparato en la opcioj."
+                "description": "Iu DX5 II jam estas agordita per USB. Se ĉi tiu estas la sama DAC, ne aldonu ĝin denove: la dua agorda enskribo havus proprajn laŭtecajn limojn. Anstataŭe elektu “Reconfigure” en la menuo de la ekzistanta agorda enskribo por aldoni Bluetooth tie. Daŭrigu nur se la DX5 II kun la Bluetooth-adreso {address} estas alia DAC. Unue fermu la aplikaĵon TOPPING. Home Assistant nur legas la staton de la aparato, ĝis vi ŝaltas la regadon de la aparato en la opcioj."
             },
             "usb_device": {
                 "title": "Agordi la DX5 II per USB",
@@ -80,14 +80,14 @@
             "already_configured": "Ĉi tiu aparato jam estas agordita.",
             "incompatible_device": "La aparato ne estas DX5 II.",
             "no_connectable_path": "Neniu Bluetooth-prokurilo aŭ -adaptilo en la atingo povas konektiĝi al ĉi tiu aparato.",
-            "usb_other_entry": "Ĉi tiu DX5 II jam havas propran enigon por USB, do nenio estis aldonita. Du enigoj neniam estas kunigataj. Por uzi ambaŭ konektojn por unu DAC, forigu la alian enigon, kio forigas ankaŭ ĝiajn opciojn, kaj poste denove aldonu USB ĉi tie.",
-            "bluetooth_other_entry": "Ĉi tiu DX5 II jam havas propran enigon por Bluetooth, do nenio estis aldonita. Du enigoj neniam estas kunigataj. Por uzi ambaŭ konektojn por unu DAC, forigu la alian enigon, kio forigas ankaŭ ĝiajn opciojn, kaj poste denove aldonu Bluetooth ĉi tie.",
+            "usb_other_entry": "Ĉi tiu DX5 II jam havas propran agordan enskribon por USB, do nenio estis aldonita. Du agordaj enskriboj neniam estas kunigataj. Por uzi ambaŭ konektojn por unu DAC, forigu la alian agordan enskribon, kio forigas ankaŭ ĝiajn opciojn, kaj poste denove aldonu USB ĉi tie.",
+            "bluetooth_other_entry": "Ĉi tiu DX5 II jam havas propran agordan enskribon por Bluetooth, do nenio estis aldonita. Du agordaj enskriboj neniam estas kunigataj. Por uzi ambaŭ konektojn por unu DAC, forigu la alian agordan enskribon, kio forigas ankaŭ ĝiajn opciojn, kaj poste denove aldonu Bluetooth ĉi tie.",
             "usb_added": "USB estis aldonita. La opcio “Konekto” nun estas agordita al “Aŭtomata”.",
             "bluetooth_added": "Bluetooth estis aldonita. La opcio “Konekto” nun estas agordita al “Aŭtomata”.",
             "usb_removed": "USB estis forigita. Home Assistant nun uzas nur Bluetooth por ĉi tiu DX5 II.",
             "bluetooth_removed": "Bluetooth estis forigita. Home Assistant nun uzas nur USB por ĉi tiu DX5 II.",
-            "entry_removed": "Ĉi tiu enigo estis intertempe forigita, do nenio estis ŝanĝita.",
-            "connection_changed": "La konektoj de ĉi tiu enigo estis intertempe ŝanĝitaj en alia fenestro, do nenio estis ŝanĝita ĉi tie. Denove elektu “Reconfigure”."
+            "entry_removed": "Ĉi tiu agorda enskribo estis intertempe forigita, do nenio estis ŝanĝita.",
+            "connection_changed": "La konektoj de ĉi tiu agorda enskribo estis intertempe ŝanĝitaj en alia fenestro, do nenio estis ŝanĝita ĉi tie. Denove elektu “Reconfigure”."
         }
     },
     "options": {

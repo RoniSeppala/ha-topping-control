@@ -4,7 +4,7 @@
         "step": {
             "user": {
                 "title": "Configurar un TOPPING DX5 II",
-                "description": "¿Cómo llega Home Assistant al DX5 II? Si este DX5 II ya está configurado, no lo agregues otra vez. En su lugar, selecciona “Reconfigurar” en el menú de su entrada para agregar la otra conexión.",
+                "description": "¿Cómo llega Home Assistant al DX5 II? Si este DX5 II ya está configurado, no lo agregues otra vez. En su lugar, selecciona “Reconfigurar” en el menú de su entrada de configuración para agregar la otra conexión.",
                 "menu_options": {
                     "bluetooth_device": "Bluetooth",
                     "usb_device": "USB"
@@ -30,7 +30,7 @@
             },
             "bluetooth_confirm_usb": {
                 "title": "Confirmar TOPPING DX5 II",
-                "description": "Ya hay un DX5 II configurado por USB. Si este es el mismo DAC, no lo agregues otra vez: la segunda entrada tendría sus propios límites de volumen. En su lugar, selecciona “Reconfigurar” en el menú de la entrada existente para agregar allí el Bluetooth. Continúa solo si el DX5 II con la dirección Bluetooth {address} es otro DAC. Cierra antes la aplicación TOPPING. Home Assistant solo lee el estado del dispositivo hasta que actives el control del dispositivo en las opciones."
+                "description": "Ya hay un DX5 II configurado por USB. Si este es el mismo DAC, no lo agregues otra vez: la segunda entrada de configuración tendría sus propios límites de volumen. En su lugar, selecciona “Reconfigurar” en el menú de la entrada de configuración existente para agregar allí el Bluetooth. Continúa solo si el DX5 II con la dirección Bluetooth {address} es otro DAC. Cierra antes la aplicación TOPPING. Home Assistant solo lee el estado del dispositivo hasta que actives el control del dispositivo en las opciones."
             },
             "usb_device": {
                 "title": "Configurar el DX5 II por USB",
@@ -80,14 +80,14 @@
             "already_configured": "Este dispositivo ya está configurado.",
             "incompatible_device": "El dispositivo no es un DX5 II.",
             "no_connectable_path": "Ningún proxy o adaptador Bluetooth al alcance puede conectarse a este dispositivo.",
-            "usb_other_entry": "Este DX5 II ya tiene una entrada propia para USB, así que no se agregó nada. Dos entradas nunca se combinan. Para usar ambas conexiones con un DAC, elimina la otra entrada, lo que también elimina sus opciones, y después agrega aquí el USB otra vez.",
-            "bluetooth_other_entry": "Este DX5 II ya tiene una entrada propia para Bluetooth, así que no se agregó nada. Dos entradas nunca se combinan. Para usar ambas conexiones con un DAC, elimina la otra entrada, lo que también elimina sus opciones, y después agrega aquí el Bluetooth otra vez.",
+            "usb_other_entry": "Este DX5 II ya tiene una entrada de configuración propia para USB, así que no se agregó nada. Dos entradas de configuración nunca se combinan. Para usar ambas conexiones con un DAC, elimina la otra entrada de configuración, lo que también elimina sus opciones, y después agrega aquí el USB otra vez.",
+            "bluetooth_other_entry": "Este DX5 II ya tiene una entrada de configuración propia para Bluetooth, así que no se agregó nada. Dos entradas de configuración nunca se combinan. Para usar ambas conexiones con un DAC, elimina la otra entrada de configuración, lo que también elimina sus opciones, y después agrega aquí el Bluetooth otra vez.",
             "usb_added": "Se agregó el USB. La opción “Conexión” está ahora en “Automático”.",
             "bluetooth_added": "Se agregó el Bluetooth. La opción “Conexión” está ahora en “Automático”.",
             "usb_removed": "Se quitó el USB. Ahora Home Assistant usa solo Bluetooth para este DX5 II.",
             "bluetooth_removed": "Se quitó el Bluetooth. Ahora Home Assistant usa solo USB para este DX5 II.",
-            "entry_removed": "Esta entrada se eliminó mientras tanto, así que no se cambió nada.",
-            "connection_changed": "Las conexiones de esta entrada se cambiaron en otra ventana mientras tanto, así que aquí no se cambió nada. Selecciona “Reconfigurar” otra vez."
+            "entry_removed": "Esta entrada de configuración se eliminó mientras tanto, así que no se cambió nada.",
+            "connection_changed": "Las conexiones de esta entrada de configuración se cambiaron en otra ventana mientras tanto, así que aquí no se cambió nada. Selecciona “Reconfigurar” otra vez."
         }
     },
     "options": {
@@ -125,7 +125,7 @@
                     "max_volume_hpa_se_high": "El volumen más alto que Home Assistant puede establecer en esta salida mientras la ganancia de auriculares es alta. Si este campo está vacío, Home Assistant solo puede bajar el volumen.",
                     "max_volume_hpa_bal_high": "El volumen más alto que Home Assistant puede establecer en esta salida mientras la ganancia de auriculares es alta. Si este campo está vacío, Home Assistant solo puede bajar el volumen.",
                     "max_peq_boost": "El mayor refuerzo que un cambio de un filtro del PEQ o de la preamplificación del PEQ desde Home Assistant puede causar. Se rechaza un cambio que subiría el refuerzo por encima de este valor. Con 0 dB, ningún cambio puede causar refuerzo. Esto no limita qué ranura de PEQ se puede seleccionar, y no afecta a la aplicación TOPPING.",
-                    "media_button": "Agrega los botones «Reproducir/pausa», «Pista siguiente» y «Pista anterior». Controlan el reproductor de la computadora o del streamer que está conectado al puerto USB del dispositivo. Solo funcionan mientras la entrada es USB, y necesitan el control del dispositivo y una conexión permanente. Cada vez que se presiona, Home Assistant asigna brevemente la función multimedia al botón elegido del control remoto, lo presiona y después restablece su función original. Durante este tiempo, normalmente de 1 a 2 segundos, ese botón del control remoto físico también controla el reproductor. Si la conexión se pierde entretanto, la función se restablece en la siguiente conexión."
+                    "media_button": "Agrega los botones “Reproducir/pausa”, “Pista siguiente” y “Pista anterior”. Controlan el reproductor de la computadora o del streamer que está conectado al puerto USB del dispositivo. Solo funcionan mientras la entrada es USB, y necesitan el control del dispositivo y una conexión permanente. Cada vez que se presiona, Home Assistant asigna brevemente la función multimedia al botón elegido del control remoto, lo presiona y después restablece su función original. Durante este tiempo, normalmente de 1 a 2 segundos, ese botón del control remoto físico también controla el reproductor. Si la conexión se pierde entretanto, la función se restablece en la siguiente conexión."
                 }
             }
         },
