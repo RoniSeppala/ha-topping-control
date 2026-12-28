@@ -693,9 +693,19 @@ async def test_a_thread_that_is_held_up_while_it_reads(
                 await asyncio.sleep(0.001)
 
         def once() -> None:
-            dac.on_request, dac.on_get_profiles = dac.answer, dac.upload
             items = dac.upload_reports() if profiles else dac.reply()
-            dac.tasks.append(dac.ports.loop.create_task(answer(items)))
+            first_reply = dac.ports.loop.create_task(answer(items))
+
+            async def follow() -> None:
+                # The device sends one reply after the other.
+                await first_reply
+                (dac.upload if profiles else dac.answer)()
+
+            def again() -> None:
+                dac.tasks.append(dac.ports.loop.create_task(follow()))
+
+            dac.on_request = dac.on_get_profiles = again
+            dac.tasks.append(first_reply)
 
         dac.on_request = dac.on_get_profiles = once
         with patch.object(os, "read", read_late):
