@@ -706,6 +706,9 @@ class ToppingOptionsFlow(OptionsFlowWithReload):
             if not both:
                 # A connection can be removed while this form is open.
                 updated.pop(CONF_CONNECTION, None)
+                if CONF_ADDRESS not in data:
+                    # The other mode exists only for Bluetooth.
+                    updated[CONF_CONNECTION_MODE] = CONNECTION_PERSISTENT
             errors: dict[str, str] = {}
             for key in LIMIT_KEYS:
                 if user_input.get(key, "").strip() == "":

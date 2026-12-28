@@ -952,6 +952,32 @@ async def test_a_connection_is_removed_while_the_options_are_open(
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
+async def test_bluetooth_is_removed_while_the_options_are_open(
+    hass: HomeAssistant, simulation: Simulation, dac: UsbDac
+) -> None:
+    """USB cannot use fresh connections, so an old form must not store them."""
+    advertise(hass)
+    entry = await usb_entry(hass, address=ADDRESS)
+    form, _ = await options_form(hass, entry)
+    values = {
+        str(key): key.default()
+        for key in form["data_schema"].schema
+        if type(key).__name__ == "Required"
+    }
+    await submit(hass, await reconfigure(hass, entry, "remove_bluetooth"))
+    result = await hass.config_entries.options.async_configure(
+        form["flow_id"], {**values, CONF_CONNECTION_MODE: CONNECTION_FRESH}
+    )
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert CONF_CONNECTION not in entry.options
+    assert entry.options[CONF_CONNECTION_MODE] == CONNECTION_PERSISTENT
+    if entry.state is not ConfigEntryState.LOADED:
+        assert await hass.config_entries.async_setup(entry.entry_id)
+    assert shown_connection(hass, entry) == USB
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
 async def test_an_entry_from_v110_does_not_change(
     hass: HomeAssistant, simulation: Simulation, dac: UsbDac
 ) -> None:
