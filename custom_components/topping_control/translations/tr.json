@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "Oynatıcı medya tuşunu almış da olabilir, almamış da; tuş yeniden gönderilmez: {error}"},
         "maybe_renamed": {"message": "PEQ profili yeni adı almış olabilir, bu yüzden yeniden denemeden önce kontrol edin: {error}"},
         "maybe_saved": {"message": "Sahnenin üzerine yazılmış da olabilir, yazılmamış da. Emin olmak istiyorsanız yeniden kaydedin: {error}"},
+        "maybe_stored": {"message": "Kayıtlı profil yalnızca kısmen değişmiş olabilir. Filtrelerini kontrol edin: {error}"},
         "maybe_still_muted": {"message": "Cihaz hâlâ sessizde olabilir: {error}"},
         "missing_address": {"message": "Yapılandırılmış cihaz adresi eksik"},
         "missing_service": {"message": "Kontrol hizmeti eksik ({code})"},

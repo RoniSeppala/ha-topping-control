@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "プレーヤーがメディアキーを受信したかどうかは不明です。キーは再送信されません: {error}"},
         "maybe_renamed": {"message": "PEQプロファイルはすでに新しい名前になっている可能性があるため、再試行する前に確認してください: {error}"},
         "maybe_saved": {"message": "シーンは上書きされた可能性も、されていない可能性もあります。確実にするには、もう一度保存してください: {error}"},
+        "maybe_stored": {"message": "保存されているプロファイルが一部だけ変更された可能性があります。そのプロファイルのフィルターを確認してください: {error}"},
         "maybe_still_muted": {"message": "デバイスはまだミュートされている可能性があります: {error}"},
         "missing_address": {"message": "設定されたデバイスのアドレスがありません"},
         "missing_service": {"message": "制御用のサービスがありません（{code}）"},

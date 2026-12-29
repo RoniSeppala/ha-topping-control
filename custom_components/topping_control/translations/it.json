@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "Il lettore potrebbe aver ricevuto il tasto multimediale oppure no, e il tasto non viene inviato di nuovo: {error}"},
         "maybe_renamed": {"message": "Il profilo PEQ potrebbe avere già il nuovo nome, quindi controllalo prima di riprovare: {error}"},
         "maybe_saved": {"message": "La scena potrebbe essere stata sovrascritta oppure no. Salvala di nuovo se vuoi esserne sicuro: {error}"},
+        "maybe_stored": {"message": "Il profilo memorizzato potrebbe essere cambiato solo in parte. Controlla i suoi filtri: {error}"},
         "maybe_still_muted": {"message": "Il dispositivo potrebbe essere ancora silenziato: {error}"},
         "missing_address": {"message": "Manca l’indirizzo del dispositivo configurato"},
         "missing_service": {"message": "Servizio di controllo mancante ({code})"},

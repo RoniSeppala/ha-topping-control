@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "Player je možda primio medijsku tipku, a možda i nije, i ona se ne šalje ponovno: {error}"},
         "maybe_renamed": {"message": "PEQ profil možda već ima novi naziv, zato ga provjerite prije ponovnog pokušaja: {error}"},
         "maybe_saved": {"message": "Scena je možda prepisana, a možda i nije. Ako želite biti sigurni, spremite je ponovno: {error}"},
+        "maybe_stored": {"message": "Spremljeni profil možda je samo djelomično promijenjen. Provjerite njegove filtre: {error}"},
         "maybe_still_muted": {"message": "Zvuk uređaja možda je još isključen: {error}"},
         "missing_address": {"message": "Nedostaje adresa konfiguriranog uređaja"},
         "missing_service": {"message": "Nedostaje usluga za upravljanje ({code})"},

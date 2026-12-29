@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "Trình phát có thể đã hoặc chưa nhận được phím phương tiện, và phím này không được gửi lại: {error}"},
         "maybe_renamed": {"message": "Hồ sơ PEQ có thể đã mang tên mới, vì vậy hãy kiểm tra trước khi thử lại: {error}"},
         "maybe_saved": {"message": "Cảnh có thể đã hoặc chưa bị ghi đè. Hãy lưu lại lần nữa nếu bạn muốn chắc chắn: {error}"},
+        "maybe_stored": {"message": "Hồ sơ đã lưu có thể chỉ mới bị thay đổi một phần. Hãy kiểm tra các bộ lọc của hồ sơ đó: {error}"},
         "maybe_still_muted": {"message": "Thiết bị có thể vẫn đang tắt tiếng: {error}"},
         "missing_address": {"message": "Thiếu địa chỉ của thiết bị đã cấu hình"},
         "missing_service": {"message": "Thiếu dịch vụ điều khiển ({code})"},

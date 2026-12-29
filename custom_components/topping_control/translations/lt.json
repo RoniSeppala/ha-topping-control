@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "Grotuvas medijos klavišo komandą galėjo gauti, o galėjo ir negauti, ir ji iš naujo nesiunčiama: {error}"},
         "maybe_renamed": {"message": "PEQ profilis jau gali turėti naują pavadinimą, todėl prieš bandydami dar kartą jį patikrinkite: {error}"},
         "maybe_saved": {"message": "Scena galėjo būti perrašyta, o galėjo ir likti neperrašyta. Jei norite būti tikri, išsaugokite ją dar kartą: {error}"},
+        "maybe_stored": {"message": "Išsaugotas profilis galėjo pasikeisti tik iš dalies. Patikrinkite jo filtrus: {error}"},
         "maybe_still_muted": {"message": "Prietaisas gali vis dar būti nutildytas: {error}"},
         "missing_address": {"message": "Trūksta sukonfigūruoto prietaiso adreso"},
         "missing_service": {"message": "Trūksta valdymo paslaugos ({code})"},

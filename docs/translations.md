@@ -77,6 +77,7 @@ A wrong word here can make somebody's headphones much louder than expected. Comp
 | `add_peq_profile` and its description, `louder` | The device selects the new profile **at once**. If PEQ is on, the sound changes immediately and **can** become louder |
 | `maybe_added`, `maybe_renamed`, `noAnswer` | *May have been* is uncertain. The user has to look before they try again |
 | `save_scene` and its description | The scene that is stored in the device is **overwritten**, and this **cannot be undone**. The volume **is** saved, and mute is **not**. *Mute is not saved* must not sound like *no sound is saved* |
+| `maybe_stored` | *May have been changed only in part* is uncertain. Some of the changes can be stored and others not. The user has to check the filters |
 | `maybe_saved` | *May or may not have been* is uncertain. The text must not say that the scene was overwritten, or that it was not |
 | `media_button` (its description) and `mediaBlocked` | The buttons work **only** while the input is USB. Home Assistant borrows the remote button for a moment and then puts back its **original** function. Meanwhile, the button on the real remote control also controls the player |
 | `maybe_pressed` | The player *may or may not* have received the key. It is **not** sent again |

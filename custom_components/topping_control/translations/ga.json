@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "B’fhéidir go bhfuair an seinnteoir an eochair mheán, nó b’fhéidir nach bhfuair, agus ní sheoltar arís í: {error}"},
         "maybe_renamed": {"message": "B’fhéidir go bhfuil an t-ainm nua ar an bpróifíl PEQ cheana, mar sin seiceáil í sula mbaineann tú triail eile as: {error}"},
         "maybe_saved": {"message": "B’fhéidir gur forscríobhadh an radharc, nó b’fhéidir nár forscríobhadh. Sábháil arís é más mian leat a bheith cinnte: {error}"},
+        "maybe_stored": {"message": "B’fhéidir nár athraigh an phróifíl stóráilte ach go páirteach. Seiceáil a cuid scagairí: {error}"},
         "maybe_still_muted": {"message": "B’fhéidir go bhfuil an gléas fós balbhaithe: {error}"},
         "missing_address": {"message": "Tá seoladh an ghléis chumraithe ar iarraidh"},
         "missing_service": {"message": "Seirbhís rialaithe ar iarraidh ({code})"},

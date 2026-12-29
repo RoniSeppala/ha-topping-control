@@ -290,6 +290,67 @@ async def test_save(hass: HomeAssistant, dac: UsbDac, entry: ConfigEntry) -> Non
     assert card.events == [{"type": "ended", "reason": "saved"}]
 
 
+@pytest.mark.parametrize("how", ["knob", "cable", "late"])
+async def test_a_save_that_stops_halfway(
+    dac: UsbDac, entry: ConfigEntry, how: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The user is told that a part of the changes may be stored."""
+    before = stored(dac)
+    card = await Card(entry).start()
+    for index in (1, 2, 3):
+        await card.change(filter_edit(1, BOTH, index, gain=-4 - index))
+    hold, stops = dac.hold, 0
+
+    def then_stops(register: int, value: int) -> None:
+        nonlocal stops
+        hold(register, value)
+        stops += 1
+        # The first of six filters, with ten values.
+        if stops != 10:
+            return
+        if how == "knob":
+            dac.settings["volume"] += 1
+            dac.report_setting("volume")
+        elif how == "cable":
+            dac.unplug()
+        else:
+            monkeypatch.setattr(transport, "CONTROL_STATUS_MAX_AGE", 0)
+
+    with (
+        patch.object(dac, "hold", then_stops),
+        pytest.raises(HomeAssistantError) as error,
+    ):
+        await card.save()
+    assert key_of(error) == "maybe_stored"
+    assert not dac.previewing
+    assert dac.profiles != before
+    # The other filters were not sent any more.
+    assert stops <= 20
+
+
+async def test_a_save_that_is_refused_before_it_begins(
+    dac: UsbDac, entry: ConfigEntry, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Nothing is stored then, so the error does not say that."""
+    before = stored(dac)
+    card = await Card(entry).start()
+    await card.change(filter_edit(1, BOTH, 1, gain=-4))
+    end = card.preview.async_end
+
+    async def then_late(*args: Any) -> bool:
+        ended: bool = await end(*args)
+        monkeypatch.setattr(transport, "CONTROL_STATUS_MAX_AGE", -1)
+        return ended
+
+    with (
+        patch.object(card.preview, "async_end", then_late),
+        pytest.raises(HomeAssistantError) as error,
+    ):
+        await card.save()
+    assert key_of(error) == "safety_status_expired"
+    assert dac.profiles == before
+
+
 async def test_save_waits_for_a_change(dac: UsbDac, entry: ConfigEntry) -> None:
     """What the user heard last is stored, also if it was still on its way."""
     card = await Card(entry).start()

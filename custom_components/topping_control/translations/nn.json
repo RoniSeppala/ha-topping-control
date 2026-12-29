@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "Spelaren kan ha fått medietasten, men det er ikkje sikkert, og han blir ikkje send på nytt: {error}"},
         "maybe_renamed": {"message": "PEQ-profilen kan allereie ha det nye namnet, så kontroller han før du prøver igjen: {error}"},
         "maybe_saved": {"message": "Scena kan ha blitt overskriven, men det er ikkje sikkert. Lagre ho på nytt om du vil vere sikker: {error}"},
+        "maybe_stored": {"message": "Den lagra profilen kan ha blitt berre delvis endra. Kontroller filtra i han: {error}"},
         "maybe_still_muted": {"message": "Eininga kan framleis vere på lydlaus: {error}"},
         "missing_address": {"message": "Den konfigurerte einingsadressa manglar"},
         "missing_service": {"message": "Tenesta for styring manglar ({code})"},

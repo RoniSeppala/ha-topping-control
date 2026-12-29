@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "Pemain mungkin telah menerima kekunci media, mungkin juga tidak, dan kekunci itu tidak dihantar semula: {error}"},
         "maybe_renamed": {"message": "Profil PEQ mungkin sudah mempunyai nama baharu, jadi semaknya sebelum anda mencuba lagi: {error}"},
         "maybe_saved": {"message": "Babak mungkin sudah ditulis ganti, mungkin juga belum. Simpan sekali lagi jika anda mahu memastikannya: {error}"},
+        "maybe_stored": {"message": "Profil yang disimpan mungkin hanya berubah sebahagian. Semak penapis profil tersebut: {error}"},
         "maybe_still_muted": {"message": "Peranti mungkin masih disenyapkan: {error}"},
         "missing_address": {"message": "Alamat peranti yang dikonfigurasikan tiada"},
         "missing_service": {"message": "Perkhidmatan kawalan tiada ({code})"},

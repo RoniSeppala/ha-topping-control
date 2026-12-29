@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "De Player huet de Medienuerder vläicht kritt, vläicht och net, an en gëtt net nach eng Kéier geschéckt: {error}"},
         "maybe_renamed": {"message": "De PEQ-Profil huet vläicht schonn den neien Numm, iwwerpréif en dofir, ier s du et nach eng Kéier probéiers: {error}"},
         "maybe_saved": {"message": "D’Zeen ass vläicht iwwerschriwwe ginn, vläicht och net. Späicher se nach eng Kéier, wann s du sécher wëlls sinn: {error}"},
+        "maybe_stored": {"message": "De gespäicherte Profil ass vläicht nëmmen deelweis geännert ginn. Iwwerpréif seng Filteren: {error}"},
         "maybe_still_muted": {"message": "Den Apparat ass vläicht nach stommgeschalt: {error}"},
         "missing_address": {"message": "D’Adress vum konfiguréierten Apparat feelt"},
         "missing_service": {"message": "De Service fir d’Steierung feelt ({code})"},

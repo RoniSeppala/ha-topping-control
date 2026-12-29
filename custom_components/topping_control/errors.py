@@ -61,6 +61,9 @@ MESSAGES = {
         "The scene may or may not have been overwritten. Save it again if you want to "
         "be sure: {error}"
     ),
+    "maybe_stored": (
+        "The stored profile may have been changed only in part. Check its filters: {error}"
+    ),
     "maybe_still_muted": "The device may still be muted: {error}",
     "stays_muted": "The device stays muted: {error}",
     # Requests.

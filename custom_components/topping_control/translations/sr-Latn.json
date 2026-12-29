@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "Plejer je možda primio medijski taster, a možda i nije, i taster se ne šalje ponovo: {error}"},
         "maybe_renamed": {"message": "PEQ profil možda već ima novo ime, zato ga proverite pre nego što pokušate ponovo: {error}"},
         "maybe_saved": {"message": "Scena je možda prepisana, a možda i nije. Sačuvajte je ponovo ako želite da budete sigurni: {error}"},
+        "maybe_stored": {"message": "Sačuvani profil je možda samo delimično promenjen. Proverite njegove filtere: {error}"},
         "maybe_still_muted": {"message": "Zvuk uređaja je možda i dalje isključen: {error}"},
         "missing_address": {"message": "Nedostaje adresa podešenog uređaja"},
         "missing_service": {"message": "Nedostaje servis za upravljanje ({code})"},

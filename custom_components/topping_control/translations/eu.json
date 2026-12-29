@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "Baliteke erreproduzigailuak multimedia-tekla jaso izana, edo ez, eta ez da berriro bidaltzen: {error}"},
         "maybe_renamed": {"message": "Baliteke PEQ profilak dagoeneko izen berria izatea, beraz egiaztatu berriro saiatu aurretik: {error}"},
         "maybe_saved": {"message": "Baliteke eszena gainidatzi izana, edo ez. Gorde berriro ziur egon nahi baduzu: {error}"},
+        "maybe_stored": {"message": "Baliteke gordetako profila zati batean bakarrik aldatu izana. Egiaztatu haren iragazkiak: {error}"},
         "maybe_still_muted": {"message": "Baliteke gailua oraindik mutututa egotea: {error}"},
         "missing_address": {"message": "Konfiguratutako gailuaren helbidea falta da"},
         "missing_service": {"message": "Kontrol-zerbitzua falta da ({code})"},

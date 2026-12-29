@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "És possible que el reproductor hagi rebut la tecla multimèdia o que no, i no es torna a enviar: {error}"},
         "maybe_renamed": {"message": "És possible que el perfil de PEQ ja tingui el nom nou, així que comprova-ho abans de tornar-ho a provar: {error}"},
         "maybe_saved": {"message": "És possible que l’escena s’hagi sobreescrit o que no. Torna-la a desar si vols estar-ne segur: {error}"},
+        "maybe_stored": {"message": "És possible que el perfil emmagatzemat només hagi canviat en part. Comprova’n els filtres: {error}"},
         "maybe_still_muted": {"message": "És possible que el dispositiu continuï silenciat: {error}"},
         "missing_address": {"message": "Falta l’adreça del dispositiu configurat"},
         "missing_service": {"message": "Falta el servei de control ({code})"},

@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "Spilleren kan ha mottatt medietasten, eller ikke, og den sendes ikke på nytt: {error}"},
         "maybe_renamed": {"message": "PEQ-profilen kan allerede ha det nye navnet, så kontroller den før du prøver igjen: {error}"},
         "maybe_saved": {"message": "Scenen kan ha blitt overskrevet, eller ikke. Lagre den på nytt hvis du vil være sikker: {error}"},
+        "maybe_stored": {"message": "Den lagrede profilen kan ha blitt bare delvis endret. Kontroller filtrene i den: {error}"},
         "maybe_still_muted": {"message": "Enheten kan fortsatt være på lydløs: {error}"},
         "missing_address": {"message": "Den konfigurerte enhetsadressen mangler"},
         "missing_service": {"message": "Tjenesten for styring mangler ({code})"},

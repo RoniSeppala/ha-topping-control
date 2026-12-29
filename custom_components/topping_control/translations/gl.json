@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "É posible que o reprodutor recibise a tecla multimedia ou que non, e non se envía de novo: {error}"},
         "maybe_renamed": {"message": "É posible que o perfil do PEQ xa teña o novo nome, así que compróbao antes de tentalo de novo: {error}"},
         "maybe_saved": {"message": "É posible que a escena se sobrescribise ou que non. Gárdaa de novo se queres asegurarte: {error}"},
+        "maybe_stored": {"message": "É posible que o perfil gardado só cambiase en parte. Comproba os seus filtros: {error}"},
         "maybe_still_muted": {"message": "É posible que o dispositivo siga silenciado: {error}"},
         "missing_address": {"message": "Falta o enderezo do dispositivo configurado"},
         "missing_service": {"message": "Falta o servizo de control ({code})"},

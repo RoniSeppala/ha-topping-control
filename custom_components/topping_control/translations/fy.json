@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "De spiler hat de mediatoets mooglik ûntfongen, mar mooglik ek net, en dy wurdt net opnij ferstjoerd: {error}"},
         "maybe_renamed": {"message": "It PEQ-profyl hat mooglik de nije namme al, kontrolearje it dus foardatsto it opnij besikest: {error}"},
         "maybe_saved": {"message": "De sêne is mooglik oerskreaun, mar mooglik ek net. Bewarje him opnij asto der wis fan wêze wolst: {error}"},
+        "maybe_stored": {"message": "It bewarre profyl is mooglik mar foar in part feroare. Kontrolearje de filters dêrfan: {error}"},
         "maybe_still_muted": {"message": "It lûd fan it apparaat is mooglik noch dôve: {error}"},
         "missing_address": {"message": "Adres fan konfigurearre apparaat ûntbrekt"},
         "missing_service": {"message": "Tsjinst foar betsjinning ûntbrekt ({code})"},

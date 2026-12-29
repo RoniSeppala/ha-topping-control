@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "Luajtësi mund ta ketë marrë ose jo tastin e medias, dhe ai nuk dërgohet përsëri: {error}"},
         "maybe_renamed": {"message": "Profili PEQ mund ta ketë tashmë emrin e ri, prandaj kontrollojeni para se të provoni përsëri: {error}"},
         "maybe_saved": {"message": "Skena mund të jetë mbishkruar ose jo. Ruajeni përsëri nëse doni të jeni të sigurt: {error}"},
+        "maybe_stored": {"message": "Profili i ruajtur mund të ketë ndryshuar vetëm pjesërisht. Kontrolloni filtrat e tij: {error}"},
         "maybe_still_muted": {"message": "Pajisja mund të jetë ende në heshtje: {error}"},
         "missing_address": {"message": "Mungon adresa e pajisjes së konfiguruar"},
         "missing_service": {"message": "Mungon shërbimi i kontrollit ({code})"},

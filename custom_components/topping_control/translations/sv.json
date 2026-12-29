@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "Det är osäkert om spelaren har tagit emot medieknappen eller inte, och den skickas inte igen: {error}"},
         "maybe_renamed": {"message": "PEQ-profilen kanske redan har det nya namnet, så kontrollera den innan du försöker igen: {error}"},
         "maybe_saved": {"message": "Det är osäkert om scenen har skrivits över eller inte. Spara den igen om du vill vara säker: {error}"},
+        "maybe_stored": {"message": "Den sparade profilen kan ha ändrats bara delvis. Kontrollera dess filter: {error}"},
         "maybe_still_muted": {"message": "Enheten kan fortfarande vara tystad: {error}"},
         "missing_address": {"message": "Den konfigurerade enhetsadressen saknas"},
         "missing_service": {"message": "Tjänsten för styrning saknas ({code})"},

@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "플레이어가 미디어 키를 받았을 수도 있고 받지 못했을 수도 있으며, 키는 다시 전송되지 않습니다: {error}"},
         "maybe_renamed": {"message": "PEQ 프로필의 이름이 이미 새 이름으로 바뀌었을 수 있으니 다시 시도하기 전에 확인해 주세요: {error}"},
         "maybe_saved": {"message": "장면을 덮어썼을 수도 있고 아닐 수도 있습니다. 확실히 하려면 다시 저장해 주세요: {error}"},
+        "maybe_stored": {"message": "저장된 프로필이 일부만 변경되었을 수 있습니다. 해당 프로필의 필터를 확인해 주세요: {error}"},
         "maybe_still_muted": {"message": "기기가 아직 음소거되어 있을 수 있습니다: {error}"},
         "missing_address": {"message": "구성된 기기 주소가 없습니다"},
         "missing_service": {"message": "제어 서비스가 없습니다({code})"},
