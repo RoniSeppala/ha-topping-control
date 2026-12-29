@@ -18,6 +18,7 @@ Use this when: working on USB support ([#234](https://github.com/RoniSeppala/ha-
 | Changes | The device reports them by itself | Verified (hardware) for [all tested settings](#changing-a-setting) except `crossfeed_type` (`712b`), which is reported only sometimes |
 | First reports after opening | Can be old changes, not the present state | Verified (hardware) |
 | PEQ | [Its own registers](#peq). **A report does not prove an edit** | Verified (hardware) |
+| PEQ preview | [Register `7137`](#peq-preview). **Values that arrive after its end change the stored profile** | Verified (hardware) |
 | Input level | [Only while a program asks for it](#input-level) | Verified (hardware) |
 | Changing a setting | [45 registers](#changing-a-setting), with the values of the Bluetooth commands. Most are answered with a report of the new value | Verified (hardware) |
 
@@ -49,6 +50,8 @@ On Linux, a zero byte for the report number goes before the 16 bytes of the requ
 ## Reply to the request
 
 The first record arrived after about 0.13 s and the last after about 0.23 s. All 6 requests were answered completely: 2 with Bluetooth connected, 3 while silence played over USB, and 1 without Bluetooth. The records follow each other every 2 ms. When the device has nothing to report, it sends empty reports of 16 zero bytes at the same rate, 500 a second.
+
+**After opening the interface** 20 times on 29 December 2026, the request was sent at once, and all 20 statuses were complete (verified (hardware), same DAC and firmware). The first record came after 130 ms (median), and the last after 232 ms (median) and 354 ms at most.
 
 ### Records of register `710c`
 
@@ -203,7 +206,12 @@ The statuses in between end with `7138` = 0. In all other recordings, more than 
 - USB was kept each time, without a change to Bluetooth, also with 3 s between two changes. It also came back after each of 24 later changes.
 - In both modes, the kernel log shows the device on the bus again after about 1 s. In UAC 1.0, Linux needs about 10 s more until the HID interface exists.
 - **Once, USB did not come back** after a change to UAC 1.0. The cause is unknown, and the same short pause did not reproduce it. The integration warned after 20 s, used Bluetooth and showed the right mode. After about 1 minute without USB, the device went into standby by itself, with **Power trigger** on Signal. Waking it did not bring USB back. Setting UAC 2.0 over Bluetooth did, within 3 s.
-- **Recorded once:** after that standby and wake, the PEQ profiles of the device were the five factory presets. This was not reproduced, and the cause is unknown. It is not known either whether the USB mode has anything to do with it.
+- **Lost profiles, recorded once:** after that standby and wake, the PEQ profiles of the device were the five factory presets. This was not reproduced, and the cause is unknown. It is not known either whether the USB mode has anything to do with it. The recordings of that day show:
+    - About 26 s after USB had gone away, Bluetooth still showed all nine profiles. So the loss was seen only after the standby and wake (**recorded**).
+    - The function for a double press of the knob was then back at 0 (**Input Select**) as well. No other value of the status had changed, except power and mute (**recorded**).
+    - In the only other known case, a test script had written invalid numbers into on values. The device dropped the whole list at its next start, but no setting changed. So the two cases probably have different causes (**inferred**).
+    - The device may not have stored something completely when USB stayed away. This is possible, but not shown (**unknown**).
+    - **Before you change the USB mode, save your profiles:** select each one and [export it](usage.md#add-rename-import-and-export-peq-profiles) as text. The export refuses a profile whose two channels differ, so write that one down.
 
 #### Line mode
 
@@ -249,6 +257,15 @@ The new volume is not reported.
 | `7122` | `1206`, `1204`, `7132` |
 | `712b` = 2, `712d` | `712c`, `712d` |
 
+- **Input and output changed at the DAC** (verified (hardware), 29 December 2026, V2.63, Bluetooth connected through an adapter). Both connections reported the changes, and both statuses were equal afterwards:
+
+| Change | Reported over USB, before the change itself | Reported over Bluetooth |
+| --- | --- | --- |
+| Input, 4 changes | `712c`, `712d`, `712b`. When USB was left or selected, also `710f` (sampling), twice, after the change | `262`, and `298` (sampling) in the same cases |
+| Output, 7 changes | `711f`, `712c`, `712d`, `712b`, `7132` | `264`, and in 4 cases `330` (the PEQ slot of the output) just before it. This took 0.04 to 1.5 s longer than over USB |
+
+- **Bluetooth can skip an output:** one that was replaced after 0.7 s was reported over USB, but never over Bluetooth (recorded, once).
+
 ### In other situations
 
 - **After a power cut**, the DAC answers completely over USB. Over Bluetooth it stays silent until the TOPPING app has connected once.
@@ -270,8 +287,9 @@ On 27 December 2026 the same DX5 II (V2.63) was read and changed through these r
 | `9c01` to `9c04` | Preamp of the selected profile | Verified (hardware) |
 | `110c`, `110d` | [Another name](#names-and-new-profiles) | Verified (hardware) |
 | `110b` | [A new profile](#names-and-new-profiles) | Verified (hardware) |
-| `9b01` to `9b0a` | An eleventh filter | Read in the web tool, not tested. Never written |
-| `1112` | Edit both channels together or one | Read in the web tool, not tested. Never written |
+| `9b01` to `9b0a` | An eleventh filter | Written in a [preview](#peq-preview) with the filter off, and reported (verified (hardware)). What it does when it is on was not tested. The integration never writes it to a stored profile |
+| `1112` | Edit both channels together or one | Read in the web tool. Never written. The device reports it with 0 around a [preview](#peq-preview) (verified (hardware)). Whether that 0 is the channel mode was not tested |
+| `7137` | [Start and end a preview](#peq-preview) | Verified (hardware) |
 | `110a` | Delete a profile | Read in the web tool, not tested. **Never written** |
 
 ### Reading the profiles
@@ -305,7 +323,7 @@ Each value has its own register. The first byte is the filter: `91` for the firs
 
 The preamp of the left channel is `9c01` and its on value `9c02`, that of the right one `9c03` and `9c04`.
 
-**The device only holds a value until the on value of the same channel is written** (verified (hardware)). Then the held values of that filter or preamp take effect, for that channel only. The other channel stayed unchanged in every status over Bluetooth, although both channels were edited together there (`channel` = 2) and `1112` was not written (verified (hardware) for a filter and the preamp of the left channel, and the preamp of the right one). What is held for another filter does not: a held gain of filter 1 left was not applied by the on value of filter 2 left, of the left preamp or of filter 1 right (verified (hardware), one sample each). How long a value is held is unknown. **But it reports every value at once**, also while it only holds it. So a report never proves an edit: only reading the profiles again does.
+**The device only holds a value until the on value of the same channel is written** (verified (hardware)). Then the held values of that filter or preamp take effect, for that channel only. The other channel stayed unchanged in every status over Bluetooth, although both channels were edited together there (`channel` = 2) and `1112` was not written (verified (hardware) for a filter and the preamp of the left channel, and the preamp of the right one). What is held for another filter does not: a held gain of filter 1 left was not applied by the on value of filter 2 left, of the left preamp or of filter 1 right (verified (hardware), one sample each). How long a value is held is unknown. The end of a [preview](#peq-preview) discards it. **But it reports every value at once**, also while it only holds it. So a report never proves an edit: only reading the profiles again does.
 
 These registers do not say which profile they belong to. It is always the selected one.
 
@@ -339,6 +357,58 @@ That a queue in the device is full then is **inferred**. What it does with a req
 | `110b` | Every frame with the same count, number and value: the first after 5 ms, the last after 291 ms. Then `1206` with the new profile, 351 ms after the first frame was written. Nothing else in 1.9 s |
 
 The last two rows are **recorded**, the one for `110b` once. When `1206` follows a name is unknown, so nothing may depend on it. Unlike after `110e`, `7132` does not follow.
+
+### PEQ preview
+
+With register `7137`, a program can try filter and preamp values without changing the stored profile. TOPPING's web tool calls it "Audition".
+
+> [!WARNING]
+> **A value that arrives after the end of a preview changes the stored profile.** The device reports the value in the same way, so that report does not show the difference. Only the state in `7137` does, and [its report comes later than the end](#what-ends-a-preview). In the first run of our own test, the preview had already ended by itself, and the values went into the stored test profile. Only that profile was affected, and it was put back.
+
+**Evidence:** one device, V2.63, 29 December 2026. The frames were recorded from TOPPING's web tool 1.19.0, whose preview ran for 7.2 s and stored nothing (**recorded**). Then a script ran its own previews on a test profile in slot 8, muted at -90 dB. Everything below is **verified (hardware)** unless it says otherwise. [More about the session](verification.md#peq-preview-and-the-rate-of-volume-changes-269-303-304).
+
+#### Frames
+
+- **Read the state:** opcode `10`, count 1, number 1, value 0. The device answers with three frames after about 12 ms.
+- **The state,** in both directions: opcode `20`, count 3, numbers 0 to 2. The checksum is 0 in the frames of the programs.
+
+| Number | Value |
+| ---: | --- |
+| 0 | `active << 24`, `source << 16` and `(slot - 1) << 8` in one number. `active` is 1 while a preview runs |
+| 1, 2 | Two hashes that the program chooses. The script used two fixed numbers, and the device returned them |
+
+`source` is 2 for the "Audition" of the web tool (recorded). [dx5ii-cli](https://github.com/topkie/dx5ii-cli) names 1 for profiles from the cloud, which was not seen (**unknown** here). After the end, the state has `active` 0, `source` 0, the number of the slot, and two hashes of 0.
+
+#### Start, values and end
+
+| Step | Written | Reported |
+| --- | --- | --- |
+| 1 | The state with `active` 1 | `7132` = 1 and the same state, after about 15 to 20 ms |
+| 2 | All values: `9c01` to `9c04`, then `9101` to `9b0a`. These are 114 values, with the eleventh filter off. The web tool wrote them mostly 2 to 4 ms apart, in about 0.4 s | Every value |
+| 3 | **The same state again** | `1112`, `1204`, `7132` and the state, after about 90 ms |
+| End | The state with `active` 0, `source` 0 and two hashes of 0 | `1206`, `1112`, `1204`, `7132` and the state, after about 120 ms |
+
+- **Without step 3, the device ends the preview by itself after 2.04 s** (2 of 2). Then come the same reports as at the end, and the state with `active` 0 is the last of them, about 0.07 s after the first. In the other previews, step 3 followed 0.54 to 0.66 s after step 1, and in that of the web tool 0.49 s.
+- **After step 3 the preview runs until it is ended.** One ran for about 43 s, the last 38 s of them without a new value. The heartbeat `7134` is not needed. No longer time was tested.
+- **More values can follow at any time.** Groups of five values, one group every 100, 50 or 25 ms, were all reported in order (20 of 20 groups each). The state could be read in about 20 ms after them.
+- **The values do not reach the stored profile.** It was the same over USB and Bluetooth after the end, and over Bluetooth also during a preview, after 60 more groups. So `1120` and the Bluetooth command `334` return the stored values, not those of the preview.
+- **A value that is only [held](#editing-a-profile)** when the end is written is discarded. The on value of the stored profile did not apply it later (once).
+- **If PEQ is off,** the start switches it on, and the end switches it off again (once).
+
+#### What ends a preview
+
+| Action | Preview |
+| --- | --- |
+| Reading the profile over Bluetooth (`334`), a status request (`710c`) | Continues |
+| Request for all profiles (`1120`) | Continues (2 of 2) |
+| The program closes the interface and opens it again | **Continues.** So a preview can outlive the program that started it |
+| PEQ off, or PEQ on while it is already on | Ends |
+| Another slot, or the same slot again, over USB. The same slot again over Bluetooth | Ends |
+| Standby | Ends. The state can be read in standby and after waking, with `active` 0 |
+
+Each end is reported with `7137`. **The report comes later than the action:** 86 ms after PEQ off, 142 ms after another slot, and 2.7 s after the command for standby. A value that is sent in between could reach the stored profile (**inferred**).
+
+**Not tested:** the cable pulled out, a power cut, a change of the USB mode, input or output, scenes, new and renamed profiles, the knob and the remote during a preview, a preview of a second program, `source` 1, and how a preview sounds, because everything was muted.
 
 ## Input level
 
