@@ -207,7 +207,7 @@ The statuses in between end with `7138` = 0. In all other recordings, more than 
 - In both modes, the kernel log shows the device on the bus again after about 1 s. In UAC 1.0, Linux needs about 10 s more until the HID interface exists.
 - **Once, USB did not come back** after a change to UAC 1.0. The cause is unknown, and the same short pause did not reproduce it. The integration warned after 20 s, used Bluetooth and showed the right mode. After about 1 minute without USB, the device went into standby by itself, with **Power trigger** on Signal. Waking it did not bring USB back. Setting UAC 2.0 over Bluetooth did, within 3 s.
 - **Lost profiles, recorded once:** after that standby and wake, the PEQ profiles of the device were the five factory presets. This was not reproduced, and the cause is unknown. It is not known either whether the USB mode has anything to do with it. The recordings of that day show:
-    - 26 s after USB had gone away, Bluetooth still showed all nine profiles. So the loss was seen only after the standby and wake (**recorded**).
+    - About 26 s after USB had gone away, Bluetooth still showed all nine profiles. So the loss was seen only after the standby and wake (**recorded**).
     - The function for a double press of the knob was then back at 0 (**Input Select**) as well. No other value of the status had changed, except power and mute (**recorded**).
     - In the only other known case, a test script had written invalid numbers into on values. The device dropped the whole list at its next start, but no setting changed. So the two cases probably have different causes (**inferred**).
     - The device may not have stored something completely when USB stayed away. This is possible, but not shown (**unknown**).
@@ -363,7 +363,7 @@ The last two rows are **recorded**, the one for `110b` once. When `1206` follows
 With register `7137`, a program can try filter and preamp values without changing the stored profile. TOPPING's web tool calls it "Audition".
 
 > [!WARNING]
-> **A value that arrives after the end of a preview changes the stored profile.** The device reports it in the same way, so nothing shows the difference. In the first run of our own test, the preview had already ended by itself, and the values went into the stored test profile. Only that profile was affected, and it was put back.
+> **A value that arrives after the end of a preview changes the stored profile.** The device reports the value in the same way, so that report does not show the difference. Only the state in `7137` does, and [its report comes later than the end](#what-ends-a-preview). In the first run of our own test, the preview had already ended by itself, and the values went into the stored test profile. Only that profile was affected, and it was put back.
 
 **Evidence:** one device, V2.63, 29 December 2026. The frames were recorded from TOPPING's web tool 1.19.0, whose preview ran for 7.2 s and stored nothing (**recorded**). Then a script ran its own previews on a test profile in slot 8, muted at -90 dB. Everything below is **verified (hardware)** unless it says otherwise. [More about the session](verification.md#peq-preview-and-the-rate-of-volume-changes-269-303-304).
 
@@ -384,11 +384,11 @@ With register `7137`, a program can try filter and preamp values without changin
 | Step | Written | Reported |
 | --- | --- | --- |
 | 1 | The state with `active` 1 | `7132` = 1 and the same state, after about 15 to 20 ms |
-| 2 | All values: `9c01` to `9c04`, then `9101` to `9b0a`. These are 114 values, with the eleventh filter off. The web tool wrote them 2 to 4 ms apart | Every value |
+| 2 | All values: `9c01` to `9c04`, then `9101` to `9b0a`. These are 114 values, with the eleventh filter off. The web tool wrote them mostly 2 to 4 ms apart, in about 0.4 s | Every value |
 | 3 | **The same state again** | `1112`, `1204`, `7132` and the state, after about 90 ms |
 | End | The state with `active` 0, `source` 0 and two hashes of 0 | `1206`, `1112`, `1204`, `7132` and the state, after about 120 ms |
 
-- **Without step 3, the device ends the preview by itself after 2.04 s** (2 of 2). Then come the same reports as at the end, and the state with `active` 0 is the last of them, about 0.07 s after the first. In the other previews, step 3 followed 0.54 to 0.66 s after step 1.
+- **Without step 3, the device ends the preview by itself after 2.04 s** (2 of 2). Then come the same reports as at the end, and the state with `active` 0 is the last of them, about 0.07 s after the first. In the other previews, step 3 followed 0.54 to 0.66 s after step 1, and in that of the web tool 0.49 s.
 - **After step 3 the preview runs until it is ended.** One ran for about 43 s, the last 38 s of them without a new value. The heartbeat `7134` is not needed. No longer time was tested.
 - **More values can follow at any time.** Groups of five values, one group every 100, 50 or 25 ms, were all reported in order (20 of 20 groups each). The state could be read in about 20 ms after them.
 - **The values do not reach the stored profile.** It was the same over USB and Bluetooth after the end, and over Bluetooth also during a preview, after 60 more groups. So `1120` and the Bluetooth command `334` return the stored values, not those of the preview.

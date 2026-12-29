@@ -91,8 +91,16 @@ How fast the device answers volume changes was measured on 29 December 2026 for 
 | | After the reply, with the input level | 20 | 361 ms | 629 ms | 2.8 |
 
 - No change was lost, the replies came in order, and the last level was right.
-- **While the knob was turned** for 40 s, all changes were answered too: 44 through the adapter (median 141 ms, at most 455 ms) and 30 through the proxy (median 395 ms, at most 990 ms).
-- **Conditions:** one DX5 II with firmware V2.63, one adapter and one ESP32 as proxy, one connection each, and the Bluetooth client of the integration's libraries without Home Assistant. The [shorter interval](#shorter-connection-interval) was requested on both. In earlier tests, the device refused it through a proxy.
+- **While the knob was turned,** every change was answered too. In the first of these runs it moved only briefly:
+
+| Connection | Interval and latency | Changes | Median | Longest |
+| --- | --- | ---: | ---: | ---: |
+| Local adapter, as the device asks (`recorded`) | 105 ms, 4 | 26 | 1.49 s | 1.70 s |
+| Local adapter, shorter | 45 ms, 0 | 44 | 141 ms | 455 ms |
+| ESPHome proxy | Not recorded | 30 | 395 ms | 990 ms |
+
+- **So the rate through an adapter depends on the shorter interval.** Some changes of the knob test directly followed a status request, so its times are not those of a change alone.
+- **Conditions:** one DX5 II with firmware V2.63, one adapter and one ESP32 as proxy, and a test program in the container image of Home Assistant 2026.12.4. Home Assistant itself did not run. All rates through the adapter were measured with the [shorter interval](#shorter-connection-interval), 45 ms with a latency of 0. It was requested through the proxy too, but the device refused it there in earlier tests.
 - **Not tested:** Home Assistant, other adapters and proxies, a weak signal, and more than about 25 s without a break.
 
 ## Connection lifecycle and polling
