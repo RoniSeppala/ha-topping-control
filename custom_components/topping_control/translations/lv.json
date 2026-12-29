@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "Iespējams, ka atskaņotājs ir saņēmis multivides taustiņa komandu, bet iespējams, ka nav, un tā netiek sūtīta atkārtoti: {error}"},
         "maybe_renamed": {"message": "PEQ profilam, iespējams, jau ir jaunais nosaukums, tāpēc pirms atkārtota mēģinājuma to pārbaudiet: {error}"},
         "maybe_saved": {"message": "Iespējams, ka aina ir pārrakstīta, bet iespējams, ka nav. Ja vēlaties būt drošs, saglabājiet to vēlreiz: {error}"},
+        "maybe_stored": {"message": "Saglabātais profils, iespējams, ir mainīts tikai daļēji. Pārbaudiet tā filtrus: {error}"},
         "maybe_still_muted": {"message": "Ierīce, iespējams, joprojām ir apklusināta: {error}"},
         "missing_address": {"message": "Trūkst konfigurētās ierīces adreses"},
         "missing_service": {"message": "Trūkst vadības pakalpojuma ({code})"},

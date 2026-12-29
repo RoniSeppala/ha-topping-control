@@ -90,6 +90,7 @@ def test_every_error_is_defined_and_used() -> None:
         "maybe_added",
         "maybe_renamed",
         "maybe_saved",
+        "maybe_stored",
         "maybe_still_muted",
         "stays_muted",
     }

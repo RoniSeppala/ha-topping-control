@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "ייתכן שהנגן קיבל את מקש המדיה וייתכן שלא, והוא לא נשלח שוב: {error}"},
         "maybe_renamed": {"message": "ייתכן שלפרופיל ה-PEQ כבר יש את השם החדש, ולכן יש לבדוק אותו לפני שמנסים שוב: {error}"},
         "maybe_saved": {"message": "ייתכן שהסצנה נדרסה וייתכן שלא. כדי לוודא, יש לשמור אותה שוב: {error}"},
+        "maybe_stored": {"message": "ייתכן שהפרופיל השמור השתנה רק בחלקו. יש לבדוק את המסננים שלו: {error}"},
         "maybe_still_muted": {"message": "ייתכן שהמכשיר עדיין מושתק: {error}"},
         "missing_address": {"message": "חסרה הכתובת של המכשיר המוגדר"},
         "missing_service": {"message": "שירות השליטה חסר ({code})"},

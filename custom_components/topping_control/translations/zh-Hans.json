@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "播放器可能收到了媒体键，也可能没有收到，且不会重新发送：{error}"},
         "maybe_renamed": {"message": "PEQ 配置可能已使用新名称，因此请在重试前检查：{error}"},
         "maybe_saved": {"message": "场景可能已被覆盖，也可能未被覆盖。如需确保保存成功，请再保存一次：{error}"},
+        "maybe_stored": {"message": "已存储的配置可能只有部分被更改。请检查该配置的滤波器：{error}"},
         "maybe_still_muted": {"message": "设备可能仍处于静音状态：{error}"},
         "missing_address": {"message": "缺少已配置的设备地址"},
         "missing_service": {"message": "缺少控制服务（{code}）"},

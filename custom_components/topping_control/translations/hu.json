@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "Lehet, hogy a lejátszó megkapta a médiabillentyűt, de az is lehet, hogy nem, és az nem lesz újra elküldve: {error}"},
         "maybe_renamed": {"message": "Lehet, hogy a PEQ-profilnak már az új neve van, ezért ellenőrizze, mielőtt újra próbálkozik: {error}"},
         "maybe_saved": {"message": "Lehet, hogy a jelenet felül lett írva, de az is lehet, hogy nem. Ha biztos akar lenni benne, mentse újra: {error}"},
+        "maybe_stored": {"message": "Lehet, hogy a tárolt profil csak részben változott meg. Ellenőrizze a szűrőit: {error}"},
         "maybe_still_muted": {"message": "Lehet, hogy az eszköz még némítva van: {error}"},
         "missing_address": {"message": "Hiányzik a konfigurált eszköz címe"},
         "missing_service": {"message": "Hiányzik a vezérlési szolgáltatás ({code})"},

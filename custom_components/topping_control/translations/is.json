@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "Verið getur að spilarinn hafi fengið margmiðlunarlykilinn, en það er ekki víst, og hann er ekki sendur aftur: {error}"},
         "maybe_renamed": {"message": "Verið getur að PEQ-sniðið hafi þegar fengið nýja heitið, svo athugaðu það áður en þú reynir aftur: {error}"},
         "maybe_saved": {"message": "Verið getur að skrifað hafi verið yfir senuna, en það er ekki víst. Vistaðu hana aftur ef þú vilt vera viss: {error}"},
+        "maybe_stored": {"message": "Vistaða sniðinu gæti aðeins hafa verið breytt að hluta. Athugaðu síur þess: {error}"},
         "maybe_still_muted": {"message": "Tækið gæti enn verið þaggað: {error}"},
         "missing_address": {"message": "Vistfang uppsetta tækisins vantar"},
         "missing_service": {"message": "Stýriþjónustu vantar ({code})"},

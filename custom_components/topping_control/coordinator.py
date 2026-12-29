@@ -58,6 +58,7 @@ from .peq import PeqState, PeqTracker
 from .peq_edit import (
     PeqChange,
     Request,
+    StorePreview,
     maximum_boost,
     merge_changes,
     validate_change,
@@ -1601,7 +1602,12 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
     @staticmethod
     def _uncertain(request: ControlIntent) -> str | None:
         """Return what an error has to add if something may have been written."""
-        return UNCERTAIN.get(request.command) if request.submitted else None
+        if not request.submitted:
+            return None
+        if isinstance(request.edit, StorePreview):
+            # Each filter is a command of its own, so a part of them may be stored.
+            return "maybe_stored"
+        return UNCERTAIN.get(request.command)
 
     def _doubtful(self, request: ControlIntent, message: ErrorText) -> ErrorText:
         """Add to a message that something may have been written, if that is so."""

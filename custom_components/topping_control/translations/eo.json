@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "La muzikludilo eble ricevis la aŭdvidan klavon, eble ne, kaj ĝi ne estas sendata denove: {error}"},
         "maybe_renamed": {"message": "La PEQ-profilo eble jam havas la novan nomon, do kontrolu ĝin antaŭ ol reprovi: {error}"},
         "maybe_saved": {"message": "La sceno eble estas anstataŭigita, eble ne. Konservu ĝin denove, se vi volas esti certa: {error}"},
+        "maybe_stored": {"message": "La konservita profilo eble ŝanĝiĝis nur parte. Kontrolu ĝiajn filtrilojn: {error}"},
         "maybe_still_muted": {"message": "La aparato eble ankoraŭ estas silentigita: {error}"},
         "missing_address": {"message": "Mankas la adreso de la agordita aparato"},
         "missing_service": {"message": "Mankas la rega servo ({code})"},

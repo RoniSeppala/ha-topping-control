@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "Soitin on saattanut saada medianäppäimen tai olla saamatta sitä, eikä sitä lähetetä uudelleen: {error}"},
         "maybe_renamed": {"message": "PEQ-profiililla voi jo olla uusi nimi, joten tarkista se ennen kuin yrität uudelleen: {error}"},
         "maybe_saved": {"message": "Tilanne on ehkä korvattu, ehkä ei. Tallenna se uudelleen, jos haluat olla varma: {error}"},
+        "maybe_stored": {"message": "Tallennettu profiili on voinut muuttua vain osittain. Tarkista sen suodattimet: {error}"},
         "maybe_still_muted": {"message": "Laite voi olla yhä mykistetty: {error}"},
         "missing_address": {"message": "Määritetyn laitteen osoite puuttuu"},
         "missing_service": {"message": "Ohjauspalvelu puuttuu ({code})"},

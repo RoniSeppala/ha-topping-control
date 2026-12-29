@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "Este posibil ca playerul să fi primit sau nu tasta media, iar aceasta nu este trimisă din nou: {error}"},
         "maybe_renamed": {"message": "Este posibil ca profilul PEQ să aibă deja noul nume, așa că verificați-l înainte de a încerca din nou: {error}"},
         "maybe_saved": {"message": "Este posibil ca scena să fi fost suprascrisă sau nu. Salvați-o din nou dacă vreți să fiți sigur: {error}"},
+        "maybe_stored": {"message": "Este posibil ca profilul stocat să se fi modificat doar parțial. Verificați filtrele lui: {error}"},
         "maybe_still_muted": {"message": "Este posibil ca sunetul dispozitivului să fie încă dezactivat: {error}"},
         "missing_address": {"message": "Lipsește adresa dispozitivului configurat"},
         "missing_service": {"message": "Lipsește serviciul de control ({code})"},

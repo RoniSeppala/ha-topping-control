@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "O player pode ou não ter recebido a tecla de mídia, e ela não é enviada novamente: {error}"},
         "maybe_renamed": {"message": "O perfil de PEQ pode já estar com o novo nome, então verifique-o antes de tentar novamente: {error}"},
         "maybe_saved": {"message": "A cena pode ou não ter sido substituída. Salve-a novamente se quiser ter certeza: {error}"},
+        "maybe_stored": {"message": "O perfil armazenado pode ter sido alterado apenas em parte. Verifique os filtros dele: {error}"},
         "maybe_still_muted": {"message": "O dispositivo ainda pode estar silenciado: {error}"},
         "missing_address": {"message": "Falta o endereço do dispositivo configurado"},
         "missing_service": {"message": "Falta o serviço de controle ({code})"},

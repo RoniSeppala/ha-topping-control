@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "Le lecteur a peut-être reçu la touche multimédia, ou peut-être pas, et elle n’est pas renvoyée : {error}"},
         "maybe_renamed": {"message": "Le profil PEQ porte peut-être déjà le nouveau nom, vérifiez-le donc avant de réessayer : {error}"},
         "maybe_saved": {"message": "La scène a peut-être été écrasée, ou peut-être pas. Enregistrez-la à nouveau si vous voulez en être sûr : {error}"},
+        "maybe_stored": {"message": "Le profil stocké n’a peut-être changé qu’en partie. Vérifiez ses filtres : {error}"},
         "maybe_still_muted": {"message": "L’appareil est peut-être encore en sourdine : {error}"},
         "missing_address": {"message": "L’adresse de l’appareil configuré est manquante"},
         "missing_service": {"message": "Service de commande manquant ({code})"},

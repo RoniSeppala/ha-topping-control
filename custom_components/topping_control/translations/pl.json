@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "Odtwarzacz mógł otrzymać klawisz multimedialny, ale nie musiał, i nie jest on wysyłany ponownie: {error}"},
         "maybe_renamed": {"message": "Profil PEQ może już mieć nową nazwę, więc sprawdź go, zanim spróbujesz ponownie: {error}"},
         "maybe_saved": {"message": "Scena mogła zostać nadpisana, ale nie musiała. Jeśli chcesz mieć pewność, zapisz ją ponownie: {error}"},
+        "maybe_stored": {"message": "Zapisany profil mógł zostać zmieniony tylko częściowo. Sprawdź jego filtry: {error}"},
         "maybe_still_muted": {"message": "Urządzenie może być nadal wyciszone: {error}"},
         "missing_address": {"message": "Brak skonfigurowanego adresu urządzenia"},
         "missing_service": {"message": "Brak usługi sterowania ({code})"},

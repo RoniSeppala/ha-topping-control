@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "Pemutar mungkin sudah menerima tombol media, mungkin juga tidak, dan tombol itu tidak dikirim ulang: {error}"},
         "maybe_renamed": {"message": "Profil PEQ mungkin sudah memakai nama baru, jadi periksa sebelum mencoba lagi: {error}"},
         "maybe_saved": {"message": "Skenario mungkin sudah ditimpa, mungkin juga belum. Simpan lagi jika Anda ingin memastikan: {error}"},
+        "maybe_stored": {"message": "Profil tersimpan mungkin hanya berubah sebagian. Periksa filter profil tersebut: {error}"},
         "maybe_still_muted": {"message": "Perangkat mungkin masih dibisukan: {error}"},
         "missing_address": {"message": "Alamat perangkat yang dikonfigurasi tidak ada"},
         "missing_service": {"message": "Layanan kontrol tidak ada ({code})"},

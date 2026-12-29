@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "Prehrávač mohol, ale nemusel dostať mediálny kláves, a ten sa neposiela znova: {error}"},
         "maybe_renamed": {"message": "Profil PEQ už môže mať nový názov, preto ho pred ďalším pokusom skontrolujte: {error}"},
         "maybe_saved": {"message": "Scéna mohla, ale nemusela byť prepísaná. Ak si chcete byť istí, uložte ju znova: {error}"},
+        "maybe_stored": {"message": "Uložený profil sa mohol zmeniť len čiastočne. Skontrolujte jeho filtre: {error}"},
         "maybe_still_muted": {"message": "Zariadenie môže byť stále stlmené: {error}"},
         "missing_address": {"message": "Chýba nakonfigurovaná adresa zariadenia"},
         "missing_service": {"message": "Chýba služba ovládania ({code})"},

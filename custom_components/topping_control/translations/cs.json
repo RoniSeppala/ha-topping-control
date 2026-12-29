@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "Přehrávač mohl, ale nemusel mediální klávesu přijmout, a ta se znovu neposílá: {error}"},
         "maybe_renamed": {"message": "Profil PEQ už může mít nový název, proto ho před dalším pokusem zkontrolujte: {error}"},
         "maybe_saved": {"message": "Scéna mohla, ale nemusela být přepsána. Pokud chcete mít jistotu, uložte ji znovu: {error}"},
+        "maybe_stored": {"message": "Uložený profil se mohl změnit jen částečně. Zkontrolujte jeho filtry: {error}"},
         "maybe_still_muted": {"message": "Zařízení může být stále ztlumené: {error}"},
         "missing_address": {"message": "Chybí nastavená adresa zařízení"},
         "missing_service": {"message": "Chybí služba ovládání ({code})"},

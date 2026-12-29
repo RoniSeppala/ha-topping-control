@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "Die speler het die mediasleutel dalk ontvang, of dalk nie, en dit word nie weer gestuur nie: {error}"},
         "maybe_renamed": {"message": "Die PEQ-profiel het dalk reeds die nuwe naam, gaan dit dus na voordat jy weer probeer: {error}"},
         "maybe_saved": {"message": "Die toneel is dalk oorskryf, of dalk nie. Stoor dit weer as jy seker wil wees: {error}"},
+        "maybe_stored": {"message": "Die gestoorde profiel is dalk net gedeeltelijk verander. Gaan sy filters na: {error}"},
         "maybe_still_muted": {"message": "Die toestel is dalk nog gedemp: {error}"},
         "missing_address": {"message": "Adres van opgestelde toestel ontbreek"},
         "missing_service": {"message": "Beheerdiens ontbreek ({code})"},

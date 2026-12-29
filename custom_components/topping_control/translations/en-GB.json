@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "The player may or may not have received the media key, and it is not sent again: {error}"},
         "maybe_renamed": {"message": "The PEQ profile may already have the new name, so check it before you try again: {error}"},
         "maybe_saved": {"message": "The scene may or may not have been overwritten. Save it again if you want to be sure: {error}"},
+        "maybe_stored": {"message": "The stored profile may have been changed only in part. Check its filters: {error}"},
         "maybe_still_muted": {"message": "The device may still be muted: {error}"},
         "missing_address": {"message": "Missing configured device address"},
         "missing_service": {"message": "Missing control service ({code})"},

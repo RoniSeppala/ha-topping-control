@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "O leitor pode ou não ter recebido a tecla multimédia, e esta não é enviada novamente: {error}"},
         "maybe_renamed": {"message": "O perfil de PEQ pode já ter o novo nome, por isso verifique-o antes de tentar novamente: {error}"},
         "maybe_saved": {"message": "O cenário pode ou não ter sido substituído. Guarde-o novamente se quiser ter a certeza: {error}"},
+        "maybe_stored": {"message": "O perfil guardado pode ter sido alterado apenas em parte. Verifique os filtros dele: {error}"},
         "maybe_still_muted": {"message": "O dispositivo pode ainda estar silenciado: {error}"},
         "missing_address": {"message": "Falta o endereço do dispositivo configurado"},
         "missing_service": {"message": "Falta o serviço de controlo ({code})"},

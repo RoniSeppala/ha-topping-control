@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "播放器可能已收到媒體鍵，也可能未收到，且不會重新傳送：{error}"},
         "maybe_renamed": {"message": "PEQ 設定檔可能已使用新名稱，因此請在重試前檢查：{error}"},
         "maybe_saved": {"message": "場景可能已被覆寫，也可能未被覆寫。如需確認儲存成功，請再儲存一次：{error}"},
+        "maybe_stored": {"message": "已儲存的設定檔可能只有部分被變更。請檢查該設定檔的濾波器：{error}"},
         "maybe_still_muted": {"message": "裝置可能仍處於靜音狀態：{error}"},
         "missing_address": {"message": "缺少已設定的裝置位址"},
         "missing_service": {"message": "缺少控制服務（{code}）"},

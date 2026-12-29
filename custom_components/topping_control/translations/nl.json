@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "De speler heeft de mediatoets mogelijk wel of niet ontvangen, en de toets wordt niet opnieuw verzonden: {error}"},
         "maybe_renamed": {"message": "Het PEQ-profiel heeft mogelijk al de nieuwe naam, controleer het dus voordat je het opnieuw probeert: {error}"},
         "maybe_saved": {"message": "De scène is mogelijk wel of niet overschreven. Sla hem opnieuw op als je het zeker wilt weten: {error}"},
+        "maybe_stored": {"message": "Het opgeslagen profiel is mogelijk maar gedeeltelijk gewijzigd. Controleer de filters ervan: {error}"},
         "maybe_still_muted": {"message": "Het apparaat is mogelijk nog gedempt: {error}"},
         "missing_address": {"message": "Adres van geconfigureerd apparaat ontbreekt"},
         "missing_service": {"message": "Service voor bediening ontbreekt ({code})"},

@@ -1021,6 +1021,7 @@
         "maybe_pressed": {"message": "Der Player het d Medietaschte villech übercho, villech ou nid, und si wird nid nomau gschickt: {error}"},
         "maybe_renamed": {"message": "Ds PEQ-Profil het villech scho der nöi Name, drum prüef’s, bevor du’s nomau probiersch: {error}"},
         "maybe_saved": {"message": "D Szene isch villech überschribe worde, villech ou nid. Speicher se nomau, we du sicher wosch sy: {error}"},
+        "maybe_stored": {"message": "Ds gspycherete Profil isch villech nume teilwys gänderet worde. Prüef syni Fiuter: {error}"},
         "maybe_still_muted": {"message": "Ds Grät isch villech no stumm gschaltet: {error}"},
         "missing_address": {"message": "D Adrässe vom konfigurierte Grät fählt"},
         "missing_service": {"message": "Der Dienst für d Stüürig fählt ({code})"},
