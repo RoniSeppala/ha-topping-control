@@ -135,6 +135,11 @@ RECALL_DEADLINE = 30
 CONTROL_RECOVERY_DELAY = 5
 VOLUME_COALESCE = 0.15
 BASELINE_REUSE = 0.5
+# A dragged volume gets louder by at most this many half decibels at once, and by this
+# many decibels a second. A step that could not be sent in time is given up.
+MOVE_LOUDER = 2
+LOUDER_PER_SECOND = 10
+MOVE_DEADLINE = 1
 # Requests that wait at the same time. More than a user makes, and few enough that
 # a runaway automation is noticed.
 MAX_WAITING = 8
@@ -226,6 +231,10 @@ class ControlIntent:
     media: bool = False
     # Puts the function of a remote button back, which nobody has requested.
     restores: bool = False
+    # A step of a dragged volume, which the report of the device alone confirms.
+    moves: bool = False
+    # How long the next louder step has to wait after it.
+    louder_pause: float = 0
 
 
 @dataclass
@@ -325,6 +334,9 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         # Set, and replaced, whenever a waiting request may have got its turn.
         self._turn = asyncio.Event()
         self._volume_due = 0.0
+        # A step of a dragged volume waits or runs, and when the next may be louder.
+        self._moving = False
+        self._louder_due = 0.0
         self._shutdown_lock = asyncio.Lock()
         self._shutdown_complete = False
         self._stopping = False
@@ -508,6 +520,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 request is not None
                 and request.command == CMD_VOLUME
                 and not request.cancelled
+                # Shown when it is confirmed, so that it changes the state only once.
+                and not request.moves
             ):
                 try:
                     return (
@@ -1319,6 +1333,59 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             if not self._stopping:
                 self.async_update_listeners()
 
+    @property
+    def follows_drag(self) -> bool:
+        """Whether the volume can change while a control is dragged.
+
+        Over Bluetooth, every change takes far too long.
+        """
+        return self._persistent_monitor is not None and self.target.kind == USB
+
+    async def async_move_volume(self, start: float, target: float) -> None:
+        """Take one step of a volume that is being dragged, from one level to another.
+
+        Only from the level that the user has seen, and never much louder at once. A
+        refused step is not repeated, because the user may have let go meanwhile.
+        """
+        if not self.follows_drag or self._moving:
+            raise translated(HomeAssistantError, ErrorText("control_unavailable"))
+        try:
+            before, after = volume_to_raw(start), volume_to_raw(target)
+        except ProtocolError as error:
+            raise translated(HomeAssistantError, error.message) from None
+        louder = before - after
+        if louder > MOVE_LOUDER or not louder:
+            raise translated(HomeAssistantError, ErrorText("volume_invalidated"))
+        loop = asyncio.get_running_loop()
+        self._moving = True
+        try:
+            if louder > 0:
+                await asyncio.sleep(max(0, self._louder_due - loop.time()))
+            if self._busy or not self.follows_drag:
+                raise translated(HomeAssistantError, ErrorText("control_busy"))
+            if not self.available_for(CMD_VOLUME):
+                raise translated(HomeAssistantError, ErrorText("control_unavailable"))
+            step = self.data.raw["step"]
+            try:
+                raw = self._volume_for_step(after, step)
+                shown = volume_in_half_db(self.data.raw["volume"], step)
+            except ProtocolError as error:
+                raise translated(HomeAssistantError, error.message) from None
+            if shown != before:
+                raise translated(HomeAssistantError, ErrorText("device_changed"))
+            request = self._new_intent(CMD_VOLUME, raw)
+            request.moves = True
+            # Later, the finger is somewhere else.
+            request.deadline = loop.time() + MOVE_DEADLINE
+            # Half decibels.
+            request.louder_pause = max(0, louder) / 2 / LOUDER_PER_SECOND
+            await self._execute(request)
+            if not request.submitted:
+                raise translated(HomeAssistantError, ErrorText("volume_invalidated"))
+        finally:
+            self._moving = False
+            self.wake_waiting()
+
     @staticmethod
     def _volume_for_step(attenuation: int, step: object) -> int:
         """Express half decibels in the volume step of the device, without rounding."""
@@ -1598,6 +1665,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
 
         def submitted(before: DeviceStatus) -> None:
             request.submitted = True
+            if request.louder_pause:
+                self._louder_due = self.hass.loop.time() + request.louder_pause
             request.temporary_mute = muting
             if edit is not None:
                 self.peq.stale = True
@@ -1635,6 +1704,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                     request.reuse_until,
                     recall,
                     plan,
+                    moves=request.moves,
                 )
             else:
                 try:
@@ -1705,10 +1775,11 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 self.async_update_listeners()
                 return
             if not (
-                self._persistent_monitor is not None and request.command == CMD_MUTE
+                self._persistent_monitor is not None
+                and (request.command == CMD_MUTE or request.moves)
             ):
                 # Only a full status read may advance success or clear the
-                # power fence; a persistent mute result is projected state.
+                # power fence; a persistent mute or a dragged volume is projected.
                 if self._persistent_monitor is None or request.submitted:
                     # A repeated volume may have needed no reading.
                     self.last_success = datetime.now(UTC)

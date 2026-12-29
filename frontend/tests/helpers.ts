@@ -230,7 +230,10 @@ function addDevice(
     }
 }
 
-export type FakeHass = HomeAssistant & { callService: ReturnType<typeof vi.fn> };
+export type FakeHass = HomeAssistant & {
+    callService: ReturnType<typeof vi.fn>;
+    callWS: ReturnType<typeof vi.fn>;
+};
 
 /** An awake device that can be controlled, with changes. A null removes an entity. */
 export function createHass(changes: Changes = {}, other?: Changes, entities = AWAKE): FakeHass {
@@ -249,6 +252,7 @@ export function createHass(changes: Changes = {}, other?: Changes, entities = AW
         locale: { language: "en-GB" },
         formatEntityState,
         callService: vi.fn(() => Promise.resolve()),
+        callWS: vi.fn(() => Promise.resolve()),
     };
     if (other) {
         hass.devices[OTHER_DEVICE] = { name: "Second DX5 II", name_by_user: null };

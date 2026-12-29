@@ -25,7 +25,7 @@ The DX5 II can be read and controlled over USB, next to Bluetooth. One DAC stays
 - **Noticing a new connection:** a DAC that is pulled out and plugged in again quickly can get the same `hidraw` number. `busnum` and `devnum` of the USB device tell the two connections apart, because Linux counts `devnum` up (read, not tested). If they cannot be read, the DAC is still found, but a quick reconnection can stay unnoticed there.
 - **Reading:** a thread reads the device and drops the empty reports, about 500 a second, so that the event loop never sees them. It ends quickly and with certainty when the session closes or the cable is pulled.
 - **After opening:** reports can be old changes. They are dropped until the first complete reply to our own request.
-- **Changes:** one is done only after the reply of the DAC **and** a full status that matches. Mute and unmute are the exception, as over Bluetooth: they are done after the reply, and the full status follows. Only registers that a supervised test has changed may be written in a release.
+- **Changes:** one is done only after the reply of the DAC **and** a full status that matches. Mute and unmute are the exception, as over Bluetooth: they are done after the reply, and the full status follows. The same applies to the volume [while a control is dragged](#volume-while-a-control-is-dragged). Only registers that a supervised test has changed may be written in a release.
 - **PEQ and input level:** available, with the same limits as over Bluetooth. [Details](#peq).
 
 ## Connection
@@ -45,6 +45,19 @@ The DX5 II can be read and controlled over USB, next to Bluetooth. One DAC stays
 - **Related reports:** the registers that the device is known to report together with a change do not make it uncertain (`SIDE_REPORTS`). For a new input, those of the PEQ count only if the PEQ memory follows the input (inferred). The sampling rate never makes a change uncertain, because it depends on the music. Every other unexpected report does.
 - **Volume and mute:** when somebody turns the knob, the device reports the end of the mute first and the volume 0.15 s later. The first report alone is enough to stop a change that relies on the mute, or to make its result uncertain. The integration then does not unmute, and reads the full status before the next change. **A change that is written in the moments before the first report is not stopped**, only recognised as uncertain, as over Bluetooth.
 - **A lost cable, a failed or blocked write, or a missing reply** ends the session. The change is then uncertain, and never repeated.
+
+### Volume while a control is dragged
+
+The cards send each step with the WebSocket command `topping_control/move_volume`, with the level that they show (`from`) and the next one (`to`). The integration decides about each step ([#290](https://github.com/RoniSeppala/ha-topping-control/issues/290)):
+
+- **Only from the level that the user has seen.** If the device is at another one, the step is refused and the card lets go. A step is also refused while another change is running, and never repeated.
+- **Louder by at most 1 dB for each step and 10 dB a second.** The integration makes a louder step wait until its time has come, and checks everything after that. The limits and checks of an ordinary change apply too.
+- **The report of the device confirms a step.** The full status follows 0.5 s after the last one. If it shows something else, the session ends, as after a mute.
+- **If the knob is turned meanwhile,** the device can combine one of our steps with one of the knob, and [reports only the sum](usb-protocol.md#what-the-device-reports-after-a-change). So the session waits only 0.5 s for the report of a step. Without one, or after any other volume, a full status decides. If it does not show our value, the step is refused and the connection stays, also while the knob keeps turning. For an ordinary volume change, another volume still makes the result uncertain and ends the session.
+- **Mute at the device:** a volume that is written in the moment before the device reports a mute [ends that mute](#connection), as with every change. A drag writes up to 10 times a second, so this is more likely during one. The step is then refused, but the device stays unmuted.
+- **The release is an ordinary change** with a full status. The card sends it only after the last step has succeeded.
+
+Over Bluetooth, `follows_drag` is false and the command is refused.
 
 `async_identify` reads the only DAC once and returns the fingerprint of its serial number. The key for that is created once and kept in the storage of Home Assistant (`topping_control.usb`). If this file is lost or damaged, a new key is created, and the DAC has to be connected again. The integration cannot recognise the DAC of the old entry then. **Before** you connect it again, delete the entry if it was created over USB. If it was created over Bluetooth, remove USB with **Reconfigure** and add it to the same entry again. Otherwise the DAC could get a second entry with its own volume limits.
 

@@ -149,6 +149,8 @@ class PersistentMonitor:
         self._control_dirty = False
         self._wake_settled_at = 0.0
         self._pending_control_baseline: DeviceStatus | None = None
+        # It is the result of a dragged volume, which more steps may follow.
+        self._moved = False
         self._full_status_at: float | None = None
         self._last_retrieve_at = 0.0
         # The unconfirmed command for which a status was read when its time was over.
@@ -441,6 +443,8 @@ class PersistentMonitor:
         reuse_until: float,
         recall: Recall | None = None,
         edit: EditPlan | None = None,
+        *,
+        moves: bool = False,
     ) -> DeviceStatus:
         """Operate immediately on a clean session or reconcile pending events first."""
         session = self._session
@@ -467,6 +471,7 @@ class PersistentMonitor:
                 or (
                     (command != CMD_MUTE or value == 0)
                     and self._pending_control_baseline is not None
+                    and not (moves and self._moved)
                 )
                 or (command == CMD_MUTE and not self._baseline_fresh())
                 or (
@@ -484,6 +489,11 @@ class PersistentMonitor:
                 if self._stopping or self._session is not session or not self._ready:
                     raise CommunicationError("session_changed", "control", "not_ready")
                 session.check_live()
+                if self._control_dirty and moves:
+                    # The knob is still turning. The refresh that follows shows the end.
+                    raise ControlRejected(
+                        "reconciliation_pending", "control", "state_mismatch"
+                    )
                 if self._control_dirty:
                     session.invalidate("state_mismatch")
                     raise CommunicationError(
@@ -553,6 +563,22 @@ class PersistentMonitor:
                         self._pending_control_baseline = None
                         self._schedule_event_refresh()
                     raise
+            elif moves:
+                try:
+                    after = await session.move_volume(
+                        value,
+                        authorised_at_submission,
+                        policy,
+                        mark_submitted,
+                        baseline=baseline,
+                    )
+                except ControlRejected:
+                    if was_submitted:
+                        # The knob may still be turning.
+                        self._control_dirty = True
+                        self._pending_control_baseline = None
+                        self._schedule_event_refresh()
+                    raise
             elif command in SAVE_COMMANDS:
                 after = await session.save_scene(
                     command, authorised, policy, mark_submitted
@@ -585,8 +611,9 @@ class PersistentMonitor:
                 )
             if command in PEQ_COMMANDS:
                 self.coordinator.peq.report(CONTROL_ARGUMENTS[command][0], value)
-            if command == CMD_MUTE and was_submitted:
+            if (command == CMD_MUTE or moves) and was_submitted:
                 self._pending_control_baseline = after
+                self._moved = moves
                 self._schedule_post_control_refresh()
             elif command != CMD_MUTE and command not in SAVE_COMMANDS:
                 self._settle_control()

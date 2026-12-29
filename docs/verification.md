@@ -480,3 +480,18 @@ On 28 December 2026 the maintainer supervised a test of the code for v1.2.0 befo
 **Limits:** Muted, or -82 dB or lower. One DAC, one computer, and a test Home Assistant in a container. Not tested: everyday use, **Only USB** as a choice, more than a few hours on one connection, and Home Assistant OS.
 
 At the end all readable settings were the same as at the start, the volume at -90 dB, and the seven profiles of the maintainer were equal to a backup from before the evening. The three test profiles were deleted with the TOPPING app.
+
+### Volume while a control is dragged (#290)
+
+On 29 December 2026 the maintainer supervised measurements for [#290](https://github.com/RoniSeppala/ha-topping-control/issues/290), before the feature was written. A script on the computer at the USB port changed the volume of the DX5 II directly, without Home Assistant: HPA BAL, low gain, not muted, playback paused, 0.5 dB steps, and never above -90 dB. The firmware was V2.63 the day before and was not read again.
+
+| Test | Result |
+| --- | --- |
+| 100 changes between -95 and -90 dB, in groups of 10 | Every one was reported, in the right order, after 61 to 77 ms. The last value always matched the full status, and no other setting changed |
+| 3, 5 and 8 changes a second | No difference |
+| Each change after the report of the one before | About 15 changes a second |
+| Each change after a full status | About 3.2 changes a second |
+| 19 changes at 5 a second while the knob was turned down | 18 were reported exactly. The end was 0.5 dB below the last value, as the knob had been turned |
+| The same with 38 changes, and every report kept | 33 were reported exactly, within 118 ms. The other 5 came once, combined with one step of the knob. The last report always matched the status |
+
+**Limits:** one DAC, one computer, and only quiet levels. Not measured: Bluetooth, audible clicks, levels above -90 dB, and the way through Home Assistant and a card. At the end the volume was at -95.5 dB, and no other setting had changed.
