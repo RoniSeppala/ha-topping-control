@@ -2650,6 +2650,29 @@ async def test_a_message_about_the_peq_before_a_change(
             assert gatt.client.is_connected and len(simulation.clients) == 1
 
 
+async def test_another_output_reported_after_the_volume_before_a_change(
+    simulation: Simulation, setup_control: SetupControl
+) -> None:
+    """The first message alone would only refuse the change."""
+    device = ControlDevice()
+    with quick(), old_status():
+        entry = await setup_control(
+            device.configure, "persistent", max_volume_hpa_bal=151
+        )
+        device.hold = asyncio.Event()
+        device.entered.clear()
+        change = asyncio.create_task(entry.runtime_data.async_set_setting(274, 2))
+        await reached(device.entered)
+        gatt = simulation.clients[-1]
+        gatt.emit(event_frame(258, volume=160))
+        gatt.emit(event_frame(264, output_type=6))
+        device.hold.set()
+        with pytest.raises(HomeAssistantError):
+            await change
+        assert 274 not in gatt.commands
+        await wait_until(lambda: not gatt.client.is_connected)
+
+
 async def test_no_status_after_a_message_before_a_change(
     simulation: Simulation, connection: str, setup_control: SetupControl
 ) -> None:
