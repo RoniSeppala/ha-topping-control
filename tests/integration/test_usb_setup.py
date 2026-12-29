@@ -10,6 +10,7 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
+from bleak.exc import BleakError
 from homeassistant import config_entries
 from homeassistant.components import bluetooth
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState, ConfigFlowResult
@@ -44,7 +45,10 @@ from custom_components.topping_control.control import LIMIT_KEYS
 from custom_components.topping_control.diagnostics import (
     async_get_config_entry_diagnostics,
 )
-from custom_components.topping_control.issues import async_note_usb_access
+from custom_components.topping_control.issues import (
+    async_note_adapter,
+    async_note_usb_access,
+)
 from custom_components.topping_control.transport import BLUETOOTH, USB
 
 from .conftest import (
@@ -432,6 +436,24 @@ async def test_add_bluetooth(
     )
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_add_bluetooth_to_a_device_that_does_not_answer(
+    hass: HomeAssistant, simulation: Simulation, dac: UsbDac
+) -> None:
+    entry = await usb_entry(hass)
+    data = dict(entry.data)
+    advertise(hass)
+    simulation.connect.side_effect = BleakError("synthetic")
+    result = await reconfigure(hass, entry, "add_bluetooth")
+    result = await submit(hass, result, **{CONF_ADDRESS: ADDRESS})
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "cannot_connect"}
+    assert entry.data == data
+    simulation.connect.side_effect = simulation.establish
+    result = await submit(hass, result, **{CONF_ADDRESS: ADDRESS})
+    assert result["reason"] == "bluetooth_added"
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
@@ -952,6 +974,32 @@ async def test_a_connection_is_removed_while_the_options_are_open(
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
+async def test_bluetooth_is_removed_while_the_options_are_open(
+    hass: HomeAssistant, simulation: Simulation, dac: UsbDac
+) -> None:
+    """USB cannot use fresh connections, so an old form must not store them."""
+    advertise(hass)
+    entry = await usb_entry(hass, address=ADDRESS)
+    form, _ = await options_form(hass, entry)
+    values = {
+        str(key): key.default()
+        for key in form["data_schema"].schema
+        if type(key).__name__ == "Required"
+    }
+    await submit(hass, await reconfigure(hass, entry, "remove_bluetooth"))
+    result = await hass.config_entries.options.async_configure(
+        form["flow_id"], {**values, CONF_CONNECTION_MODE: CONNECTION_FRESH}
+    )
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert CONF_CONNECTION not in entry.options
+    assert entry.options[CONF_CONNECTION_MODE] == CONNECTION_PERSISTENT
+    if entry.state is not ConfigEntryState.LOADED:
+        assert await hass.config_entries.async_setup(entry.entry_id)
+    assert shown_connection(hass, entry) == USB
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
 async def test_an_entry_from_v110_does_not_change(
     hass: HomeAssistant, simulation: Simulation, dac: UsbDac
 ) -> None:
@@ -980,6 +1028,32 @@ def usb_issue(
     return issue_registry.async_get(hass).async_get_issue(
         DOMAIN, f"usb_no_access_{entry.entry_id}"
     )
+
+
+@pytest.mark.parametrize("change", ["bluetooth_removed", "entry_removed"])
+async def test_the_adapter_message_ends_with_the_last_use_of_bluetooth(
+    hass: HomeAssistant, simulation: Simulation, dac: UsbDac, change: str
+) -> None:
+    advertise(hass)
+    entry = await usb_entry(hass, address=ADDRESS)
+    other = create_entry(hass, SECOND)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    async_note_adapter(hass, permitted=False)
+
+    def reported() -> bool:
+        return (DOMAIN, "adapter_permissions") in issue_registry.async_get(hass).issues
+
+    if change == "entry_removed":
+        await submit(hass, await reconfigure(hass, entry, "remove_bluetooth"))
+        # The other entry still uses Bluetooth.
+        assert reported()
+        await hass.config_entries.async_remove(other.entry_id)
+    else:
+        await hass.config_entries.async_remove(other.entry_id)
+        assert reported()
+        await submit(hass, await reconfigure(hass, entry, "remove_bluetooth"))
+    assert not reported()
+    assert await hass.config_entries.async_unload(entry.entry_id)
 
 
 SOLUTIONS = ["access", "unplugged", "removed", "bluetooth", "fresh", "paused"]

@@ -8,6 +8,7 @@ import asyncio
 import json
 import zlib
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
+from contextlib import nullcontext
 from dataclasses import replace
 from types import MappingProxyType
 from typing import Any, ClassVar
@@ -25,6 +26,7 @@ from custom_components.topping_control import (
     config_flow,
     connection,
     coordinator,
+    media,
     persistent,
     transport,
     usb_link,
@@ -461,6 +463,69 @@ async def test_another_connection_of_the_last_setup_is_settled_first(
     assert set(dac.kinds[1:]) == {BLUETOOTH}
 
 
+@KINDS
+async def test_a_removed_connection_is_settled_first(
+    hass: HomeAssistant, dac: Dac, kind: str
+) -> None:
+    """The entry no longer names it, but the DAC can still be connected with it."""
+    entry = await start(hass, dac, kind)
+    dac.stuck.add(kind)
+    removed = {USB: CONF_USB, BLUETOOTH: CONF_ADDRESS}[kind]
+    # Only the connection that did not create the entry can be removed.
+    owner = {USB: ADDRESS, BLUETOOTH: f"usb:{FINGERPRINT}"}[kind]
+    hass.config_entries.async_update_entry(
+        entry,
+        data={name: value for name, value in entry.data.items() if name != removed},
+        unique_id=owner,
+        options={**entry.options, CONF_CONNECTION: OTHER[kind]},
+    )
+    # Also after another failed attempt, however early it failed.
+    for early in (False, True, False):
+        with (
+            patch.object(media.MediaControl, "async_load", side_effect=OSError)
+            if early
+            else nullcontext()
+        ):
+            await hass.config_entries.async_reload(entry.entry_id)
+        assert entry.state is (
+            ConfigEntryState.SETUP_ERROR if early else ConfigEntryState.SETUP_RETRY
+        )
+        assert dac.kinds == [kind]
+    dac.stuck.clear()
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    assert set(dac.kinds[1:]) == {OTHER[kind]}
+    # Nothing is kept for an entry that no longer exists.
+    assert await hass.config_entries.async_remove(entry.entry_id)
+    assert entry.entry_id not in hass.data[coordinator.LEFT_OPEN]
+
+
+@KINDS
+async def test_a_removed_connection_can_have_a_new_user(
+    hass: HomeAssistant, dac: Dac, kind: str
+) -> None:
+    """It was closed later, and somebody else has opened it since."""
+    entry = await start(hass, dac, kind)
+    target = entry.runtime_data.target
+    dac.stuck.add(kind)
+    removed = {USB: CONF_USB, BLUETOOTH: CONF_ADDRESS}[kind]
+    hass.config_entries.async_update_entry(
+        entry,
+        data={name: value for name, value in entry.data.items() if name != removed},
+        unique_id={USB: ADDRESS, BLUETOOTH: f"usb:{FINGERPRINT}"}[kind],
+        options={**entry.options, CONF_CONNECTION: OTHER[kind]},
+    )
+    await hass.config_entries.async_reload(entry.entry_id)
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    dac.stuck.clear()
+    assert await transport.async_retry_cleanup(hass, target)
+    other = transport.create_session(target, lambda event: None, lambda: None)
+    await transport._claim(hass, target, other)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    assert set(dac.kinds[1:]) == {OTHER[kind]}
+    assert transport.held_by(hass, target) is other
+    transport._forget(hass.data[transport._TRANSACTIONS], target)
+
+
 async def test_both_fail_in_turn_with_their_waiting_times(
     hass: HomeAssistant, dac: Dac
 ) -> None:
@@ -842,6 +907,41 @@ async def test_the_first_status_waits_for_a_change_that_was_lost(
         await taken_over(entry, dac, BLUETOOTH)
     assert loop.time() - lost > 0.25
     assert entry.runtime_data.data.raw["volume"] == 60
+
+
+@KINDS
+@pytest.mark.parametrize("way", ["reconnect", "reload"])
+async def test_the_same_connection_also_waits_for_a_lost_change(
+    hass: HomeAssistant, dac: Dac, kind: str, way: str
+) -> None:
+    """Otherwise unmuting would rely on the level from before the change."""
+    entry = await start(hass, dac, kind)
+    runtime = entry.runtime_data
+    loop = asyncio.get_running_loop()
+    dac.refused = {OTHER[kind]: "backend_failure"}
+    dac.held = CMD_SCENE_1
+    with (
+        patch.object(persistent, "SCENE_SETTLE", 0.4),
+        patch.object(persistent, "BACKOFF", (60,)),
+    ):
+        request = hass.async_create_task(runtime.async_run_action(CMD_SCENE_1))
+        await dac.entered.wait()
+        # The device takes the scene, but applies it later and without a report.
+        dac.faults[CMD_SCENE_1] = "dropped"
+        dac.held = None
+        started = loop.time()
+        loop.call_later(0.25, dac.raw.update, {"volume": 60})
+        if way == "reload":
+            assert await hass.config_entries.async_reload(entry.entry_id)
+        else:
+            runtime.reconnect()
+        dac.release.set()
+        assert "muted" in await failed(request)
+        await taken_over(entry, dac, kind)
+    assert loop.time() - started > 0.35
+    runtime = entry.runtime_data
+    assert runtime.data.raw["volume"] == 60
+    assert runtime.data.raw["is_mute"] == 1
 
 
 @KINDS

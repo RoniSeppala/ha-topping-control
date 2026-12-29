@@ -10,7 +10,7 @@
     "categories": ["media_entertainment.speakers_audio"],
     "codeowners": ["@RoniSeppala"],
     "config_flow": true,
-    "connectivity": ["bluetooth"],
+    "connectivity": ["bluetooth", "serial"],
     "dependencies": ["bluetooth", "frontend", "http"],
     "documentation": "https://github.com/RoniSeppala/ha-topping-control",
     "integration_type": "device",

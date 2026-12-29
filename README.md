@@ -109,7 +109,7 @@ All options are described in the [reference](docs/usage.md#options).
 The steps are the same with a Bluetooth adapter in or on the computer that runs Home Assistant. If Home Assistant runs in a container, first give the container the permissions `NET_ADMIN` and `NET_RAW`, as in the [instructions for Bluetooth](https://www.home-assistant.io/integrations/bluetooth/).
 
 > [!NOTE]
-> **Tried a direct adapter? Please [fill in this short form](https://github.com/RoniSeppala/ha-topping-control/issues/new?template=direct-adapter.yml), whether it worked or not.** We could test only one adapter, for a short time and not with Home Assistant OS, so your report shows others what works.
+> **Tried a direct adapter? Please [fill in this short form](https://github.com/RoniSeppala/ha-topping-control/issues/new?template=direct-adapter.yml), whether it worked or not.** We could test only two adapters, for a short time and not with Home Assistant OS, so your report shows others what works.
 
 If it does not work for you, use an ESPHome Bluetooth proxy. [More about direct adapters](docs/usage.md#direct-bluetooth-adapter).
 
@@ -224,11 +224,11 @@ Your entity IDs can differ. Nothing happens if a control is unavailable, for exa
 ## Known limitations
 
 - Only the DX5 II is supported so far, and control is available only with the tested firmware, V2.63.
-- A Bluetooth adapter connected directly to Home Assistant is new and was tested with only one adapter. A Home Assistant update could stop it from working. [Details](docs/usage.md#direct-bluetooth-adapter).
+- A Bluetooth adapter connected directly to Home Assistant is new and was tested with only two adapters. A Home Assistant update could stop it from working. [Details](docs/usage.md#direct-bluetooth-adapter).
 - Some features were tested only in a test installation or a simulation. [This list](docs/untested.md) names them.
-- After the DAC was without power, it does not answer Home Assistant until the TOPPING app has connected to it once. Standby is not affected.
+- After the DAC was without power, it does not answer Home Assistant over Bluetooth until the TOPPING app has connected to it once. Standby and USB are not affected.
 - Volume cannot be changed while the device is muted, because the device would unmute itself.
-- The device does not tell whether PEQ is on when Home Assistant connects. The PEQ switch is unknown until it changes, and always in fresh connection mode.
+- Over Bluetooth, the device does not tell whether PEQ is on when Home Assistant connects. The PEQ switch is unknown until it changes, and always in fresh connection mode. Over USB it is known.
 - While Home Assistant uses USB, the TOPPING app can lock its PEQ page. [What to do](docs/usage.md#if-the-topping-app-locks-its-peq-page).
 - PEQ filters can be changed only in the active slot. Deleting PEQ profiles needs the TOPPING app.
 - The content of a stored scene cannot be shown, because the device does not tell it. Home Assistant can [save](docs/usage.md#save-a-scene) and recall the scenes C1 and C2.

@@ -92,6 +92,7 @@ from .protocol import (
     RECALL_OPTIONS,
     ROUTING_COMMANDS,
     SAVE_COMMANDS,
+    SCENE_COMMANDS,
     DeviceStatus,
     ProtocolError,
     button_function,
@@ -104,6 +105,8 @@ from .transport import (
     BLUETOOTH,
     BLUETOOTH_RESTART_DELAY,
     POWER_TRANSITION_TIMEOUT,
+    RECALL_SETTLE,
+    SCENE_SETTLE,
     USB,
     Capabilities,
     CommunicationError,
@@ -116,6 +119,7 @@ from .transport import (
     async_retry_cleanup,
     async_set_control,
     capabilities_of,
+    held_by,
     queries_peq,
 )
 
@@ -162,6 +166,12 @@ _PENDING: HassKey[dict[str, tuple[DeviceStatus, int, int, float]]] = HassKey(
 # not a restart.
 _DAC_ROUTE: HassKey[dict[str, tuple[object, object] | None]] = HassKey(
     "topping_control_dac_route"
+)
+# When the last change that was sent and lost has taken effect, by device.
+_CHANGE_SETTLES: HassKey[dict[str, float]] = HassKey("topping_control_change_settles")
+# Connections that could not be closed, by the entry that used them.
+LEFT_OPEN: HassKey[dict[str, dict[Target, object]]] = HassKey(
+    "topping_control_left_open"
 )
 
 
@@ -260,6 +270,11 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         # Every connection of the device, and those that may be used, by preference.
         self.linked = linked_targets(entry)
         self.targets = entry_targets(entry)
+        # What the coordinator before could not close, which can be a connection that was
+        # removed from the entry since.
+        self._left_open = hass.data.setdefault(LEFT_OPEN, {}).setdefault(
+            entry.entry_id, {}
+        )
         self._options = dict(entry.options)
         self.control_enabled = entry.options.get(
             CONF_CONTROL_ENABLED, DEFAULT_CONTROL_ENABLED
@@ -1643,26 +1658,41 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                     raise translated(
                         HomeAssistantError, ErrorText("control_unavailable")
                     )
-                status = await async_set_control(
-                    self.hass,
-                    self.target,
-                    request.command,
-                    request.value,
-                    authorised,
-                    policy,
-                    submitted,
-                    on_acknowledged=acknowledged,
-                    resolve=(
-                        (lambda: self._bind_volume(request))
-                        if request.command == CMD_VOLUME
-                        else None
-                    ),
-                    recall=recall,
-                    peq=self.peq,
-                    read_peq=depends_on_peq(request.command, request.value)
-                    and queries_peq(self.peq, request.context),
-                    edit=plan,
-                )
+                confirmed = False
+                try:
+                    status = await async_set_control(
+                        self.hass,
+                        self.target,
+                        request.command,
+                        request.value,
+                        authorised,
+                        policy,
+                        submitted,
+                        on_acknowledged=acknowledged,
+                        resolve=(
+                            (lambda: self._bind_volume(request))
+                            if request.command == CMD_VOLUME
+                            else None
+                        ),
+                        recall=recall,
+                        peq=self.peq,
+                        read_peq=depends_on_peq(request.command, request.value)
+                        and queries_peq(self.peq, request.context),
+                        edit=plan,
+                    )
+                    confirmed = True
+                except ControlRejected as error:
+                    # Nothing was sent, or a status was read after the change. For an
+                    # edit of the PEQ it can be older, but its writes were acknowledged.
+                    confirmed = error.status is not None
+                    raise
+                finally:
+                    if request.submitted and not confirmed:
+                        self.note_lost_change(
+                            SCENE_SETTLE
+                            if request.command in SCENE_COMMANDS
+                            else RECALL_SETTLE
+                        )
                 self.media.note(status)
             self.media.assigned_by_user(
                 request.command, request.value, sent=request.submitted
@@ -1816,7 +1846,11 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 status = await self._persistent_monitor.start()
             else:
                 async with self._operation:
-                    await async_settle_others(self.hass, self.linked, self.target)
+                    await self.async_settle_others()
+                    # No change is possible before this status is read.
+                    delay = self.change_settles_at - asyncio.get_running_loop().time()
+                    if delay > 0:
+                        await asyncio.sleep(delay)
                     status = await async_get_status(
                         self.hass,
                         self.target,
@@ -1845,6 +1879,36 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             self._active_finished.set()
         self._accept_status(status)
         return status
+
+    @property
+    def change_settles_at(self) -> float:
+        """Until then, the device may still be applying a change that was lost.
+
+        It does not report every effect, so a status from before that proves nothing.
+        This also applies to the next connection of any kind, and after a reload.
+        """
+        return self.hass.data.get(_CHANGE_SETTLES, {}).get(self.identity, 0.0)
+
+    def note_lost_change(self, delay: float) -> None:
+        """Remember that a change was sent and that its result is unknown."""
+        self.hass.data.setdefault(_CHANGE_SETTLES, {})[self.identity] = (
+            asyncio.get_running_loop().time() + delay
+        )
+
+    async def async_settle_others(self) -> None:
+        """Make sure that no other connection is open, also none that was removed."""
+        await async_settle_others(
+            self.hass, (*self.linked, *self._still_open()), self.target
+        )
+        self._left_open.clear()
+
+    def _still_open(self) -> list[Target]:
+        """Return what is left open, but not what somebody else has opened since."""
+        return [
+            target
+            for target, held in self._left_open.items()
+            if held_by(self.hass, target) is held
+        ]
 
     async def async_shutdown(self) -> None:
         """Cancel polling, wait for the in-flight transaction and retry cleanup."""
@@ -1879,8 +1943,14 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 # the enclosing Core setup task's on-unload callbacks.
                 await self._active_finished.wait()
             await super().async_shutdown()
-            for target in self.linked:
+            left_open = {}
+            for target in dict.fromkeys((*self.linked, *self._still_open())):
                 await async_retry_cleanup(self.hass, target)
+                if (held := held_by(self.hass, target)) is not None:
+                    left_open[target] = held
+            # For the next coordinator of this entry.
+            self._left_open.clear()
+            self._left_open.update(left_open)
             self.last_update_success = False
             self.async_update_listeners()
             _LOGGER.debug("Coordinator shutdown complete")

@@ -54,10 +54,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> b
 
     from .connection import check_entry
     from .coordinator import ToppingCoordinator
-    from .issues import async_note_usb_access
+    from .issues import async_check_adapter_use, async_note_usb_access
     from .transport import USB
 
     check_entry(entry)
+    async_check_adapter_use(hass)
     coordinator = ToppingCoordinator(hass, entry)
     if not coordinator.monitoring_enabled or all(
         target.kind != USB for target in coordinator.targets
@@ -104,14 +105,15 @@ async def async_unload_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> 
 async def async_remove_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> None:
     """Retry any unresolved cleanup, including for entries already unloaded."""
     from .connection import linked_targets
-    from .issues import async_note_adapter, async_note_answer
+    from .coordinator import LEFT_OPEN
+    from .issues import async_check_adapter_use, async_note_answer
     from .media import async_remove_record
     from .transport import async_retry_cleanup
 
     await async_remove_record(hass, entry.entry_id)
     async_note_answer(hass, entry.entry_id)
-    if not hass.config_entries.async_entries(entry.domain):
-        async_note_adapter(hass, permitted=True)
+    async_check_adapter_use(hass)
+    hass.data.get(LEFT_OPEN, {}).pop(entry.entry_id, None)
     linked = linked_targets(entry)
     if entry.unique_id in {target.owner for target in linked}:
         for target in linked:

@@ -9,7 +9,7 @@ from collections.abc import Awaitable, Callable
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
-from .connection import async_look_at_usb, async_settle_others
+from .connection import async_look_at_usb
 from .control import depends_on_peq, is_baseline_fresh, recalls_peq
 from .protocol import (
     CMD_APTX,
@@ -121,8 +121,6 @@ class PersistentMonitor:
         self._returning = False
         self._return_at = 0.0
         self._return_wait = RETURN_WAITS[0]
-        # When the last change that was sent and lost has taken effect.
-        self._change_settles_at = 0.0
         # Until then, a failure of Bluetooth belongs to a new aptX setting.
         self._bluetooth_unstable = 0.0
         self._loop = asyncio.get_running_loop()
@@ -599,7 +597,7 @@ class PersistentMonitor:
                 # The monitor has to read a status when the time is over.
                 self._wake.set()
             if was_submitted and session.failure is not None:
-                self._change_settles_at = self._loop.time() + (
+                self.coordinator.note_lost_change(
                     SCENE_SETTLE if command in SCENE_COMMANDS else RECALL_SETTLE
                 )
             if was_submitted and command == CMD_APTX:
@@ -944,8 +942,6 @@ class PersistentMonitor:
             return
         self.target = target
         self.coordinator.drop_requests()
-        # The device may still be applying a change, and does not report every effect.
-        self._wake_settled_at = max(self._wake_settled_at, self._change_settles_at)
 
     def _hold_bluetooth(self, until: float) -> None:
         """Do not try Bluetooth while the device restarts one of its connections."""
@@ -1042,6 +1038,11 @@ class PersistentMonitor:
             self._full_status_at = None
             self._healthy_since = None
             self._presence = None
+            # The device may still be applying a change, and does not report every
+            # effect. This also applies to the same connection, and after a reload.
+            self._wake_settled_at = max(
+                self._wake_settled_at, self.coordinator.change_settles_at
+            )
             self._session = session = create_session(
                 self.target,
                 self._on_event,
@@ -1052,9 +1053,7 @@ class PersistentMonitor:
             session.levels = self.coordinator.levels
             session.on_status = self.coordinator.media.note
             try:
-                await async_settle_others(
-                    self.coordinator.hass, self.coordinator.linked, self.target
-                )
+                await self.coordinator.async_settle_others()
                 async with async_persistent_session(
                     self.coordinator.hass, self.target, session
                 ):

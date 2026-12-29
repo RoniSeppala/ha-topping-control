@@ -1249,8 +1249,11 @@ async def test_levels_only_while_somebody_looks(
         async with connected(hass) as session:
             await asyncio.sleep(0.1)
             assert dac.heartbeats == 0
+            begun = asyncio.get_running_loop().time()
             session.levels, leave = hub(received)
             await wait_until(lambda: dac.heartbeats >= 3)
+            # The first one is sent at once.
+            assert asyncio.get_running_loop().time() - begun >= 0.1
             dac.send_level(-20, -30, bytes((*range(200, 230),)))
             await wait_until(lambda: received[-1]["state"] == "running")
             level = received[-1]
