@@ -2681,6 +2681,43 @@ async def test_no_status_after_a_message_before_a_change(
         await wait_until(lambda: runtime.last_update_success)
 
 
+@pytest.mark.parametrize("news", [False, True])
+async def test_a_message_about_the_peq_after_a_scene_that_switched_it_on(
+    hass: HomeAssistant,
+    connection: str,
+    setup_control: SetupControl,
+    simulation: Simulation,
+    news: bool,
+) -> None:
+    """Compared with the result of the scene, not with the state from before it."""
+    if connection == "usb":
+        pytest.skip(
+            "The status tells whether the PEQ is on, so a repetition is no event"
+        )
+    from .test_recall import LIMITS, UNMUTE, RecallDevice, press
+
+    device = RecallDevice()
+    device.held = UNMUTE
+    with quick(), patch.object(transport, "SCENE_SETTLE", 0.1):
+        entry = await setup_control(
+            device.configure, "persistent", loud_changes="limits", **LIMITS
+        )
+        # The simulated scene switches it on.
+        entry.runtime_data.peq.report("enable", 0)
+        change = asyncio.create_task(press(hass, entity_ids(hass, entry)["scene_c1"]))
+        await reached(device.reached_step)
+        gatt = simulation.clients[-1]
+        gatt.emit(event_frame(336, enable=not news))
+        device.release.set()
+        if news:
+            with pytest.raises(HomeAssistantError):
+                await change
+            await wait_until(lambda: not gatt.client.is_connected)
+        else:
+            await change
+            assert device.mute == 0 and gatt.client.is_connected
+
+
 async def test_a_change_of_the_peq_after_the_write_is_uncertain(
     simulation: Simulation, setup_control: SetupControl
 ) -> None:

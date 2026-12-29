@@ -1452,6 +1452,8 @@ class DeviceSession(_Transaction):
                 )
         # They are settled, and must not count against the unmute that may follow.
         self._control_events.clear()
+        if self.peq is not None:
+            self._peq_before = self.peq.reported.get("enable")
 
     def _check_before_write(
         self,
