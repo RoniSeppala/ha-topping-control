@@ -11,11 +11,11 @@ import { BASIC_ROLES, type EntityRole, isPending, withValue } from "./entities";
 import type { LevelSource } from "./input-level";
 import { type PeqResponse, readResponse, sameResponse } from "./peq-curve";
 import { type EditorHost, PeqEditor } from "./peq-editor";
-import { fill, formatNumber, text } from "./text";
+import { fill, formatDb, formatNumber, text } from "./text";
 import { themedStyles } from "./themed-styles";
 import type { CardConfig, ConfigForm, HassEntity } from "./types";
 import { PEQ_SLOTS, type Value, choiceName, findOption, isValue, routeIcon } from "./values";
-import { parseLevel, stepTarget } from "./volume";
+import { parseLevel, readStep, stepTarget } from "./volume";
 
 /** The entities of the smallest general card. */
 export const THEMED_ROLES = [
@@ -90,7 +90,8 @@ export abstract class ThemedCard extends BaseCard {
     private _heard: Heard | undefined;
     /** The volume that is told as soon as it has settled. */
     private _next: Heard | undefined;
-    private _announcement = "";
+    /** Read when it is shown, because the language can change later. */
+    private _announcement: (() => string) | undefined;
     private _announceTimer: ReturnType<typeof setTimeout> | undefined;
 
     protected override _findEntities(): void {
@@ -125,14 +126,14 @@ export abstract class ThemedCard extends BaseCard {
 
     protected override renderAnnouncement(): TemplateResult | typeof nothing {
         return this.roles.includes("volume")
-            ? html`<div class="announcement" role="status">${this._announcement}</div>`
+            ? html`<div class="announcement" role="status">${this._announcement?.()}</div>`
             : nothing;
     }
 
     private _forgetAnnouncement(): void {
         clearTimeout(this._announceTimer);
         this._heard = this._next = undefined;
-        this._announcement = "";
+        this._announcement = undefined;
     }
 
     /**
@@ -170,22 +171,26 @@ export abstract class ThemedCard extends BaseCard {
     }
 
     private _announce(heard: Heard): void {
-        const { level } = this._volumeView();
-        const words = [
-            heard.mute === "muted" ? text.muted : undefined,
-            heard.shown === undefined ? undefined : level,
-            heard.mute === "unknown" ? text.muteUnknown : undefined,
-        ];
+        const step = readStep(this._entity("volumeControl"));
         this._heard = heard;
         this._next = undefined;
-        this._announcement = words.filter(Boolean).join(" ");
+        this._announcement = () =>
+            [
+                heard.mute === "muted" ? text.muted : undefined,
+                heard.shown === undefined
+                    ? undefined
+                    : formatDb(heard.shown, step, this.hass?.locale),
+                heard.mute === "unknown" ? text.muteUnknown : undefined,
+            ]
+                .filter(Boolean)
+                .join(" ");
         this._announceTimer = setTimeout(() => this._clearAnnouncement(), ANNOUNCED_MS);
         this.requestUpdate();
     }
 
     /** The level is on the page anyway, so it must not be read twice there. */
     private _clearAnnouncement(): void {
-        this._announcement = "";
+        this._announcement = undefined;
         this.requestUpdate();
     }
 
@@ -1120,7 +1125,10 @@ export function withPeqNames(form: ConfigForm): ConfigForm {
             {
                 name: "peq_names",
                 type: "expandable",
-                title: text.peqNames,
+                // Read when the editor shows it, because its language can arrive later.
+                get title() {
+                    return text.peqNames;
+                },
                 schema: PEQ_SLOTS.map((name) => ({ name, selector: { text: {} } })),
             },
         ],

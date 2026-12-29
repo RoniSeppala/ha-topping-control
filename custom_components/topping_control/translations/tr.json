@@ -1004,7 +1004,7 @@
         "device_unavailable": {"message": "Cihaz kullanılamıyor ({code})"},
         "dropped": {"message": "Önceki değişiklik başarısız olduğu için gönderilmedi"},
         "enabled_choices_unknown": {"message": "Etkin seçenekler bilinmiyor"},
-        "entry_stopping": {"message": "Cihaz girdisi durduruluyor"},
+        "entry_stopping": {"message": "Cihazın yapılandırma girişi durduruluyor"},
         "expired_before_sending": {"message": "Bağlantı çok uzun sürdüğü için isteğin süresi gönderilmeden doldu. Hiçbir şey değiştirilmedi"},
         "high_gain_routing": {"message": "Ses seviyesi belleği açıkken yüksek kazançla ses yolu değiştirmenin güvenli olduğu doğrulanmadı"},
         "inconsistent_identity": {"message": "Yapılandırılmış cihaz kimliği tutarsız"},

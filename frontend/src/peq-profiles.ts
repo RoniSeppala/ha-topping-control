@@ -3,7 +3,7 @@
 import { type TemplateResult, html, nothing } from "lit";
 import { live } from "lit/directives/live.js";
 
-import { type EditorHost, type PeqEditor, translatedMessage } from "./peq-editor";
+import { type EditorHost, ErrorMessage, type Message, type PeqEditor } from "./peq-editor";
 import { fill, formatNumber, text } from "./text";
 
 type Kind = "new" | "load" | "rename" | "export";
@@ -41,7 +41,7 @@ export class PeqProfiles {
     private _form: Form | undefined;
     /** The form whose action has not ended yet. */
     private _running: Form | undefined;
-    private _message: string | undefined;
+    private _message: Message | undefined;
     /** Whether something may have been changed. Only the user can close this message. */
     private _uncertain = false;
     private readonly _host: EditorHost;
@@ -155,6 +155,22 @@ export class PeqProfiles {
         void this._focus(`.profile-${kind}`);
     }
 
+    /** Escape closes the form, and nothing around the card. */
+    private _pressKey(event: KeyboardEvent): void {
+        // Safari reports the Escape that ends a composition only by this number.
+        if (event.key !== "Escape" || event.isComposing || event.keyCode === 229) {
+            return;
+        }
+        // The focus is on the button already when the key that closed the form repeats.
+        if (this._form || event.repeat) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+        if (this._form) {
+            this._close();
+        }
+    }
+
     private async _focus(selector: string): Promise<void> {
         await this._host.requestUpdate();
         const find = (name: string) => this._root()?.querySelector<HTMLElement>(name);
@@ -199,10 +215,10 @@ export class PeqProfiles {
                       { entity_id: id },
                   ));
         } catch (error) {
-            const message = isAnswer(error) ? await translatedMessage(hass, error) : undefined;
+            const message = await this._explain(error, () => text.peqProfiles.noAnswer);
             if (this._running === form) {
                 this._uncertain = isUncertain(error);
-                this._message = message ?? text.peqProfiles.noAnswer;
+                this._message = message;
                 this._end();
             }
             return;
@@ -212,12 +228,23 @@ export class PeqProfiles {
             const { activeElement } = (shown?.getRootNode() ?? document) as DocumentOrShadowRoot;
             const hadFocus = shown?.contains(activeElement) ?? false;
             this._form = undefined;
-            this._message = kind === "rename" ? text.peqProfiles.renamed : text.peqProfiles.added;
+            this._message = () =>
+                kind === "rename" ? text.peqProfiles.renamed : text.peqProfiles.added;
             this._end();
             if (hadFocus) {
                 await this._focus(`.profile-${kind}`);
             }
         }
+    }
+
+    /** What the integration says about an error, or else the own text for it. */
+    private async _explain(error: unknown, otherwise: () => string): Promise<Message> {
+        if (!isAnswer(error)) {
+            return otherwise;
+        }
+        const message = new ErrorMessage(this._host, error, otherwise);
+        await message.ready;
+        return message.read;
     }
 
     private _end(): void {
@@ -235,7 +262,8 @@ export class PeqProfiles {
         this._running = form;
         this._host.requestUpdate();
         let answer: Record<string, unknown> = {};
-        let message: string | undefined;
+        const failed = () => text.peqProfiles.exportFailed;
+        let message: Message = failed;
         try {
             const result = await hass.callService(
                 "topping_control",
@@ -247,7 +275,7 @@ export class PeqProfiles {
             );
             answer = asObject(asObject(asObject(result)["response"])[id]);
         } catch (error) {
-            message = isAnswer(error) ? await translatedMessage(hass, error) : undefined;
+            message = await this._explain(error, failed);
         }
         if (this._running !== form) {
             return;
@@ -256,7 +284,7 @@ export class PeqProfiles {
         if (typeof slot === "string" && typeof name === "string" && typeof content === "string") {
             Object.assign(form, { slot, oldName: name, content });
         } else {
-            this._message = message ?? text.peqProfiles.exportFailed;
+            this._message = message;
         }
         this._running = undefined;
         this._host.requestUpdate();
@@ -285,7 +313,7 @@ export class PeqProfiles {
             form.content = content.replace(/\r\n?/g, "\n");
         }
         if (!this._uncertain) {
-            this._message = content === undefined ? text.peqProfiles.fileFailed : undefined;
+            this._message = content === undefined ? () => text.peqProfiles.fileFailed : undefined;
         }
         this._host.requestUpdate();
     }
@@ -309,7 +337,7 @@ export class PeqProfiles {
             return;
         }
         copied ||= this._copySelected();
-        this._message = copied ? text.peqProfiles.copied : text.peqProfiles.copyFailed;
+        this._message = () => (copied ? text.peqProfiles.copied : text.peqProfiles.copyFailed);
         this._host.requestUpdate();
     }
 
@@ -364,6 +392,7 @@ export class PeqProfiles {
             role="group"
             aria-label=${text.peqProfiles.title}
             tabindex="-1"
+            @keydown=${(event: KeyboardEvent) => this._pressKey(event)}
         >
             <div class="pills">
                 ${entries.map(
@@ -393,7 +422,7 @@ export class PeqProfiles {
     private _renderStatus(): TemplateResult {
         const waits = this._form && this._form.kind !== "export" && this._editor.busy;
         const shown =
-            this._message ??
+            this._message?.() ??
             (this._running
                 ? {
                       new: text.peqProfiles.adding,

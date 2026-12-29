@@ -1004,7 +1004,7 @@
         "device_unavailable": {"message": "Apparaat niet beschikbaar ({code})"},
         "dropped": {"message": "Niet verzonden, omdat de wijziging ervoor is mislukt"},
         "enabled_choices_unknown": {"message": "Ingeschakelde keuzes onbekend"},
-        "entry_stopping": {"message": "De apparaatvermelding wordt gestopt"},
+        "entry_stopping": {"message": "Het item van het apparaat wordt gestopt"},
         "expired_before_sending": {"message": "Het verzoek is verlopen voordat het werd verzonden, omdat verbinden te lang duurde. Er is niets gewijzigd"},
         "high_gain_routing": {"message": "Routering bij hoge versterking met volumegeheugen is niet geverifieerd"},
         "inconsistent_identity": {"message": "De identiteit van het geconfigureerde apparaat is niet consistent"},

@@ -67,6 +67,9 @@ export interface EditorHost {
     ): TemplateResult;
 }
 
+/** What a message says. It is read when it is shown, because the language can change later. */
+export type Message = () => string | undefined;
+
 /** What the user changes, as it was at the first touch. */
 interface Aim {
     /** The channels that the user changes. */
@@ -114,7 +117,7 @@ export class PeqEditor {
     private _press: Press | undefined;
     /** The edits whose calls have not ended yet, oldest first. */
     private _pending: Edit[] = [];
-    private _message: string | undefined;
+    private _message: Message | undefined;
     /** What the switch or the list of types was about when the user took it. */
     private _aim: Aim | undefined;
     private _timer: ReturnType<typeof setTimeout> | undefined;
@@ -370,7 +373,7 @@ export class PeqEditor {
             return;
         }
         if (!isPermitted(before, after, limits.maximumBoost)) {
-            this._message = this._refusal(limits);
+            this._message = () => this._refusal(limits);
             return;
         }
         const pending = this._pending;
@@ -388,15 +391,7 @@ export class PeqEditor {
         } catch (error) {
             if (this._pending === pending) {
                 // Home Assistant shows it too, but maybe behind the dialog.
-                const message = messageOf(error) ?? text.peqEditor.failed;
-                this._message = message;
-                void translatedMessage(hass, error).then((translated) => {
-                    // Not over what was said since.
-                    if (translated !== undefined && this._message === message) {
-                        this._message = translated;
-                        this._host.requestUpdate();
-                    }
-                });
+                this._message = new ErrorMessage(this._host, error, () => text.peqEditor.failed).read;
             }
             remove(this._hold?.own, edit);
             remove(this._aim?.own, edit);
@@ -451,7 +446,8 @@ export class PeqEditor {
             // This press leaves the number, but the browser reports that only afterwards.
             this._confirm(this._hold.field);
         }
-        const refused = this._hold?.invalid ? this._invalid(this._hold.field) : this._message;
+        const left = this._hold;
+        const refused = left?.invalid ? () => this._invalid(left.field) : this._message;
         const hold = this._take(field);
         this._press = { pointer: event.pointerId, hold, changed: false };
         // Why the number was not sent.
@@ -747,7 +743,7 @@ export class PeqEditor {
 
     /** What happened to the last change, or why nothing can be changed. */
     renderStatus(reason?: string): TemplateResult {
-        const shown = reason ?? this._message ?? (this.busy ? text.unconfirmed : undefined);
+        const shown = reason ?? this._message?.() ?? (this.busy ? text.unconfirmed : undefined);
         return html`<div class="editor-status" role="status" aria-live="polite">
             ${shown ? html`<p>${shown}</p>` : nothing}
         </div>`;
@@ -1044,7 +1040,7 @@ function withValueOrUnknown(entity: HassEntity | undefined): HassEntity | undefi
 }
 
 /** The own message of an error, which is English if it comes from the integration. */
-export function messageOf(error: unknown): string | undefined {
+function messageOf(error: unknown): string | undefined {
     const message =
         typeof error === "object" && error !== null
             ? (error as { message?: unknown }).message
@@ -1053,7 +1049,7 @@ export function messageOf(error: unknown): string | undefined {
 }
 
 /** The error in the language of the user. Its own message is always English. */
-export async function translatedMessage(
+async function translatedMessage(
     hass: HomeAssistant | undefined,
     error: unknown,
 ): Promise<string | undefined> {
@@ -1074,4 +1070,50 @@ export async function translatedMessage(
         }
     }
     return messageOf(error);
+}
+
+/** The message of a failed action, which follows the language of the user. */
+export class ErrorMessage {
+    /** Ends when the first translation has arrived. */
+    readonly ready: Promise<void>;
+    private _translated: string | undefined;
+    private _language: string | undefined;
+    private _localize: HomeAssistant["localize"];
+    private _newest = 0;
+    private readonly _host: Pick<EditorHost, "hass" | "requestUpdate">;
+    private readonly _error: unknown;
+    private readonly _fallback: () => string;
+
+    constructor(
+        host: Pick<EditorHost, "hass" | "requestUpdate">,
+        error: unknown,
+        fallback: () => string,
+    ) {
+        this._host = host;
+        this._error = error;
+        this._fallback = fallback;
+        this.ready = this._load();
+    }
+
+    /** The message as it is known now. Another language is loaded, and then the card draws again. */
+    readonly read = (): string => {
+        const hass = this._host.hass();
+        // Home Assistant replaces the function when the texts of a new language have arrived.
+        if (hass && (hass.locale?.language !== this._language || hass.localize !== this._localize)) {
+            void this._load();
+        }
+        return this._translated ?? messageOf(this._error) ?? this._fallback();
+    };
+
+    private async _load(): Promise<void> {
+        const hass = this._host.hass();
+        const request = ++this._newest;
+        this._language = hass?.locale?.language;
+        this._localize = hass?.localize;
+        const translated = await translatedMessage(hass, this._error);
+        if (request === this._newest && translated !== this._translated) {
+            this._translated = translated;
+            this._host.requestUpdate();
+        }
+    }
 }

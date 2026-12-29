@@ -1004,7 +1004,7 @@
         "device_unavailable": {"message": "Apparaat net beskikber ({code})"},
         "dropped": {"message": "Net ferstjoerd, om’t de feroaring dêrfoar mislearre is"},
         "enabled_choices_unknown": {"message": "Ynskeakele karren ûnbekend"},
-        "entry_stopping": {"message": "De apparaatynfier wurdt stoppe"},
+        "entry_stopping": {"message": "It item fan it apparaat wurdt stoppe"},
         "expired_before_sending": {"message": "It fersyk is ferrûn foardat it ferstjoerd waard, om’t it ferbinen te lang duorre. Der is neat feroare"},
         "high_gain_routing": {"message": "Rûtering by hege fersterking mei folumeûnthâld is net ferifiearre"},
         "inconsistent_identity": {"message": "De identiteit fan it konfigurearre apparaat is net konsekwint"},
