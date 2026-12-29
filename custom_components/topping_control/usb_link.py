@@ -110,6 +110,9 @@ UPLOAD_FOLLOWS = 0.05
 # How long to wait for the reports of a change that the device does not always report.
 # After a new name, the active profile came once within 0.05 s, and mostly not at all.
 UNREPORTED_WAIT = 0.25
+# The same for a step of a dragged volume, which is not reported if the knob is turned at
+# the same moment. Recorded: a report comes after 61 to 168 ms.
+MOVE_WAIT = 0.5
 # The same after a new profile. Recorded once: 0.35 s after the first of its values.
 # The profiles are read after that in any case.
 PROFILE_WAIT = 2
@@ -638,10 +641,13 @@ class UsbSession(DeviceSession):
         # The writing thread has nothing else to do, so it begins at once.
         await asyncio.wrap_future(link.write(*change.frames))
         if (
-            change.read_back or change.register in UNREPORTED
+            change.read_back or change.register in UNREPORTED or self._moving
         ) and not request.response.done():
+            wait = (
+                PROFILE_WAIT if request.command == CMD_PEQ_PROFILE else UNREPORTED_WAIT
+            )
             timer = self._unreported = self._loop.call_later(
-                PROFILE_WAIT if request.command == CMD_PEQ_PROFILE else UNREPORTED_WAIT,
+                MOVE_WAIT if self._moving else wait,
                 self._assume_written,
                 request.response,
             )
@@ -722,6 +728,7 @@ class UsbSession(DeviceSession):
         """Go on without a report. What is read next decides."""
         self._unreported = None
         if self._accepting and not response.done():
+            self._assumed = True
             response.set_result(CommandAcknowledgement(self._command, 1))
 
     def _accompanies(self, message: StatusEvent | UnrecognisedEvent) -> bool:

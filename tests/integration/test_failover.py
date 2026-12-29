@@ -6,10 +6,12 @@ connections at once, and never a change before a complete status.
 
 import asyncio
 import json
+import time
 import zlib
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
-from contextlib import nullcontext
+from contextlib import nullcontext, suppress
 from dataclasses import replace
+from itertools import pairwise
 from types import MappingProxyType
 from typing import Any, ClassVar
 from unittest.mock import patch
@@ -17,10 +19,23 @@ from unittest.mock import patch
 import pytest
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import CONF_ADDRESS
-from homeassistant.core import HomeAssistant
+from homeassistant.core import (
+    Event,
+    EventStateChangedData,
+    HomeAssistant,
+    State,
+    callback,
+)
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry
-from pytest_homeassistant.common import MockConfigEntry  # type: ignore[import-untyped]
+from homeassistant.helpers.event import async_track_state_change_event
+from pytest_homeassistant.common import (  # type: ignore[import-untyped]
+    MockConfigEntry,
+    MockUser,
+)
+from pytest_homeassistant.typing import (  # type: ignore[import-untyped]
+    WebSocketGenerator,
+)
 
 from custom_components.topping_control import (
     config_flow,
@@ -73,6 +88,8 @@ from .conftest import (
 )
 from .test_control import ControlDevice
 from .test_peq_edit import EditDevice, set_filter
+from .test_usb_link import fingerprint
+from .usb_dac import REQUEST, UsbDac, UsbPorts, report
 
 # Low, medium or high. It changes nothing else.
 CMD_DISPLAY_BRIGHTNESS = 274
@@ -1729,3 +1746,471 @@ async def test_the_limits_do_not_depend_on_the_connection(
             await taken_over(entry, dac, OTHER[kind])
     assert runtime.switches == 1
     assert not dac.changes
+
+
+# The volume that follows a slider or dial, only over USB
+#
+# Measured on 29 December 2026: the device reports a new volume after 60 to 118 ms. While
+# the knob is turned, it can report one volume for a change of ours and a step of the knob,
+# 0.5 dB below ours. Then ours is never reported.
+
+VOLUME = 0x7102
+COMMAND = "topping_control/move_volume"
+
+
+@pytest.fixture
+async def device(hass: HomeAssistant, usb_ports: UsbPorts) -> UsbDac:
+    device = usb_ports.add()
+    device.settings |= {"volume": 180, "is_mute": 0, "step": 0}
+    # As measured, but shorter.
+    device.on_change = lambda *change: device.later(0.02, device.change, *change)
+    return device
+
+
+@pytest.fixture
+async def entry(hass: HomeAssistant, device: UsbDac) -> AsyncIterator[ConfigEntry]:
+    key = await fingerprint(hass)
+    entry = add_entry(hass, {CONF_USB: key}, unique_id=f"usb:{key}")
+    with (
+        patch.multiple(
+            persistent, EVENT_DEBOUNCE=0.1, MIN_REQUEST_INTERVAL=0, BACKOFF=(0.05,)
+        ),
+        patch.object(usb_link, "MOVE_WAIT", 0.1),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        device.written.clear()
+        yield entry
+        await hass.config_entries.async_unload(entry.entry_id)
+
+
+def state_of(hass: HomeAssistant, entity_id: str) -> State:
+    state = hass.states.get(entity_id)
+    assert state is not None
+    return state
+
+
+def states(hass: HomeAssistant, entity_id: str) -> list[tuple[str, bool]]:
+    """Collect every new state from now on, and whether it is unconfirmed."""
+    seen: list[tuple[str, bool]] = []
+
+    @callback
+    def note(event: Event[EventStateChangedData]) -> None:
+        if (new := event.data["new_state"]) is not None:
+            seen.append((new.state, new.attributes.get("pending", False)))
+
+    async_track_state_change_event(hass, entity_id, note)
+    return seen
+
+
+async def is_checked(device: UsbDac) -> None:
+    """Wait for the one status after the last step."""
+    await wait_until(lambda: device.written[-1:] == [REQUEST])
+    await asyncio.sleep(0.05)
+
+
+async def test_each_step_is_confirmed_by_its_report(
+    hass: HomeAssistant, device: UsbDac, entry: ConfigEntry
+) -> None:
+    entity = entity_ids(hass, entry)["volume_control"]
+    assert state_of(hass, entity).attributes["follows_drag"] is True
+    seen = states(hass, entity)
+    sensor = states(hass, entity_ids(hass, entry)["volume"])
+    levels = [-90, -91.5, -95, -94, -94.5]
+    for before, after in pairwise(levels):
+        await entry.runtime_data.async_move_volume(before, after)
+        assert float(state_of(hass, entity).state) == after
+    # Nothing was read in between.
+    assert REQUEST not in device.written
+    assert device.changes == [(VOLUME, raw) for raw in (183, 190, 188, 189)]
+    await is_checked(device)
+    assert device.written.count(REQUEST) == 1
+    # One new state for each step.
+    assert seen == [(str(float(level)), False) for level in levels[1:]]
+    # Also of the sensor, so an automation has to wait for the end of a drag by itself.
+    assert [float(state) for state, _ in sensor] == levels[1:]
+
+
+async def test_it_gets_louder_slowly(device: UsbDac, entry: ConfigEntry) -> None:
+    device_volume = device.settings["volume"]
+    move = entry.runtime_data.async_move_volume
+    await failed(move(-90, -88.5))
+    assert device.changes == []
+    started = time.monotonic()
+    for step in range(6):
+        await move(-90 + step, -89 + step)
+    # The first at once, and 5 dB after it.
+    assert time.monotonic() - started >= 0.5
+    # Quieter needs no wait, also directly after that.
+    started = time.monotonic()
+    await move(-84, -99)
+    assert time.monotonic() - started < 0.09
+    await move(-99, -98)
+    assert device.settings["volume"] == 196 != device_volume
+
+
+async def test_never_above_the_limit(
+    hass: HomeAssistant, device: UsbDac, entry: ConfigEntry
+) -> None:
+    runtime = entry.runtime_data
+    limit = runtime.effective_volume_limit
+    assert limit is not None
+    await runtime.async_set_volume(limit - 0.5)
+    device.written.clear()
+    await failed(runtime.async_move_volume(limit - 0.5, limit + 0.5))
+    assert device.changes == []
+    await runtime.async_move_volume(limit - 0.5, limit)
+    assert device.changes == [(VOLUME, int(-2 * limit))]
+
+
+async def test_what_is_refused(
+    hass: HomeAssistant, device: UsbDac, entry: ConfigEntry
+) -> None:
+    runtime = entry.runtime_data
+    move = runtime.async_move_volume
+    # Another level than the user has seen, no level, and one that the step cannot show.
+    for before, after in (
+        (-91, -92),
+        (-90, -99.5),
+        (-90, -90.25),
+        (float("nan"), -91),
+        (-90, -90),
+    ):
+        await failed(move(before, after))
+    # A second drag, for example on another tablet.
+    first = asyncio.create_task(move(-90, -91))
+    await asyncio.sleep(0)
+    await failed(move(-90, -95))
+    await first
+    assert device.changes == [(VOLUME, 182)]
+    # The mute stays.
+    await runtime.async_set_mute(1)
+    await failed(move(-91, -92))
+    assert device.settings["is_mute"] == 1
+    assert device.changes == [(VOLUME, 182), (0x7103, 1)]
+
+
+async def test_not_during_another_change(device: UsbDac, entry: ConfigEntry) -> None:
+    runtime = entry.runtime_data
+    other = asyncio.create_task(runtime.async_set_volume(-92))
+    await asyncio.sleep(0)
+    await failed(runtime.async_move_volume(-90, -91))
+    await other
+    assert device.changes == [(VOLUME, 184)]
+
+
+async def test_not_after_a_wait_for_a_louder_step(
+    device: UsbDac, entry: ConfigEntry
+) -> None:
+    """The user has let go, or somebody has turned the knob meanwhile."""
+    move = entry.runtime_data.async_move_volume
+    await move(-90, -89)
+    waiting = asyncio.create_task(move(-89, -88))
+    await asyncio.sleep(0.01)
+    device.change("volume", 179)
+    await failed(waiting)
+    assert device.changes == [(VOLUME, 178)]
+
+
+@pytest.mark.parametrize("own", [False, True])
+async def test_the_knob_is_turned_during_a_step(
+    hass: HomeAssistant, device: UsbDac, entry: ConfigEntry, own: bool
+) -> None:
+    """Measured: one report for both, or one for each."""
+    runtime = entry.runtime_data
+    entity = entity_ids(hass, entry)["volume_control"]
+
+    def change(field: str, value: int) -> None:
+        def turned() -> None:
+            device.settings[field] = value + 1
+            reports = [report(VOLUME, value)] if own else []
+            device.send(*reports, report(VOLUME, value + 1))
+
+        device.later(0.02, turned)
+
+    device.on_change = change
+    assert "changed" in await failed(runtime.async_move_volume(-90, -91))
+    # The state is the one of the device, and the connection stays.
+    assert hass.states.is_state(entity, "-91.5")
+    assert device.opened == 1 and runtime.target.kind == USB
+    device.written.clear()
+    await is_checked(device)
+    device.on_change = device.change
+    await runtime.async_move_volume(-91.5, -92)
+    assert device.settings["volume"] == 184
+
+
+async def test_a_step_without_a_report(device: UsbDac, entry: ConfigEntry) -> None:
+    """Not measured: the knob could cancel a step. A status decides, and nothing waits."""
+    runtime = entry.runtime_data
+    device.on_change = lambda *_: None
+    assert "changed" in await failed(runtime.async_move_volume(-90, -89.5))
+    assert runtime.data.raw["volume"] == 180
+    # Only the report was lost.
+    device.on_change = lambda field, value: device.settings.update({field: value})
+    await runtime.async_move_volume(-90, -91)
+    assert runtime.data.raw["volume"] == 182
+    device.on_change = device.change
+    started = time.monotonic()
+    await runtime.async_set_mute(1)
+    assert time.monotonic() - started < 1
+    assert device.settings["is_mute"] == 1 and device.opened == 1
+
+
+async def test_steps_while_the_knob_keeps_turning(
+    device: UsbDac, entry: ConfigEntry
+) -> None:
+    """Every one is refused, but nothing is wrong with the connection."""
+    runtime = entry.runtime_data
+    turning = True
+
+    def turn() -> None:
+        if turning:
+            volume = device.settings["volume"]
+            device.settings["volume"] = 190 if volume != 190 else 191
+            device.report_setting("volume")
+            device.later(0.005, turn)
+
+    turn()
+    for _ in range(8):
+        level = runtime.data.raw["volume"] / -2
+        with suppress(HomeAssistantError):
+            await runtime.async_move_volume(level, level - 1)
+        await asyncio.sleep(0.03)
+    turning = False
+    assert device.opened == 1 and runtime.target.kind == USB
+    await wait_until(lambda: runtime.data.raw["volume"] == device.settings["volume"])
+
+
+async def test_a_delayed_step_is_no_reason_to_hurry(
+    device: UsbDac, entry: ConfigEntry
+) -> None:
+    """The time between two louder steps counts from the write."""
+    runtime = entry.runtime_data
+    written: list[float] = []
+    change = device.on_change
+
+    def note(*arguments: Any) -> None:
+        written.append(time.monotonic())
+        change(*arguments)
+
+    device.on_change = note
+    await runtime.monitor._operation.acquire()
+    first = asyncio.create_task(runtime.async_move_volume(-90, -89))
+    await asyncio.sleep(0.09)
+    runtime.monitor._operation.release()
+    await first
+    await runtime.async_move_volume(-89, -88)
+    assert written[1] - written[0] >= 0.095
+
+
+async def test_the_periodic_status_waits_for_the_end_of_a_drag(
+    device: UsbDac, entry: ConfigEntry
+) -> None:
+    """With the PEQ it took 1.7 s at the device, and a step waits for 1 s at most."""
+    runtime = entry.runtime_data
+    assert runtime.monitor is not None
+    # Most other tests never query the PEQ.
+    with patch.object(transport, "PEQ_ATTEMPTS", 3):
+        await runtime.async_request_refresh()
+        await wait_until(lambda: not runtime.peq.stale)
+        await is_checked(device)
+        device.written.clear()
+        # Both are due during the drag.
+        runtime.monitor.interval = 0.3
+        until = time.monotonic() + 0.6
+        while time.monotonic() < until:
+            await runtime.async_move_volume(-90, -90.5)
+            await runtime.async_move_volume(-90.5, -90)
+        assert REQUEST not in device.written
+        monitor = runtime.monitor
+        drag, read_at = monitor._last_retrieve_at, monitor._last_peq_at
+        await wait_until(lambda: monitor._last_retrieve_at > drag)
+        # The PEQ is read with the next periodic status.
+        assert monitor._last_peq_at == read_at
+        await wait_until(lambda: monitor._last_peq_at > read_at)
+
+
+async def test_the_knob_is_turned_before_our_report(
+    hass: HomeAssistant, device: UsbDac, entry: ConfigEntry
+) -> None:
+    runtime = entry.runtime_data
+
+    def change(field: str, value: int) -> None:
+        device.change(field, 181)
+        device.later(0.05, device.change, field, value)
+
+    device.on_change = change
+    await failed(runtime.async_move_volume(-90, -93))
+    assert runtime.data.raw["volume"] == 186
+    assert device.opened == 1
+
+
+@pytest.mark.parametrize(
+    ("field", "value"), [("is_mute", 1), ("output_type", 0), ("headphone_gain", 1)]
+)
+async def test_another_setting_changes_during_a_step(
+    device: UsbDac, entry: ConfigEntry, field: str, value: int
+) -> None:
+    runtime = entry.runtime_data
+
+    def change(*written: Any) -> None:
+        device.change(field, value)
+        device.later(0.02, device.change, *written)
+
+    device.settings[field] = 1 - value if field != "output_type" else 4
+    await runtime.async_request_refresh()
+    await wait_until(lambda: runtime.data.raw[field] == device.settings[field])
+    device.on_change = change
+    if field == "is_mute":
+        device.mute_pause = 0
+    await failed(runtime.async_move_volume(-90, -91))
+    assert runtime.data.raw[field] == device.settings[field]
+
+
+async def test_the_release_follows_the_last_step(
+    hass: HomeAssistant, device: UsbDac, entry: ConfigEntry
+) -> None:
+    """The final level goes the normal way, also if a step is still running."""
+    runtime = entry.runtime_data
+    step = asyncio.create_task(runtime.async_move_volume(-90, -91))
+    await wait_until(lambda: device.changes)
+    await runtime.async_set_volume(-97)
+    await step
+    assert device.changes == [(VOLUME, 182), (VOLUME, 194)]
+    # It was confirmed by a full status.
+    assert device.written[-1] == REQUEST
+    assert runtime.data.raw["volume"] == 194
+
+
+async def test_a_step_that_was_not_sent_gives_way(
+    device: UsbDac, entry: ConfigEntry
+) -> None:
+    runtime = entry.runtime_data
+    await runtime.monitor._operation.acquire()
+    step = asyncio.create_task(runtime.async_move_volume(-90, -91))
+    await asyncio.sleep(0.01)
+    final = asyncio.create_task(runtime.async_set_volume(-97))
+    await asyncio.sleep(0.01)
+    runtime.monitor._operation.release()
+    await failed(step)
+    await final
+    assert device.changes == [(VOLUME, 194)]
+
+
+async def test_a_late_step_is_not_sent(device: UsbDac, entry: ConfigEntry) -> None:
+    runtime = entry.runtime_data
+    await runtime.monitor._operation.acquire()
+    with patch.object(coordinator, "MOVE_DEADLINE", 0.05):
+        await failed(runtime.async_move_volume(-90, -91))
+    runtime.monitor._operation.release()
+    await asyncio.sleep(0.05)
+    assert device.changes == []
+    # Nothing is wrong with the connection.
+    assert runtime.last_update_success
+
+
+async def test_mute_during_a_drag(device: UsbDac, entry: ConfigEntry) -> None:
+    runtime = entry.runtime_data
+    step = asyncio.create_task(runtime.async_move_volume(-90, -91))
+    await wait_until(lambda: device.changes)
+    await runtime.async_set_mute(1)
+    await step
+    await failed(runtime.async_move_volume(-91, -92))
+    assert device.changes == [(VOLUME, 182), (0x7103, 1)]
+
+
+async def test_an_unmute_is_checked_before_a_step(
+    device: UsbDac, entry: ConfigEntry
+) -> None:
+    runtime = entry.runtime_data
+    await runtime.async_set_mute(1)
+    await runtime.async_set_mute(0)
+    device.written.clear()
+    await runtime.async_move_volume(-90, -91)
+    assert device.written[0] == REQUEST and len(device.changes) == 1
+
+
+async def test_cable_pulled_during_a_step(device: UsbDac, entry: ConfigEntry) -> None:
+    runtime = entry.runtime_data
+    device.on_change = lambda field, value: device.unplug()
+    await failed(runtime.async_move_volume(-90, -91))
+    assert not runtime.last_update_success
+    await failed(runtime.async_move_volume(-90, -91))
+    assert len(device.changes) == 1
+
+
+async def test_a_wrong_status_after_the_last_step_ends_the_connection(
+    device: UsbDac, entry: ConfigEntry
+) -> None:
+    """The report was not true, so nothing that was reported counts any more."""
+    runtime = entry.runtime_data
+    device.on_change = lambda field, value: device.send(report(VOLUME, value))
+    await runtime.async_move_volume(-90, -91)
+    await wait_until(lambda: device.opened == 2 and runtime.last_update_success)
+    assert runtime.data.raw["volume"] == 180
+
+
+async def test_not_over_bluetooth(hass: HomeAssistant, dac: Dac) -> None:
+    entry = await start(hass, dac, BLUETOOTH)
+    volume = entity_ids(hass, entry)["volume_control"]
+    assert state_of(hass, volume).attributes["follows_drag"] is False
+    level = float(state_of(hass, volume).state)
+    sent = len(dac.log)
+    await failed(entry.runtime_data.async_move_volume(level, level - 1))
+    assert len(dac.log) == sent
+    assert float(state_of(hass, volume).state) == level
+
+
+# The command of the cards
+
+
+type Send = Callable[..., Awaitable[dict[str, Any]]]
+
+
+@pytest.fixture
+async def send(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -> Send:
+    socket = await hass_ws_client(hass)
+
+    async def send(**message: object) -> dict[str, Any]:
+        await socket.send_json_auto_id({"type": COMMAND, **message})
+        result: dict[str, Any] = await socket.receive_json()
+        return result
+
+    return send
+
+
+async def test_the_command(
+    hass: HomeAssistant, device: UsbDac, entry: ConfigEntry, send: Send
+) -> None:
+    entities = entity_ids(hass, entry)
+    volume = entities["volume_control"]
+    assert (await send(entity_id=volume, **{"from": -90, "to": -91}))["success"]
+    assert device.changes == [(VOLUME, 182)]
+    result = await send(entity_id=volume, **{"from": -90, "to": -92})
+    assert result["error"]["code"] == "home_assistant_error"
+    for entity in (entities["balance_control"], entities["volume"], "number.missing"):
+        result = await send(entity_id=entity, **{"from": -91, "to": -92})
+        assert result["error"]["code"] == "not_found"
+    for levels in ({"from": -91}, {"from": -91, "to": "loud"}):
+        result = await send(entity_id=volume, **levels)
+        assert result["error"]["code"] == "invalid_format"
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    result = await send(entity_id=volume, **{"from": -91, "to": -92})
+    assert result["error"]["code"] == "not_found"
+    assert len(device.changes) == 1
+
+
+async def test_the_command_needs_the_permission_to_control(
+    hass: HomeAssistant,
+    device: UsbDac,
+    entry: ConfigEntry,
+    hass_admin_user: MockUser,
+    send: Send,
+) -> None:
+    volume = entity_ids(hass, entry)["volume_control"]
+    # Reading is not enough.
+    hass_admin_user.groups = []
+    hass_admin_user.mock_policy({"entities": {"entity_ids": {volume: {"read": True}}}})
+    result = await send(entity_id=volume, **{"from": -90, "to": -91})
+    assert result["error"]["code"] == "unauthorized"
+    assert device.changes == []

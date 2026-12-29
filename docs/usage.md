@@ -683,12 +683,23 @@ How the cards behave:
 - **The top is the same on every card with the volume:** the name, a status line and the power button. The extra cards have only a title, so that a page does not repeat the rest. The status line shows the input and the sampling rate, or that the device is in standby or not connected. The sampling rate is the last one that the device reported, also after playback stopped. The bit depth, and whether the signal is PCM or DSD, are not known.
 - **Colours:** the choice in use is filled with the main colour of your theme. A function that is on, such as crossfeed, has a light tint of it. Mute and high gain have the warning colour.
 - **A change that the device has not confirmed yet** pulses, or is dimmed if your system asks for less motion.
-- **Volume:** the slider sends the level when you release it, and the buttons change it by the volume step of the device. Both end at the highest level that your [limits](#maximum-volume-limits) allow at the moment. A tap on the slider goes straight to that level. The dial of the dial, large and wide cards only turns by its handle, so a tap elsewhere on it changes nothing. If the volume changes elsewhere while you hold the slider or the dial, for example with the knob, it lets go, shows the new level and sends nothing. If no limit applies to the present output, you can only turn the volume down.
+- **Volume:** the slider and the dial send the level when you release them, and the buttons change it by the volume step of the device. Over USB, the volume also [follows while you drag](#volume-while-you-drag). Both end at the highest level that your [limits](#maximum-volume-limits) allow at the moment. A tap on the slider goes straight to that level. The dial of the dial, large and wide cards only turns by its handle, so a tap elsewhere on it changes nothing. If the volume changes elsewhere while you hold the slider or the dial, for example with the knob, it lets go, shows the new level and sends nothing. If no limit applies to the present output, you can only turn the volume down.
 - **While the device is muted**, the card shows "Muted" and the volume in small text.
 - **Unavailable controls** are dimmed, and the card says why. The reason comes from [Control state](#control-state). The input and output in use stay visible. Other controls that you disabled in Home Assistant are left out.
 - **Without a connection to Home Assistant**, the card offers no controls, because the values can be out of date.
 - **Numbers** follow the number format in your Home Assistant profile.
 - **With the keyboard**, arrow keys change the volume on the slider or dial, and open the lists. Nothing is switched until you choose an option.
+
+#### Volume while you drag
+
+If the DAC is connected over USB, the volume follows the slider or dial while you hold it, up to 10 times a second:
+
+- **Louder** goes by at most 10 dB a second, and never above your limit. Quieter goes at once. If you drag up faster than that, the volume follows behind. When you let go, it goes to the level that you chose in one step, as after a tap.
+- **If somebody turns the knob** or changes the volume in another way meanwhile, the card lets go, shows the new level and sends nothing more. The same happens if the output or the connection changes, or the device is muted.
+- **Do not drag while somebody mutes the DAC** with the remote control or at the device. If both happen at almost the same moment, the DAC can end the mute again, as with every change of the volume.
+- **A tap, or a swipe that scrolls the page,** changes nothing before you let go. The keyboard also works as before.
+- **It stays as before**, with one change when you let go, over Bluetooth, where a change takes about 1.6 s, and if no limit applies to the present output.
+- **Automations and the history** see every step, both of **Volume control** and of the sensor **Volume**, as when somebody turns the knob. For an automation that should run once at the end, use the sensor, and let the trigger wait with `for: "00:00:02"`.
 
 What the cards show:
 
@@ -850,6 +861,7 @@ A dashboard card finds an entity by device, integration (`topping_control`) and 
 | --- | --- | --- |
 | Switches, selectors, **Volume control** and **Balance** | `pending` | True while the shown value is requested and not confirmed. Not recorded |
 | **Volume control** | `effective_maximum_db` | The loudest level that the configured limits accept now, or none without a limit |
+| **Volume control** | `follows_drag` | Whether the volume can [follow while you drag](#volume-while-you-drag) with the present connection. Not recorded |
 | Range switches, and diagnostic sensors with texts | `code` | The number that the device uses |
 | **PEQ maximum boost** | `slot`, `left`, `right`, `names` | See [Attributes of the PEQ](#attributes-of-the-peq) and [PEQ slot and filters](#peq-slot-and-filters). `names` is missing if no names are known |
 | **PEQ maximum boost** | `channels` | `together`, `separate`, or none if unknown |

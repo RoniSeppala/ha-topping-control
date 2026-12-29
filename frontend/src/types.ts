@@ -55,6 +55,8 @@ export interface HomeAssistant {
         /** Whether the action answers with data, which is then in `response`. */
         returnResponse?: boolean,
     ): Promise<unknown>;
+    /** Send a command to Home Assistant. */
+    callWS(message: { type: string; [key: string]: unknown }): Promise<unknown>;
     /** Load texts of an integration in the language of the user. Missing only in tests. */
     loadBackendTranslation?(
         category: "exceptions",

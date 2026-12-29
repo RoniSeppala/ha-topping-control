@@ -480,3 +480,33 @@ On 28 December 2026 the maintainer supervised a test of the code for v1.2.0 befo
 **Limits:** Muted, or -82 dB or lower. One DAC, one computer, and a test Home Assistant in a container. Not tested: everyday use, **Only USB** as a choice, more than a few hours on one connection, and Home Assistant OS.
 
 At the end all readable settings were the same as at the start, the volume at -90 dB, and the seven profiles of the maintainer were equal to a backup from before the evening. The three test profiles were deleted with the TOPPING app.
+
+### Volume while a control is dragged (#290)
+
+On 29 December 2026 the maintainer supervised measurements for [#290](https://github.com/RoniSeppala/ha-topping-control/issues/290), before the feature was written. A script on the computer at the USB port changed the volume of the DX5 II directly, without Home Assistant: HPA BAL, low gain, not muted, playback paused, 0.5 dB steps, and never above -90 dB. The firmware was V2.63 the day before and was not read again.
+
+| Test | Result |
+| --- | --- |
+| 100 changes between -95 and -90 dB, in groups of 10 | Every one was reported, in the right order, after 61 to 77 ms. The last value always matched the full status, and no other setting changed |
+| 3, 5 and 8 changes a second | No difference |
+| Each change after the report of the one before | About 15 changes a second |
+| Each change after a full status | About 3.2 changes a second |
+| 19 changes at 5 a second while the knob was turned down | 18 were reported exactly. The end was 0.5 dB below the last value, as the knob had been turned |
+| The same with 38 changes, and every report kept | 33 were reported exactly, within 118 ms. The other 5 came once, combined with one step of the knob. The last report always matched the status |
+
+At the end of the measurements the volume was at -95.5 dB, and no other setting had changed.
+
+**With the finished feature**, the maintainer supervised a second session on the same day. A temporary Home Assistant 2026.12.4 in a container controlled the DX5 II over USB only, with every volume limit at -85 dB: HPA BAL, low gain, not muted, playback paused, 0.5 dB steps. A separate program only recorded what the DAC reported. The drags came from Chrome on a computer (mouse events of a script) and from the maintainer's finger in Chrome on a Galaxy Z Fold.
+
+| Test | Result |
+| --- | --- |
+| Slider and dial, slowly up and down, with the script and the finger | The DAC followed in steps of 0.5 to 1 dB. The maintainer saw it follow smoothly |
+| 316 changes in the whole session | A reply after 60 to 78 ms for 95 % of them (median 68 ms). One step got no report while the knob was turned, and the full status decided after 0.5 s |
+| Fast swipe up from -97 dB and let go | At most 1 dB for each step while the finger was down, then one step to the level of the finger, at most -85 dB |
+| Knob turned while the finger was on the slider | The next step was refused and the card let go. Nothing more was written, also not on the release, and the level of the knob stayed |
+| A drag while the periodic status was due | **Failed at first:** with the PEQ, the reading took 1.7 s, a step waited for 1 s, and the card let go. After the fix, a drag of 12 s passed this time without a gap, and one status followed 0.5 s after the last step |
+| USB cable pulled during a drag | The last write was 0.4 s before the loss was noticed, and none followed. The display still showed the last reported level, -87.5 dB, after the cable was plugged in again |
+
+The highest level reported was -85.0 dB. No mute, input, output or gain change was reported. At the end the maintainer set the start level of -97 dB with the knob.
+
+**Limits:** one DAC, one computer, one phone, and only quiet levels. Not measured: audible clicks, levels above -85 dB, a finger in Firefox or Safari, and the return to USB after the cable was plugged in, because the access of the test installation to the DAC ended with the unplugging.

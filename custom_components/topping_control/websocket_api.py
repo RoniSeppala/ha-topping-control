@@ -1,10 +1,11 @@
-"""The live input level for the dashboard cards."""
+"""The live input level and the dragged volume for the dashboard cards."""
 
 from typing import Any
 
 import probatio
-from homeassistant.auth.permissions.const import POLICY_READ
+from homeassistant.auth.permissions.const import POLICY_CONTROL, POLICY_READ
 from homeassistant.components import websocket_api
+from homeassistant.components.number import DOMAIN as NUMBER_DOMAIN
 from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
@@ -22,8 +23,52 @@ MAX_QUEUED = 8
 
 @callback
 def async_setup_websocket(hass: HomeAssistant) -> None:
-    """Register the command once, independently of the configuration entries."""
+    """Register the commands once, independently of the configuration entries."""
     websocket_api.async_register_command(hass, _subscribe_input_level)
+    websocket_api.async_register_command(hass, _move_volume)
+
+
+def _entry_of(
+    hass: HomeAssistant, entity_id: str, domain: str, key: str
+) -> ToppingConfigEntry | None:
+    """Return the entry of one of our entities, or None for any other."""
+    registered = er.async_get(hass).async_get(entity_id)
+    if (
+        registered is None
+        or (registered.domain, registered.platform) != (domain, DOMAIN)
+        or registered.translation_key != key
+        or registered.config_entry_id is None
+    ):
+        return None
+    return hass.config_entries.async_get_entry(registered.config_entry_id)
+
+
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): f"{DOMAIN}/move_volume",
+        probatio.Required("entity_id"): cv.entity_id,
+        probatio.Required("from"): probatio.Coerce(float),
+        probatio.Required("to"): probatio.Coerce(float),
+    }
+)
+@websocket_api.async_response
+async def _move_volume(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Change the volume by one step while its control is dragged."""
+    entity_id = msg["entity_id"]
+    if not connection.user.permissions.check_entity(entity_id, POLICY_CONTROL):
+        raise Unauthorized(entity_id=entity_id)
+    entry = _entry_of(hass, entity_id, NUMBER_DOMAIN, "volume_control")
+    if entry is None or entry.state is not ConfigEntryState.LOADED:
+        connection.send_error(
+            msg["id"], websocket_api.ERR_NOT_FOUND, "Not the volume of a device"
+        )
+        return
+    await entry.runtime_data.async_move_volume(msg["from"], msg["to"])
+    connection.send_result(msg["id"])
 
 
 @websocket_api.websocket_command(
@@ -42,15 +87,7 @@ def _subscribe_input_level(
     entity_id = msg["entity_id"]
     if not connection.user.permissions.check_entity(entity_id, POLICY_READ):
         raise Unauthorized(entity_id=entity_id)
-    registered = er.async_get(hass).async_get(entity_id)
-    entry: ToppingConfigEntry | None = None
-    if (
-        registered is not None
-        and (registered.domain, registered.platform) == (SENSOR_DOMAIN, DOMAIN)
-        and registered.translation_key == "input"
-        and registered.config_entry_id is not None
-    ):
-        entry = hass.config_entries.async_get_entry(registered.config_entry_id)
+    entry = _entry_of(hass, entity_id, SENSOR_DOMAIN, "input")
     if entry is None:
         connection.send_error(
             msg["id"], websocket_api.ERR_NOT_FOUND, "Not the input sensor of a device"

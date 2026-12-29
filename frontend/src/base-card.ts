@@ -17,10 +17,20 @@ import { describeNotice } from "./notice";
 import { DEFAULT_NAME, formatDb, onTextChange, text, useLanguage } from "./text";
 import type { CardConfig, ConfigForm, GridOptions, HassEntity, HomeAssistant } from "./types";
 import { type Value, findOption } from "./values";
-import { type VolumeRange, clampLevel, parseLevel, readStep, readVolume, stepTarget } from "./volume";
+import {
+    type VolumeRange,
+    clampLevel,
+    followTarget,
+    parseLevel,
+    readStep,
+    readVolume,
+    stepTarget,
+} from "./volume";
 
 /** How long a browser may take to report a released slider. */
 const RELEASE_MS = 100;
+/** The shortest time between two levels that are sent while a slider is held. */
+const FOLLOW_MS = 100;
 
 /** A slider that the user holds. Its range is frozen, so the thumb stays put. */
 interface Drag {
@@ -47,7 +57,19 @@ interface Press {
     pointer?: number;
     /** Whether the browser reported the change before the release. */
     changed?: boolean;
+    /** Whether the slider has moved. A tap also does that once. */
+    moved?: boolean;
     key?: string;
+}
+
+/** The volume follows a slider or dial that is held. */
+interface Following {
+    /** The last level that was reached. */
+    level: number;
+    /** The level that is on its way, and whether the device has reached it in the end. */
+    next?: { level: number; reached: Promise<boolean> } | undefined;
+    /** A level is on its way, or was sent just now. */
+    busy: boolean;
 }
 
 /** Volume calls that have not settled yet. */
@@ -85,6 +107,7 @@ export abstract class BaseCard extends LitElement {
     protected _requested: Partial<Record<EntityRole, string>> = {};
     protected _request: VolumeRequest | undefined;
     private _gesture: Gesture | undefined;
+    private _following: Following | undefined;
     private _held: Press | undefined;
     /** After a cancelled drag, ignore the slider until the next gesture. */
     private _ignoreSlider = false;
@@ -331,6 +354,8 @@ export abstract class BaseCard extends LitElement {
         if (
             gesture &&
             (!range ||
+                // The device is connected in another way now.
+                (this._following && !this._followsDrag()) ||
                 // The level was meant for the output before.
                 moved ||
                 !isExpected(gesture, range.level) ||
@@ -339,6 +364,10 @@ export abstract class BaseCard extends LitElement {
                 range.step !== gesture.range.step)
         ) {
             this._cancelDrag();
+        }
+        if (moved && this._request?.calls === 0) {
+            // The release has not been sent yet.
+            this._request = undefined;
         }
         const request = this._request;
         if (request && range?.level !== request.level) {
@@ -372,6 +401,7 @@ export abstract class BaseCard extends LitElement {
 
     /** Drop a drag that ended without a release. */
     protected _forgetDrag(): void {
+        this._following = undefined;
         this._drag = undefined;
         this._gesture = undefined;
     }
@@ -410,6 +440,101 @@ export abstract class BaseCard extends LitElement {
         if (this._request === request && (!succeeded || call === request.calls)) {
             this._request = undefined;
             this.requestUpdate();
+        }
+    }
+
+    /** Whether the integration can change the volume while it is dragged. */
+    private _followsDrag(): boolean {
+        return this._entity("volumeControl")?.attributes["follows_drag"] === true;
+    }
+
+    /**
+     * Let the volume follow the pointer, one step after the other. The integration refuses a step
+     * if the device is not at the level that the card has shown, and then the card lets go.
+     */
+    protected _followDrag(): void {
+        const range = this._volume();
+        const id = this._ids.volumeControl;
+        const hass = this._hass;
+        if (!this._drag || !this._gesture || !range || !hass || !id || !this._followsDrag()) {
+            return;
+        }
+        if (!range.limited) {
+            // Without a maximum, a level that was passed on the way down could not be restored.
+            return;
+        }
+        if (!this._following) {
+            if (this._request) {
+                // An earlier change is still on its way.
+                return;
+            }
+            this._following = { level: range.level, busy: false };
+        }
+        const following = this._following;
+        const target = followTarget(range, following.level, this._drag.value);
+        if (following.busy || target === undefined) {
+            return;
+        }
+        const pause = new Promise((resolve) => setTimeout(resolve, FOLLOW_MS));
+        const reached = hass
+            .callWS({
+                type: "topping_control/move_volume",
+                entity_id: id,
+                from: following.level,
+                to: target,
+            })
+            .then(
+                () => {
+                    following.level = target;
+                    following.next = undefined;
+                    return true;
+                },
+                () => {
+                    if (this._following === following) {
+                        this._cancelDrag();
+                    }
+                    return false;
+                },
+            );
+        following.busy = true;
+        following.next = { level: target, reached };
+        this._gesture.own.push(target);
+        void Promise.all([reached, pause]).then(() => {
+            following.busy = false;
+            if (this._following === following) {
+                this._followDrag();
+            }
+        });
+    }
+
+    /**
+     * Send the level of the release after the last step. If the device refuses that step, because
+     * somebody has turned the knob, nothing may follow it.
+     */
+    private async _finishFollowing(
+        next: NonNullable<Following["next"]>,
+        range: VolumeRange,
+        target: number,
+    ): Promise<void> {
+        const request: VolumeRequest = {
+            level: range.level,
+            targets: [next.level],
+            target,
+            calls: 0,
+        };
+        this._request = request;
+        const reached = await next.reached;
+        if (this._request !== request || request.calls > 0) {
+            // Something else has happened, or was requested, meanwhile.
+            return;
+        }
+        this._request = undefined;
+        this.requestUpdate();
+        const present = this._volume();
+        // The maximum can be another one by now.
+        const allowed = present && clampLevel(present, target);
+        if (reached && present && allowed !== undefined && allowed !== next.level) {
+            void this._setVolume(present, allowed);
         }
     }
 
@@ -456,7 +581,9 @@ export abstract class BaseCard extends LitElement {
         if (this._held && "pointer" in this._held && this._held.pointer === event.pointerId) {
             const { changed } = this._held;
             this._forgetPress();
-            if (changed) {
+            if (changed || this._following) {
+                // Without a change event if the thumb is back where it started, although the
+                // volume has followed it.
                 this._releaseVolume();
             }
             this._endGesture();
@@ -509,6 +636,13 @@ export abstract class BaseCard extends LitElement {
         this._drag = this._drag
             ? { ...this._drag, value }
             : { value, top: Number(slider.max), range };
+        if (this._held && "pointer" in this._held) {
+            // A tap, or a swipe that turns out to scroll the page, must not change anything yet.
+            if (this._held.moved) {
+                this._followDrag();
+            }
+            this._held.moved = true;
+        }
     }
 
     /**
@@ -525,7 +659,8 @@ export abstract class BaseCard extends LitElement {
 
     protected _releaseVolume(): void {
         const drag = this._drag;
-        this._drag = undefined;
+        const following = this._following;
+        this._drag = this._following = undefined;
         if (!this._held) {
             this._gesture = undefined;
             this._ignoreSlider = false;
@@ -536,11 +671,15 @@ export abstract class BaseCard extends LitElement {
         if (!drag || !range) {
             return;
         }
-        if (drag.value === drag.start) {
+        if (following?.next) {
+            void this._finishFollowing(following.next, range, clampLevel(range, drag.value));
+            return;
+        }
+        if (drag.value === drag.start && !following) {
             // The present level can be another one by now.
             return;
         }
-        const present = this._request?.target ?? range.level;
+        const present = this._request?.target ?? following?.level ?? range.level;
         const target = clampLevel(range, drag.value);
         if (drag.value !== present && target !== present) {
             void this._setVolume(range, target);

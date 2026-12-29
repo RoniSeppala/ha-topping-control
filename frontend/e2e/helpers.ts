@@ -306,6 +306,42 @@ export async function fakeEditor(page: Page): Promise<FakeEditor> {
     return fake;
 }
 
+/**
+ * Answer the steps of a volume that follows a drag, as the integration does over USB, and
+ * return their levels. The state follows each step. Call it before the page opens.
+ */
+export async function fakeDrag(page: Page): Promise<[from: number, to: number][]> {
+    const steps: [number, number][] = [];
+    await page.routeWebSocket(/\/api\/websocket/, (socket) => {
+        const server = socket.connectToServer();
+        socket.onMessage((data) => {
+            const messages = [JSON.parse(String(data))].flat();
+            const others = messages.filter(({ id, type, from, to }) => {
+                if (type !== "topping_control/move_volume") {
+                    return true;
+                }
+                steps.push([from, to]);
+                void setUsbVolume(page, to).then(() =>
+                    socket.send(JSON.stringify({ id, type: "result", success: true, result: null })),
+                );
+                return false;
+            });
+            if (others.length > 0) {
+                server.send(JSON.stringify(others.length === 1 ? others[0] : others));
+            }
+        });
+    });
+    return steps;
+}
+
+/** Set the volume of a device that is connected over USB. */
+export async function setUsbVolume(page: Page, level: number): Promise<void> {
+    const [, attributes] = AWAKE["number.volume_control"] as [string, object];
+    await setStates(page, {
+        "number.volume_control": [String(level), { ...attributes, follows_drag: true }],
+    });
+}
+
 /** The sensor that the actions for the PEQ profiles have as their target. */
 export async function findPeqEntity(card: Locator): Promise<string> {
     return card.evaluate((element) => {

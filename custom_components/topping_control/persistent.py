@@ -149,6 +149,8 @@ class PersistentMonitor:
         self._control_dirty = False
         self._wake_settled_at = 0.0
         self._pending_control_baseline: DeviceStatus | None = None
+        # It is the result of a dragged volume, which more steps may follow.
+        self._moved = False
         self._full_status_at: float | None = None
         self._last_retrieve_at = 0.0
         # The unconfirmed command for which a status was read when its time was over.
@@ -175,6 +177,11 @@ class PersistentMonitor:
             dirty=self._control_dirty,
             max_age=self._baseline_max_age,
         )
+
+    @property
+    def _dragging(self) -> bool:
+        """Whether a dragged volume waits for the one status after its last step."""
+        return self._moved and self._pending_control_baseline is not None
 
     @property
     def settled(self) -> bool:
@@ -441,6 +448,8 @@ class PersistentMonitor:
         reuse_until: float,
         recall: Recall | None = None,
         edit: EditPlan | None = None,
+        *,
+        moves: bool = False,
     ) -> DeviceStatus:
         """Operate immediately on a clean session or reconcile pending events first."""
         session = self._session
@@ -467,6 +476,7 @@ class PersistentMonitor:
                 or (
                     (command != CMD_MUTE or value == 0)
                     and self._pending_control_baseline is not None
+                    and not (moves and self._moved)
                 )
                 or (command == CMD_MUTE and not self._baseline_fresh())
                 or (
@@ -484,6 +494,11 @@ class PersistentMonitor:
                 if self._stopping or self._session is not session or not self._ready:
                     raise CommunicationError("session_changed", "control", "not_ready")
                 session.check_live()
+                if self._control_dirty and moves:
+                    # The knob is still turning. The refresh that follows shows the end.
+                    raise ControlRejected(
+                        "reconciliation_pending", "control", "state_mismatch"
+                    )
                 if self._control_dirty:
                     session.invalidate("state_mismatch")
                     raise CommunicationError(
@@ -553,6 +568,22 @@ class PersistentMonitor:
                         self._pending_control_baseline = None
                         self._schedule_event_refresh()
                     raise
+            elif moves:
+                try:
+                    after = await session.move_volume(
+                        value,
+                        authorised_at_submission,
+                        policy,
+                        mark_submitted,
+                        baseline=baseline,
+                    )
+                except ControlRejected:
+                    if was_submitted:
+                        # The knob may still be turning.
+                        self._control_dirty = True
+                        self._pending_control_baseline = None
+                        self._schedule_event_refresh()
+                    raise
             elif command in SAVE_COMMANDS:
                 after = await session.save_scene(
                     command, authorised, policy, mark_submitted
@@ -585,8 +616,9 @@ class PersistentMonitor:
                 )
             if command in PEQ_COMMANDS:
                 self.coordinator.peq.report(CONTROL_ARGUMENTS[command][0], value)
-            if command == CMD_MUTE and was_submitted:
+            if (command == CMD_MUTE or moves) and was_submitted:
                 self._pending_control_baseline = after
+                self._moved = moves
                 self._schedule_post_control_refresh()
             elif command != CMD_MUTE and command not in SAVE_COMMANDS:
                 self._settle_control()
@@ -662,7 +694,10 @@ class PersistentMonitor:
     async def _retrieve(self, session: DeviceSession) -> None:
         async with self._operation:
             initial = not self._ready
-            await self._retrieve_locked(session)
+            # The PEQ takes so long that a drag would end.
+            await self._retrieve_locked(
+                session, read_peq=not self._dragging or self.coordinator.peq.stale
+            )
             if (
                 initial
                 and self._ready
@@ -861,7 +896,10 @@ class PersistentMonitor:
             deadlines: list[float] = []
             entry = self.coordinator.config_entry
             assert entry is not None
-            if not entry.pref_disable_polling:
+            if not entry.pref_disable_polling and not (
+                self._dragging and self._event_due is not None
+            ):
+                # Not between two steps of a drag. The status after the last one is due.
                 deadlines.append(self._last_retrieve_at + self.interval)
             if self._manual_refresh:
                 deadlines.append(now)

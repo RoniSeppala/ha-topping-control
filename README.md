@@ -162,7 +162,7 @@ If a card shows "Custom element doesn't exist" after an update to v1.0.0, it has
 **Good to know:**
 
 - **While the DAC is muted**, the card shows "Muted" in large text and the volume in small text. Unmute it to change the volume.
-- **Volume** changes when you let go of the slider, not while you drag it. A tap on the slider goes straight to that level, but never above your limit. The dial of the dial, large and wide cards turns only by its handle.
+- **Volume** follows the slider while you drag it if the DAC is connected over USB, and gets louder by at most 10 dB a second. When you let go, it goes to the level that you chose. Over Bluetooth, it changes only when you let go. A tap on the slider goes straight to that level, but never above your limit. The dial of the dial, large and wide cards turns only by its handle.
 - **A PEQ change** is not sent if it could make the sound louder than your option **Maximum PEQ boost** permits.
 - **A new or imported PEQ profile** is selected by the device at once, and can be louder. Lower the volume first.
 - **A pulsing value** means that the device has not confirmed the change yet.

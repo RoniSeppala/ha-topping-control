@@ -155,6 +155,7 @@ export abstract class DialCard extends ThemedCard {
         const share = Math.min(1, Math.max(0, turn.position));
         const value = clampLevel(range, range.min + share * (top - range.min) + range.step / 2);
         this._drag = { ...drag, value };
+        this._followDrag();
     };
 
     private _finishTurn = (event: PointerEvent): void => {

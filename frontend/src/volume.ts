@@ -5,6 +5,9 @@
 
 import type { HassEntity } from "./types";
 
+/** How much louder one step may be while the volume follows a held slider, in decibels. */
+const MAX_LOUDER = 1;
+
 export interface VolumeRange {
     min: number;
     step: number;
@@ -56,6 +59,15 @@ export function readVolume(entity: HassEntity | undefined): VolumeRange | undefi
 export function clampLevel(range: VolumeRange, value: number): number {
     const aligned = alignDown(value, range.min, range.step);
     return Math.max(range.min, Math.min(aligned, range.ceiling));
+}
+
+/**
+ * The next level on the way to a held slider or dial, or nothing if it is there. It gets louder
+ * only in small steps. The integration also limits how fast they follow each other.
+ */
+export function followTarget(range: VolumeRange, from: number, to: number): number | undefined {
+    const target = clampLevel(range, Math.min(to, from + MAX_LOUDER));
+    return (target - from) * (to - from) > 0 ? target : undefined;
 }
 
 /** The target of a step from a level, or nothing if there is no such step. */

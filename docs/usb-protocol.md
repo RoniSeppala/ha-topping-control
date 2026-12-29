@@ -224,12 +224,14 @@ The new volume is not reported.
 | Most | 11 to 14 ms |
 | `7122` | 20 ms |
 | `7105`, `7113` | 55 to 58 ms |
-| `7102`, `7104` | 104 to 168 ms |
+| `7102`, `7104` | 104 to 168 ms. `7102` was faster on 29 December 2026: 61 to 77 ms |
 | `7114` | 180 to 211 ms |
 | `7111`, `7112` | 400 to 440 ms, after about 20 other registers |
 | `7101` = 0 | 760 ms |
 | `7101` = 1 | 2.2 s, and the last related report after up to 3.9 s |
 
+- **Fast changes of the volume** are all reported, in the right order: 100 of 100 at 3, 5 and 8 changes a second, and at about 15 a second when each one waited for the report before it. The reason for the shorter time than in earlier recordings is unknown.
+- **The knob and our change at the same time:** the device can combine both and report only the sum. While the knob was turned during 38 changes, 33 were reported exactly, within 118 ms. The other 5 were reported once, together with one step of the knob, 0.5 dB below our value and after about 0.11 s. The last report always matched the full status ([recorded](verification.md#volume-while-a-control-is-dragged-290)).
 - **Some changes have no report of their own:** `712b` with 0, 1 or the value that it already has, `7109`, `710e` with 0 while it is 0, saving a scene (`7135`, `7136`), and the buttons (`7125`, `7126`). A button reports only what it changes. So a missing report is no failure there, and only a full status shows the result. A saved scene is confirmed only by a later recall.
 - **A volume change ends the mute**, as over Bluetooth. The device reports `7103` = 0 after 11 ms, and **the new volume only about 0.15 s later**. Another time it was 215 ms and 307 ms (28 December 2026). In between, the device reports itself **unmuted at the old volume**. So the integration never writes a volume while the device is muted. Changes of the input, output, gain and step, and recalls, do not end the mute.
 - **Waking ends the mute too, and the device does not report that.**

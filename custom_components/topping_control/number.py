@@ -34,6 +34,7 @@ async def async_setup_entry(
 class VolumeControl(ToppingControl, NumberEntity):
     """Express measured absolute volume settings in decibels."""
 
+    _unrecorded_attributes = ToppingControl._unrecorded_attributes | {"follows_drag"}
     _attr_native_min_value = -99
     _attr_native_unit_of_measurement = "dB"
     _attr_mode = NumberMode.SLIDER
@@ -80,6 +81,8 @@ class VolumeControl(ToppingControl, NumberEntity):
         return {
             "effective_maximum_db": self.coordinator.effective_volume_limit,
             "pending": self.coordinator.volume_target is not None,
+            # Whether it can change while a card is dragged.
+            "follows_drag": self.coordinator.follows_drag,
         }
 
     async def async_set_native_value(self, value: float) -> None:

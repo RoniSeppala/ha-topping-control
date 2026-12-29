@@ -42,6 +42,7 @@ from .protocol import (
     CMD_POWER,
     CMD_STATUS,
     CMD_STEP,
+    CMD_VOLUME,
     CONTROL_ARGUMENTS,
     PEQ_COMMANDS,
     PEQ_FIELDS,
@@ -625,6 +626,10 @@ class DeviceSession(_Transaction):
         self._arguments: Mapping[str, object] | None = None
         self._control_events: list[StatusEvent | UnrecognisedEvent] | None = None
         self._request_active = False
+        # A step of a dragged volume is being written. Its report can be missing.
+        self._moving = False
+        # The last change was not reported, so only a status shows its result.
+        self._assumed = False
         # Ignore everything except the reply to an outstanding request.
         self.single_read = False
         self._accepting = True
@@ -1017,6 +1022,67 @@ class DeviceSession(_Transaction):
             )
             self._check_control_events(confirmed, command=command)
             return after
+
+    async def move_volume(
+        self,
+        value: int,
+        authorised: Callable[[], bool],
+        policy: Callable[[DeviceStatus], None],
+        submitted: Callable[[DeviceStatus], None],
+        *,
+        baseline: DeviceStatus | None = None,
+    ) -> DeviceStatus:
+        """Take one step of a volume that is being dragged.
+
+        The report of the device confirms it, and the caller reads a status after the
+        last step. Without a report, a status decides at once. Somebody can turn the knob
+        meanwhile, which is no fault of the connection: the step is refused, with the
+        status that shows the result.
+        """
+        arguments = {CONTROL_ARGUMENTS[CMD_VOLUME][0]: value}
+        build_request(CMD_VOLUME, 1, arguments)
+        async with self._controlling(CMD_VOLUME):
+            before = await self.read_status() if baseline is None else baseline
+
+            def check_before_write() -> None:
+                if not authorised():
+                    raise ControlRejected("authorisation_ended", "control", "not_ready")
+                try:
+                    policy(before)
+                    self._check_control_events(before)
+                except ProtocolError as error:
+                    raise ControlRejected(
+                        ErrorText("device_changed"), "control", error.reason
+                    ) from None
+
+            def mark_submitted() -> None:
+                assert self._control_events is not None
+                self._control_events.clear()
+                submitted(before)
+
+            self._moving = True
+            self._assumed = False
+            try:
+                await self._exchange(
+                    CMD_VOLUME, arguments, check_before_write, mark_submitted
+                )
+            finally:
+                self._moving = False
+            expected = project_control(before, CMD_VOLUME, value)
+            try:
+                if self._assumed:
+                    expected = await self.read_status()
+                    verify_control(before, expected, CMD_VOLUME, value)
+                self._check_control_events(expected, command=CMD_VOLUME)
+            except ProtocolError as error:
+                _LOGGER.debug("The volume changed during a drag: %s", error)
+                raise ControlRejected(
+                    ErrorText("device_changed"),
+                    "control",
+                    error.reason,
+                    status=await self.read_status(),
+                ) from None
+            return expected
 
     async def recall(
         self,
