@@ -70,6 +70,9 @@ INITIAL_TIMEOUT = 60
 MIN_REQUEST_INTERVAL = 2
 EVENT_DEBOUNCE = 0.5
 MAX_EVENT_DELAY = 2
+# How long to wait for another step of a dragged volume over Bluetooth. A status takes
+# about 1.3 s there, and a step that comes at its beginning would be refused.
+MOVE_DEBOUNCE = 1.5
 # Recorded: a wake at the device ends mute without an event, and the status reports
 # that up to about a second later.
 WAKE_SETTLE = 1.5
@@ -188,6 +191,11 @@ class PersistentMonitor:
         return self._moved and self._pending_control_baseline is not None
 
     @property
+    def follows_drag(self) -> bool:
+        """Whether the open connection is fast enough for a volume that is dragged."""
+        return self._ready and self._session is not None and self._session.follows_drag
+
+    @property
     def settled(self) -> bool:
         """Whether nothing contradicts the last full status, which is recent enough."""
         return self._baseline_fresh()
@@ -289,13 +297,13 @@ class PersistentMonitor:
         self._event_due = min(now + EVENT_DEBOUNCE, self._event_first + MAX_EVENT_DELAY)
         self._wake.set()
 
-    def _schedule_post_control_refresh(self) -> None:
+    def _schedule_post_control_refresh(self, delay: float) -> None:
         now = self._loop.time()
         if self._control_dirty and self._event_due is not None:
             self._wake.set()
             return
         self._event_first = now
-        self._event_due = now + EVENT_DEBOUNCE
+        self._event_due = now + delay
         self._wake.set()
 
     def _update_pending_control_baseline(self, field: str, value: int) -> None:
@@ -637,7 +645,11 @@ class PersistentMonitor:
             if (command == CMD_MUTE or moves) and was_submitted:
                 self._pending_control_baseline = after
                 self._moved = moves
-                self._schedule_post_control_refresh()
+                self._schedule_post_control_refresh(
+                    MOVE_DEBOUNCE
+                    if moves and self.target.kind == BLUETOOTH
+                    else EVENT_DEBOUNCE
+                )
             elif command != CMD_MUTE and command not in SAVE_COMMANDS:
                 self._settle_control()
             return after
@@ -1114,6 +1126,7 @@ class PersistentMonitor:
             session.track_peq(self.coordinator.peq)
             session.levels = self.coordinator.levels
             session.on_status = self.coordinator.media.note
+            session.on_speed = self.coordinator.async_update_listeners
             try:
                 await self.coordinator.async_settle_others()
                 async with async_persistent_session(

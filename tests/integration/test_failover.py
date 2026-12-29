@@ -1748,7 +1748,8 @@ async def test_the_limits_do_not_depend_on_the_connection(
     assert not dac.changes
 
 
-# The volume that follows a slider or dial, only over USB
+# The volume that follows a slider or dial over USB. test_local_adapter.py has the same
+# over Bluetooth.
 #
 # Measured on 29 December 2026: the device reports a new volume after 60 to 118 ms. While
 # the knob is turned, it can report one volume for a change of ours and a step of the knob,

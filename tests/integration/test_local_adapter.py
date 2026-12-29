@@ -2,12 +2,18 @@
 
 import asyncio
 import errno
+import json
 import logging
 import socket
+import time
+import zlib
 from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
+from functools import partial
 from inspect import signature
+from itertools import pairwise
 from typing import Any
-from unittest.mock import AsyncMock, Mock, patch
+from unittest.mock import AsyncMock, MagicMock, Mock, patch
 
 import bleak
 import pytest
@@ -16,32 +22,58 @@ from bleak.backends.device import BLEDevice
 from bleak.backends.scanner import AdvertisementData
 from bleak.exc import BleakError
 from bleak_retry_connector import establish_connection
-from habluetooth import BaseHaScanner, get_manager
+from habluetooth import BaseHaScanner, HaBluetoothConnector, get_manager
 from habluetooth.channels.att import ATTClient
 from habluetooth.channels.bluez import MGMTBluetoothCtl
 from habluetooth.channels.l2cap import L2CAPSocket
-from habluetooth.client_mgmt import HaMgmtClient
+from habluetooth.client_mgmt import HaMgmtClient, MgmtClientData
 from habluetooth.const import ConnectParams
 from homeassistant.components import bluetooth
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
+from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant.components.bluetooth import (  # type: ignore[import-untyped]
+    FakeRemoteScanner,
     generate_advertisement_data,
     generate_ble_device,
     inject_advertisement_with_source,
 )
 
-from custom_components.topping_control import local_adapter, transport
+from custom_components.topping_control import (
+    coordinator,
+    local_adapter,
+    persistent,
+    transport,
+)
+from custom_components.topping_control.const import (
+    CONF_CONNECTION,
+    CONF_CONNECTION_MODE,
+    CONF_USB,
+    CONNECTION_FRESH,
+    DOMAIN,
+)
+from custom_components.topping_control.transport import BLUETOOTH, USB
 
 from .conftest import (
     ADDRESS,
+    FRAME,
     REQUEST,
     SERVICE_UUID,
     WIRE_PARTS,
     Simulation,
     advertise,
+    decode_request,
+    entity_ids,
+    event_frame,
+    response_frame,
     wait_until,
 )
+from .test_control import ControlDevice
+from .test_failover import add_entry, failed, state_of, states
+from .test_input_level import LEFT, SILENCE, question
+from .test_usb_link import fingerprint
+from .usb_dac import UsbPorts
 
 ADAPTER = "AA:BB:CC:DD:00:09"
 # In dx5_ii_status_wire.json, the independent decoding of the recorded reply.
@@ -203,8 +235,14 @@ class Kernel:
 @pytest.fixture
 async def kernel(hass: HomeAssistant, mock_bluetooth: None) -> AsyncIterator[Kernel]:
     """Provide a local adapter and record what reaches the kernel."""
+    async with local(hass, Kernel()) as simulated:
+        yield simulated
+
+
+@asynccontextmanager
+async def local[K: Kernel](hass: HomeAssistant, simulated: K) -> AsyncIterator[K]:
+    """Put a simulated kernel behind the only adapter."""
     assert await async_setup_component(hass, "bluetooth", {})
-    simulated = Kernel()
     simulated.ended = AsyncMock()
     control: Any = get_manager().get_bluez_mgmt_ctl()
     control.load_conn_params_explicit.side_effect = simulated.load
@@ -762,3 +800,471 @@ async def test_interval_that_cannot_be_shortened(
             status = await session.read_status()
             assert status.raw["volume"] == RECORDED_VOLUME
     assert SHORTER not in kernel.events
+
+
+# The volume that follows a slider or dial (#304)
+#
+# Measured on 29 December 2026 through a local adapter: the reply to a volume comes after
+# 134 ms (median), and a status after 1.3 s. A turn of the knob is reported by itself, often
+# between our write and its reply. The simulated device is ten times as fast.
+
+REPLY = 0.013
+STATUS = 0.13
+VOLUME, MUTE, READ = 258, 260, 278
+PROXY = "AA:BB:CC:DD:00:08"
+
+
+class KernelDac(Kernel):
+    """A DAC behind the kernel socket that takes changes and answers one by one."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.settings: dict[str, Any] = {
+            **decode_status(),
+            **ControlDevice().settings,
+            "is_on": 1,
+            "is_mute": 0,
+            "input_type": 0,
+            "volume": 180,
+            "volume_memory_mode": 2,
+            "input_options": 15,
+            "output_options": 127,
+        }
+        self.reply_after = REPLY
+        # The first command of each connection.
+        self.first: dict[int, int] = {}
+        # Every command, with the number of its connection.
+        self.log: list[tuple[int, int, dict[str, Any]]] = []
+        self.written_at: list[float] = []
+        # What happens between a volume and its reply.
+        self.meanwhile: Callable[[], None] = lambda: None
+        # Whether the reply to the next volume is lost.
+        self.lost_reply = False
+        self.unanswered = 0
+        # The integration would catch an assertion.
+        self.hurried = False
+
+    @property
+    def changes(self) -> list[tuple[int, int]]:
+        return [
+            (command, *data.values())
+            for _, command, data in self.log
+            if command not in (READ, 413)
+        ]
+
+    @property
+    def reads(self) -> int:
+        return sum(command == READ for _, command, _ in self.log)
+
+    @property
+    def opened(self) -> int:
+        return self.events.count(CONNECTION) + self.events.count((PROXY, ADDRESS, 1))
+
+    def emit(self, frame: bytes) -> None:
+        # At most 260 bytes fit into one packet.
+        for start in range(0, len(frame), 260):
+            self.on_data(
+                b"\x1b" + NOTIFY.to_bytes(2, "little") + frame[start : start + 260]
+            )
+
+    def turn(self, volume: int) -> None:
+        """Somebody turns the knob."""
+        self.settings["volume"] = volume
+        self.emit(event_frame(VOLUME, volume=volume))
+
+    async def send(self, data: bytes) -> None:
+        if data[0] != 0x52:
+            await super().send(data)
+            return
+        self.sent.append(data)
+        request = decode_request(data[3:])
+        command, connection = request["cmd"], self.opened
+        self.first.setdefault(connection, command)
+        self.log.append((connection, command, request["data"]))
+        if command == 413:
+            return
+        self.hurried |= self.unanswered > 0
+        self.unanswered += 1
+        reply = {**request, "type": 1}
+        if command != READ:
+            self.settings |= request["data"]
+        if command == VOLUME:
+            self.written_at.append(time.monotonic())
+
+        def answer() -> None:
+            if connection != self.opened:
+                return
+            self.unanswered = 0
+            if command == READ:
+                reply["data"] = self.settings
+            elif command == VOLUME:
+                self.meanwhile()
+                if self.lost_reply:
+                    self.lost_reply = False
+                    return
+            self.emit(response_frame(reply))
+
+        asyncio.get_running_loop().call_later(
+            STATUS if command == READ else self.reply_after, answer
+        )
+
+    async def create_connection(self, **kwargs: Any) -> Kernel:
+        self.unanswered = 0
+        return await super().create_connection(**kwargs)
+
+
+def decode_status() -> dict[str, Any]:
+    data: dict[str, Any] = json.loads(zlib.decompress(FRAME[6:-4], wbits=-15))["data"]
+    return data
+
+
+@pytest.fixture
+async def dac(hass: HomeAssistant, mock_bluetooth: None) -> AsyncIterator[KernelDac]:
+    async with local(hass, KernelDac()) as device:
+        with (
+            patch.multiple(
+                persistent,
+                BACKOFF=(0.05,),
+                EVENT_DEBOUNCE=0.02,
+                MOVE_DEBOUNCE=0.1,
+                MIN_REQUEST_INTERVAL=0,
+                PRESENCE_INTERVAL=0.02,
+                RECALL_SETTLE=0.01,
+            ),
+            patch.multiple(
+                transport, SHORTEN_DELAY=0.01, SHORTEN_SETTLE=0.01, RESPONSE_TIMEOUT=0.4
+            ),
+        ):
+            yield device
+            for entry in hass.config_entries.async_entries(DOMAIN):
+                if entry.state is ConfigEntryState.LOADED:
+                    assert await hass.config_entries.async_unload(entry.entry_id)
+        # Never a change before a status, and never two requests at once.
+        assert set(device.first.values()) <= {READ}
+        assert not device.hurried
+
+
+async def connected(hass: HomeAssistant, dac: KernelDac, **options: Any) -> ConfigEntry:
+    """Set up an entry, and wait until the interval is the shorter one."""
+    entry = add_entry(
+        hass, {CONF_ADDRESS: ADDRESS}, **{CONF_CONNECTION: BLUETOOTH, **options}
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await wait_until(lambda: entry.runtime_data.follows_drag)
+    dac.log.clear()
+    return entry
+
+
+async def is_checked(dac: KernelDac) -> None:
+    """Wait for the one status after the last step."""
+    reads = dac.reads
+    await wait_until(lambda: dac.reads > reads)
+    await asyncio.sleep(STATUS + 0.05)
+
+
+async def test_a_drag_down_and_up(hass: HomeAssistant, dac: KernelDac) -> None:
+    entry = await connected(hass, dac)
+    entity = entity_ids(hass, entry)["volume_control"]
+    assert state_of(hass, entity).attributes["follows_drag"] is True
+    seen = states(hass, entity)
+    levels = [-90, -91.5, -95, -94, -94.5]
+    for before, after in pairwise(levels):
+        await entry.runtime_data.async_move_volume(before, after)
+        assert float(state_of(hass, entity).state) == after
+    # The reply confirms each step, and nothing is read in between.
+    assert dac.changes == [(VOLUME, raw) for raw in (183, 190, 188, 189)]
+    assert dac.reads == 0
+    await is_checked(dac)
+    assert dac.reads == 1 and dac.opened == 1
+    assert seen == [(str(float(level)), False) for level in levels[1:]]
+    # The release is an ordinary change.
+    await entry.runtime_data.async_set_volume(-97)
+    assert dac.settings["volume"] == 194
+
+
+async def test_a_drag_gets_louder_slowly_and_only_to_the_limit(
+    hass: HomeAssistant, dac: KernelDac
+) -> None:
+    dac.settings["volume"] = 100
+    entry = await connected(hass, dac)
+    move = entry.runtime_data.async_move_volume
+    assert entry.runtime_data.effective_volume_limit == -45
+    await failed(move(-50, -48.5))
+    assert dac.changes == []
+    for level in range(-50, -45):
+        await move(level, level + 1)
+    # 10 dB a second, although the device replies faster.
+    assert all(later - earlier >= 0.095 for earlier, later in pairwise(dac.written_at))
+    await failed(move(-45, -44.5))
+    started = time.monotonic()
+    await move(-45, -60)
+    assert time.monotonic() - started < 0.09
+    assert dac.changes == [(VOLUME, raw) for raw in (98, 96, 94, 92, 90, 120)]
+
+
+@pytest.mark.parametrize("stage", ["waiting", "sent", "replied"])
+async def test_the_knob_wins_against_a_drag(
+    hass: HomeAssistant, dac: KernelDac, stage: str
+) -> None:
+    entry = await connected(hass, dac)
+    runtime = entry.runtime_data
+    if stage == "sent":
+        # Recorded: the report arrives between our write and its reply.
+        dac.meanwhile = lambda: dac.turn(185)
+        error = await failed(runtime.async_move_volume(-90, -91))
+        dac.meanwhile = lambda: None
+    else:
+        await runtime.async_move_volume(-90, -89)
+        if stage == "waiting":
+            step = asyncio.create_task(runtime.async_move_volume(-89, -88))
+            await asyncio.sleep(0.01)
+            dac.turn(185)
+            error = await failed(step)
+        else:
+            dac.turn(185)
+            error = await failed(runtime.async_move_volume(-89, -90))
+    assert "changed" in error
+    entity = entity_ids(hass, entry)["volume_control"]
+    assert hass.states.is_state(entity, "-92.5")
+    assert dac.changes == [(VOLUME, 182 if stage == "sent" else 178)]
+    await is_checked(dac)
+    # Nothing is wrong with the connection, and the next drag begins at the new level.
+    await runtime.async_move_volume(-92.5, -93)
+    assert dac.settings["volume"] == 186 and dac.opened == 1
+
+
+@pytest.mark.parametrize("where", ["device", "home_assistant"])
+async def test_mute_ends_a_drag(
+    hass: HomeAssistant, dac: KernelDac, where: str
+) -> None:
+    entry = await connected(hass, dac)
+    runtime = entry.runtime_data
+
+    def mute() -> None:
+        dac.settings["is_mute"] = 1
+        dac.emit(event_frame(MUTE, is_mute=True))
+
+    if where == "device":
+        dac.meanwhile = mute
+        await failed(runtime.async_move_volume(-90, -91))
+    else:
+        step = asyncio.create_task(runtime.async_move_volume(-90, -91))
+        await wait_until(lambda: dac.changes)
+        await runtime.async_set_mute(1)
+        await step
+    await failed(runtime.async_move_volume(-91, -92))
+    assert dac.settings["is_mute"] == 1
+    written = [(VOLUME, 182), (MUTE, 1)]
+    assert dac.changes == written[: 1 if where == "device" else 2]
+
+
+async def test_a_lost_reply_ends_the_connection(
+    hass: HomeAssistant, dac: KernelDac
+) -> None:
+    """Whether the step was made is only known from the next connection."""
+    entry = await connected(hass, dac)
+    runtime = entry.runtime_data
+    dac.lost_reply = True
+    await failed(runtime.async_move_volume(-90, -91))
+    assert not runtime.follows_drag
+    await failed(runtime.async_move_volume(-90, -91))
+    await wait_until(lambda: runtime.follows_drag)
+    assert dac.opened == 2
+    assert runtime.data.raw["volume"] == 182
+    assert dac.changes == [(VOLUME, 182)]
+
+
+async def test_a_disconnection_ends_a_drag(hass: HomeAssistant, dac: KernelDac) -> None:
+    entry = await connected(hass, dac)
+    runtime = entry.runtime_data
+    dac.meanwhile = lambda: dac.on_close(ConnectionResetError())
+    await failed(runtime.async_move_volume(-90, -91))
+    dac.meanwhile = lambda: None
+    assert not runtime.last_update_success and not runtime.follows_drag
+    await failed(runtime.async_move_volume(-90, -91))
+    # A step that waited for its time does not go out on the next connection.
+    await wait_until(lambda: runtime.follows_drag)
+    await runtime.async_move_volume(-91, -90)
+    waiting = asyncio.create_task(runtime.async_move_volume(-90, -89))
+    await asyncio.sleep(0.01)
+    dac.on_close(ConnectionResetError())
+    await failed(waiting)
+    assert dac.changes == [(VOLUME, 182), (VOLUME, 180)]
+
+
+async def test_from_usb_to_the_adapter_during_a_drag(
+    hass: HomeAssistant, dac: KernelDac, usb_ports: UsbPorts
+) -> None:
+    usb = usb_ports.add()
+    usb.settings |= {"volume": 180, "is_mute": 0, "step": 0}
+    entry = add_entry(hass, {CONF_ADDRESS: ADDRESS, CONF_USB: await fingerprint(hass)})
+    with patch.object(transport, "SHORTEN_SETTLE", 0.3):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        runtime = entry.runtime_data
+        assert runtime.target.kind == USB and runtime.follows_drag
+        await runtime.async_move_volume(-90, -91)
+        # It is one device.
+        dac.settings["volume"] = 182
+        usb.on_change = lambda *_: usb.unplug()
+        await failed(runtime.async_move_volume(-91, -92))
+        assert not runtime.follows_drag
+        await wait_until(
+            lambda: runtime.target.kind == BLUETOOTH and runtime.last_update_success
+        )
+        # Not before the shorter interval.
+        entity = entity_ids(hass, entry)["volume_control"]
+        assert state_of(hass, entity).attributes["follows_drag"] is False
+        await failed(runtime.async_move_volume(-91, -92))
+        assert dac.changes == []
+        await wait_until(lambda: state_of(hass, entity).attributes["follows_drag"])
+    await runtime.async_move_volume(-91, -92)
+    assert dac.changes == [(VOLUME, 184)]
+
+
+@pytest.mark.parametrize("adapter", ["removed", "present"])
+async def test_from_the_adapter_to_a_proxy_during_a_drag(
+    hass: HomeAssistant, dac: KernelDac, adapter: str
+) -> None:
+    """Home Assistant chooses the proxy, and the client can be of the same class."""
+    entry = await connected(hass, dac)
+    runtime = entry.runtime_data
+    await runtime.async_move_volume(-90, -91)
+    data = MgmtClientData(adapter_address=PROXY, scanner=Mock(connecting=MagicMock()))
+    connector = HaBluetoothConnector(
+        client=partial(  # type: ignore[arg-type]
+            local_adapter.KernelClient, client_data=data, service=SERVICE_UUID
+        ),
+        source=PROXY,
+        can_connect=lambda: True,
+    )
+    proxy = FakeRemoteScanner(PROXY, "proxy", connector, True)
+    stop = proxy.async_setup()
+    remove = bluetooth.async_register_scanner(hass, proxy)
+    try:
+        proxy.inject_advertisement(
+            generate_ble_device(ADDRESS, "TOPPING-DX5-II"),
+            generate_advertisement_data(local_name="TOPPING-DX5-II", rssi=-50),
+        )
+        # Out of the reach of the adapter.
+        dac.scanner.seen = {}
+        if adapter == "removed":
+            dac.remove_adapter()
+        else:
+            dac.on_close(ConnectionResetError())
+        await wait_until(lambda: not runtime.last_update_success)
+        await failed(runtime.async_move_volume(-91, -92))
+        await wait_until(lambda: runtime.last_update_success)
+        assert dac.events[-1] == (PROXY, ADDRESS, 1)
+        client = runtime.monitor._session.client
+        assert isinstance(client, local_adapter.KernelRoute) is (adapter == "present")
+        # Longer than the adapter needs for its shorter interval.
+        await asyncio.sleep(0.1)
+        entity = entity_ids(hass, entry)["volume_control"]
+        assert state_of(hass, entity).attributes["follows_drag"] is False
+        await failed(runtime.async_move_volume(-91, -92))
+        assert dac.changes == [(VOLUME, 182)]
+        # An ordinary change works.
+        await runtime.async_set_volume(-92)
+        assert dac.settings["volume"] == 184
+        assert await hass.config_entries.async_unload(entry.entry_id)
+    finally:
+        remove()
+        stop()
+
+
+async def test_a_drag_while_the_input_level_is_read(
+    hass: HomeAssistant, dac: KernelDac
+) -> None:
+    entry = await connected(hass, dac)
+    runtime = entry.runtime_data
+    shown: list[Any] = []
+    leave = runtime.levels.subscribe(shown.append)
+    # Between every write and its reply: levels, and the question whether to go on.
+    number = 0
+
+    def levels() -> None:
+        nonlocal number
+        number += 1
+        dac.emit(LEFT)
+        dac.emit(question(number))
+        dac.emit(SILENCE)
+
+    dac.meanwhile = levels
+    for half in range(180, 160, -1):
+        await runtime.async_move_volume(-half / 2, -(half - 1) / 2)
+    for half in range(160, 180):
+        await runtime.async_move_volume(-half / 2, -(half + 1) / 2)
+    leave()
+    assert dac.changes == [
+        (VOLUME, raw) for raw in (*range(179, 159, -1), *range(161, 181))
+    ]
+    answers = [data for _, command, data in dac.log if command == 413]
+    assert len(answers) >= 30
+    assert sum(event["state"] == "running" for event in shown) >= 80
+    assert dac.reads == 0 and dac.opened == 1
+
+
+async def test_a_pause_during_a_drag(hass: HomeAssistant, dac: KernelDac) -> None:
+    """A status takes longer than a step waits, so it does not begin at once."""
+    entry = await connected(hass, dac)
+    runtime = entry.runtime_data
+    await runtime.async_move_volume(-90, -91)
+    await asyncio.sleep(0.06)
+    await runtime.async_move_volume(-91, -92)
+    assert dac.reads == 0
+    await is_checked(dac)
+    assert dac.reads == 1
+    # As recorded, a status takes longer than a step waits. The step is not sent late.
+    await runtime.async_move_volume(-92, -93)
+    reads = dac.reads
+    await wait_until(lambda: dac.reads > reads)
+    with patch.object(coordinator, "MOVE_DEADLINE", 0.08):
+        await failed(runtime.async_move_volume(-93, -94))
+    await asyncio.sleep(STATUS)
+    assert dac.settings["volume"] == 186 and dac.opened == 1
+
+
+@pytest.mark.parametrize("problem", ["early", "refused", "fresh"])
+async def test_no_drag_without_the_shorter_interval(
+    hass: HomeAssistant, dac: KernelDac, problem: str
+) -> None:
+    options = {CONF_CONNECTION_MODE: CONNECTION_FRESH} if problem == "fresh" else {}
+    entry = add_entry(hass, {CONF_ADDRESS: ADDRESS}, **options)
+    delay = 60 if problem == "early" else 0
+    control: Any = get_manager().get_bluez_mgmt_ctl()
+    if problem == "refused":
+        control.load_conn_params_explicit.side_effect = lambda *args: args != SHORTER
+    with patch.object(transport, "SHORTEN_SETTLE", delay):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await asyncio.sleep(0.05)
+        entity = entity_ids(hass, entry)["volume_control"]
+        assert state_of(hass, entity).attributes["follows_drag"] is False
+        await failed(entry.runtime_data.async_move_volume(-90, -91))
+        assert dac.changes == []
+
+
+async def test_a_connection_that_becomes_slow(
+    hass: HomeAssistant, dac: KernelDac
+) -> None:
+    """The kernel or the device can go back to the longer interval without a report."""
+    entry = await connected(hass, dac)
+    runtime = entry.runtime_data
+    entity = entity_ids(hass, entry)["volume_control"]
+    with patch.object(transport, "SLOW_REPLY", 0.05):
+        dac.reply_after = 0.06
+        for level in range(-90, -93, -1):
+            assert state_of(hass, entity).attributes["follows_drag"] is True
+            # Quieter steps, which are not held back, do not pile up either.
+            step = asyncio.create_task(runtime.async_move_volume(level, level - 1))
+            await asyncio.sleep(0)
+            await failed(runtime.async_move_volume(level, level - 2))
+            await step
+        assert state_of(hass, entity).attributes["follows_drag"] is False
+        await failed(runtime.async_move_volume(-93, -94))
+        assert dac.changes == [(VOLUME, 182), (VOLUME, 184), (VOLUME, 186)]
+        # One quick reply, also of an ordinary change, is enough.
+        dac.reply_after = REPLY
+        await runtime.async_set_volume(-95)
+        assert state_of(hass, entity).attributes["follows_drag"] is True
+        await runtime.async_move_volume(-95, -96)
+    assert dac.opened == 1

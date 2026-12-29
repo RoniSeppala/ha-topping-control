@@ -4,6 +4,7 @@ import asyncio
 import contextlib
 import logging
 from abc import ABC, abstractmethod
+from collections import deque
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator, Mapping
 from contextlib import asynccontextmanager, contextmanager
 from dataclasses import dataclass
@@ -117,6 +118,14 @@ UNSUBSCRIBE_TIMEOUT = 5
 # The device asks for its own connection interval 0.2 to 1.7 s after connecting. The
 # library does not report that, so the shorter interval waits for longer than it takes.
 SHORTEN_DELAY = 5
+# The library does not report either when the interval has changed. Recorded: 8 to 11 s
+# after connecting, so about this much after the request at most.
+SHORTEN_SETTLE = 5
+# So many volume changes in a row that were answered later than this mean that a local
+# adapter is as slow as without the shorter interval. Recorded: a median of 0.13 s and
+# 0.18 s for 95 % with it, and mostly 0.63 s without it.
+SLOW_REPLY = 0.35
+SLOW_REPLIES = 3
 DISCONNECT_TIMEOUT = 10
 # After an aptX change over USB, Bluetooth was back only after 33 to 36 s, and was lost
 # once more after about 45 s. Failures in this time are expected.
@@ -619,6 +628,9 @@ class DeviceSession(_Transaction):
     capabilities: ClassVar[Capabilities]
     # Why the session ends after a command in `ended_by`.
     restarting: ClassVar[str] = "bluetooth_restart"
+    # Whether replies come fast enough for a volume that is dragged. A connection may
+    # find out later, and then calls `on_speed`.
+    follows_drag: bool = False
 
     def __init__(
         self,
@@ -661,6 +673,7 @@ class DeviceSession(_Transaction):
         self.levels: InputLevelHub | None = None
         # Learns every full status before anything else uses it.
         self.on_status: Callable[[DeviceStatus], None] | None = None
+        self.on_speed: Callable[[], None] | None = None
 
     def track_peq(self, peq: PeqTracker) -> None:
         """Report to a tracker, and tell it whether it can be queried here."""
@@ -1750,6 +1763,9 @@ class PersistentSession(DeviceSession):
         self._write_lock = asyncio.Lock()
         self._answer: asyncio.Task[None] | None = None
         self._shorten_timer: asyncio.TimerHandle | None = None
+        # Only a connection of a local adapter can get the shorter interval.
+        self._shortened = False
+        self._reply_times: deque[float] = deque(maxlen=SLOW_REPLIES)
 
     def track_peq(self, peq: PeqTracker) -> None:
         """Also recognise late replies to the earlier queries of a tracker."""
@@ -1900,8 +1916,48 @@ class PersistentSession(DeviceSession):
             # Once per connection, so that it cannot compete with the device.
             assert self.client is not None
             self._shorten_timer = self._loop.call_later(
-                SHORTEN_DELAY, local_adapter.shorten_interval, self.client
+                SHORTEN_DELAY, self._shorten, self.client
             )
+
+    def _shorten(self, client: BleakClient) -> None:
+        self._shorten_timer = None
+        if local_adapter.shorten_interval(client):
+            self._shorten_timer = self._loop.call_later(
+                SHORTEN_SETTLE, self._note_shortened
+            )
+
+    def _note_shortened(self) -> None:
+        self._shorten_timer = None
+        self._shortened = True
+        # Those were answered at the interval from before.
+        self._reply_times.clear()
+        if self.on_speed is not None:
+            self.on_speed()
+
+    @property
+    def follows_drag(self) -> bool:  # type: ignore[override]
+        """Only through a local adapter, and only while it is as fast as expected.
+
+        An older kernel accepts the shorter interval without using it, and the device can
+        ask for its own again. Nothing reports either of them.
+        """
+        return self._shortened and not (
+            len(self._reply_times) == SLOW_REPLIES
+            and min(self._reply_times) > SLOW_REPLY
+        )
+
+    async def _write_volume(
+        self, value: int, check: Callable[[], None], submitted: Callable[[], None]
+    ) -> None:
+        sent_at = 0.0
+
+        def note() -> None:
+            nonlocal sent_at
+            submitted()
+            sent_at = self._loop.time()
+
+        await super()._write_volume(value, check, note)
+        self._reply_times.append(self._loop.time() - sent_at)
 
     def _resolve(self, hass: HomeAssistant, address: str) -> BLEDevice:
         device = bluetooth.async_ble_device_from_address(

@@ -2302,6 +2302,27 @@ async def test_uncertain_volume_is_never_resent(
 MODE = pytest.mark.parametrize("mode", ["fresh", "persistent"])
 
 
+async def test_the_knob_is_turned_while_requests_are_collected(
+    simulation: Simulation, setup_control: SetupControl
+) -> None:
+    """Nothing was sent, and the message names the reason."""
+    device = ControlDevice()
+    entry = await setup_control(device.configure, "persistent", max_volume_hpa_bal=140)
+    change = asyncio.create_task(entry.runtime_data.async_set_volume(-76))
+    await asyncio.sleep(0)
+    device.settings["volume"] = 160
+    simulation.clients[-1].emit(event_frame(258, volume=160))
+    with pytest.raises(HomeAssistantError, match="has changed since the request"):
+        await change
+    assert device.settings["volume"] == 160
+    # Another reason keeps its text.
+    change = asyncio.create_task(entry.runtime_data.async_set_volume(-81))
+    await asyncio.sleep(0)
+    entry.runtime_data.invalidate_pending_volume()
+    with pytest.raises(HomeAssistantError, match="Volume request invalidated"):
+        await change
+
+
 def quick() -> Any:
     """Let a refresh follow at once, and a lost connection come back soon."""
     return patch.multiple(

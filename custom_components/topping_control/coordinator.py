@@ -836,6 +836,14 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         request.cancelled = request.revoked = True
         return True
 
+    def _level_changed(self, request: ControlIntent) -> bool:
+        """Whether the report of a new level has revoked a volume request."""
+        return (
+            request.revoked
+            and self.last_update_success
+            and self.reported("volume") != request.context.raw["volume"]
+        )
+
     def _supersede_volume(self) -> None:
         """Replace unsent volume requests with a newer volume request."""
         for request in (self._pending_volume, self._intent):
@@ -1337,9 +1345,11 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
     def follows_drag(self) -> bool:
         """Whether the volume can change while a control is dragged.
 
-        Over Bluetooth, every change takes far too long.
+        Over USB and a local Bluetooth adapter. An ESPHome proxy takes far too long, as
+        does a connection that is opened for every change.
         """
-        return self._persistent_monitor is not None and self.target.kind == USB
+        monitor = self._persistent_monitor
+        return monitor is not None and monitor.follows_drag
 
     async def async_move_volume(self, start: float, target: float) -> None:
         """Take one step of a volume that is being dragged, from one level to another.
@@ -1447,11 +1457,15 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             if request.superseded:
                 _LOGGER.debug("Volume request superseded by a newer request")
                 return
+            if request.keep_muted:
+                raise translated(HomeAssistantError, MUTE_REQUESTED)
             raise translated(
                 HomeAssistantError,
-                MUTE_REQUESTED
-                if request.keep_muted
-                else ErrorText("volume_invalidated"),
+                ErrorText(
+                    "device_changed"
+                    if self._level_changed(request)
+                    else "volume_invalidated"
+                ),
             )
         await self._execute(request)
 
@@ -1834,12 +1848,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 raise translated(
                     HomeAssistantError, ErrorText("expired_before_sending")
                 ) from None
-            if (
-                request.command == CMD_VOLUME
-                and request.revoked
-                and self.reported("volume") != request.context.raw["volume"]
-            ):
-                # The report of the new level has revoked it.
+            if request.command == CMD_VOLUME and self._level_changed(request):
                 raise translated(
                     HomeAssistantError, ErrorText("device_changed")
                 ) from None

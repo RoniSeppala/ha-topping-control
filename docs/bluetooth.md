@@ -103,6 +103,20 @@ How fast the device answers volume changes was measured on 29 December 2026 for 
 - **Conditions:** one DX5 II with firmware V2.63, one adapter and one ESP32 as proxy, and a test program in the container image of Home Assistant 2026.12.4. Home Assistant itself did not run. All rates through the adapter were measured with the [shorter interval](#shorter-connection-interval), 45 ms with a latency of 0. It was requested through the proxy too, but the device refused it there in earlier tests.
 - **Not tested:** Home Assistant, other adapters and proxies, a weak signal, and more than about 25 s without a break.
 
+### Volume while a control is dragged
+
+Through a local adapter, the volume can follow a control that is dragged, with [the rules for USB](usb-connection.md#volume-while-a-control-is-dragged) ([#304](https://github.com/RoniSeppala/ha-topping-control/issues/304)). Each step is written only after the reply to the one before, so the [time of a reply](#rate-of-volume-changes) decides how well it follows: 134 ms (median) through an adapter with the shorter interval, and 626 ms through an ESPHome proxy.
+
+- **ESPHome proxies are left out.** A step is at most 1 dB louder, so the volume would rise by only 1 to 2 dB a second and jump the rest on release. The device [refuses a shorter interval](#shorter-connection-interval) there.
+- **Which connection:** the kind of the client in use decides, not the name of the adapter. `follows_drag` becomes true 5 s after the kernel was asked for the shorter interval, which is about 10 s after connecting. A connection through BlueZ, a proxy or fresh mode never asks. If the connection changes, `follows_drag` is false at once, and a step is refused.
+- **An adapter that is slow nevertheless:** nothing reports whether the shorter interval is in use. Linux before 6.11 accepts it without using it, and the device can ask for its own again. So after three volume changes in a row with a reply later than 0.35 s, `follows_drag` is false until a volume change is answered faster. This limit is a design value between the times with and without the shorter interval.
+- **No old values wait.** One step at a time is sent, and one that waited for 1 s is refused.
+- **The status** follows 1.5 s after the last step, not 0.5 s as over USB. It takes about 1.3 s here, and a step that comes at its beginning would wait too long and be refused. So a short pause with the finger on the slider does not end the drag. After a longer one it can, and the user has to drag again.
+- **The reply names its request,** so a turn of the knob is never taken for one. The step is refused if the knob was turned before the reply, and the level of the knob stays.
+- **Without a reply** within 10 s, the result is uncertain. The connection ends and nothing is repeated, as with every volume change over Bluetooth.
+
+With Home Assistant and the cards, this was tested only in simulation so far.
+
 ## Connection lifecycle and polling
 
 The integration uses Home Assistant to resolve the device address and select the available connection path. Each connection is established through `bleak-retry-connector`, validates the GATT layout and capacity, subscribes to notifications and transmits the verified status request using write without response, beginning with the 74-byte session-one frame. It assembles and validates the reply before publishing state. Connection ownership includes notification callbacks, pending backend operations and disconnection. Only one connection owner per address can run at a time.
