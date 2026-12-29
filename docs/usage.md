@@ -551,6 +551,7 @@ Tested with one DX5 II over a local Bluetooth adapter, in a test installation of
 - A change that is running while the entry reloads or stops fails with “Device entry is stopping”. It may already have been sent, so check the value afterwards. Nothing is repeated.
 - A request that has not been sent within 10 seconds expires. In fresh mode it has 30 seconds, because connecting takes longer. One that waits for another change is dropped after 30 seconds, or 40 seconds for mute, and 20 seconds later in fresh mode. Nothing is sent afterwards. Mute also cancels an unmute, a wake or a press of a remote button with the function Mute that has not been sent yet. Changes that can recall a louder level have 30 seconds in total, and can leave the device muted if they do not finish.
 - Changes can also be made on the device at the same time. If something relevant changed there, a request that could make the sound louder is refused, and you can repeat it after checking the new status.
+- If somebody turns the knob while Home Assistant changes the volume, the change can fail with “The device has changed since the request”. Home Assistant then shows the level of the device, stays connected and does not repeat the change.
 
 ### Maximum volume limits
 

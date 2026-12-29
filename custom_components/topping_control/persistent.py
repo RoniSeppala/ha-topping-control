@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 
 from .connection import async_look_at_usb
 from .control import depends_on_peq, is_baseline_fresh, recalls_peq
+from .errors import ErrorText
 from .protocol import (
     CMD_APTX,
     CMD_INPUT,
@@ -41,6 +42,7 @@ from .transport import (
     BLUETOOTH_UNSTABLE,
     CONTROL_WAIT_TIMEOUT,
     RECALL_SETTLE,
+    RECALLED_FIELDS,
     RESPONSE_TIMEOUT,
     SCENE_SETTLE,
     USB,
@@ -143,6 +145,8 @@ class PersistentMonitor:
         self._operation = asyncio.Lock()
         self._controlling = False
         self._control_reconciling = False
+        # Another setting than the volume was changed during such a reading.
+        self._setting_changed = False
         self._request_events: dict[str, int] = {}
         self._routing_dirty = False
         self._routing_during_request = False
@@ -346,6 +350,12 @@ class PersistentMonitor:
             self.coordinator.note_dac_mode()
         status = self.coordinator.data
         if (
+            event.field in RECALLED_FIELDS
+            and event.field != "volume"
+            and (status is None or status.raw.get(event.field) != event.value)
+        ):
+            self._setting_changed = True
+        if (
             event.field == "is_on"
             and event.value == 1
             and not self._controlling
@@ -486,6 +496,7 @@ class PersistentMonitor:
                 )
             ):
                 self._control_reconciling = True
+                self._setting_changed = False
                 # Mute and standby must not wait for something they do not need.
                 await self._retrieve_locked(
                     session, read_peq=depends_on_peq(command, value)
@@ -494,10 +505,11 @@ class PersistentMonitor:
                 if self._stopping or self._session is not session or not self._ready:
                     raise CommunicationError("session_changed", "control", "not_ready")
                 session.check_live()
-                if self._control_dirty and moves:
-                    # The knob is still turning. The refresh that follows shows the end.
+                if self._control_dirty and (moves or not self._setting_changed):
+                    # Nothing was written. The knob may still be turning, and the refresh
+                    # that follows shows the end.
                     raise ControlRejected(
-                        "reconciliation_pending", "control", "state_mismatch"
+                        ErrorText("device_changed"), "control", "state_mismatch"
                     )
                 if self._control_dirty:
                     session.invalidate("state_mismatch")
@@ -563,10 +575,8 @@ class PersistentMonitor:
                     )
                 except ControlRejected:
                     if was_submitted:
-                        # Read everything again, because the result is not as planned.
-                        self._control_dirty = True
-                        self._pending_control_baseline = None
-                        self._schedule_event_refresh()
+                        # The result is not as planned.
+                        self._read_everything_again()
                     raise
             elif moves:
                 try:
@@ -580,9 +590,7 @@ class PersistentMonitor:
                 except ControlRejected:
                     if was_submitted:
                         # The knob may still be turning.
-                        self._control_dirty = True
-                        self._pending_control_baseline = None
-                        self._schedule_event_refresh()
+                        self._read_everything_again()
                     raise
             elif command in SAVE_COMMANDS:
                 after = await session.save_scene(
@@ -604,16 +612,23 @@ class PersistentMonitor:
                         self._settle_control()
                     raise
             else:
-                after = await session.set_control(
-                    command,
-                    value,
-                    authorised_at_submission,
-                    policy,
-                    mark_submitted,
-                    baseline=baseline,
-                    baseline_verified=baseline_verified,
-                    read_peq=counts_slots,
-                )
+                try:
+                    after = await session.set_control(
+                        command,
+                        value,
+                        authorised_at_submission,
+                        policy,
+                        mark_submitted,
+                        baseline=baseline,
+                        baseline_verified=baseline_verified,
+                        read_peq=counts_slots,
+                        volume_may_differ=command == CMD_VOLUME,
+                    )
+                except ControlRejected:
+                    if was_submitted:
+                        # The knob may still be turning.
+                        self._read_everything_again()
+                    raise
             if command in PEQ_COMMANDS:
                 self.coordinator.peq.report(CONTROL_ARGUMENTS[command][0], value)
             if (command == CMD_MUTE or moves) and was_submitted:
@@ -640,9 +655,7 @@ class PersistentMonitor:
                 not was_submitted or command in SAVE_COMMANDS
             ):
                 # No status was read after this event, which nothing else shows.
-                self._control_dirty = True
-                self._pending_control_baseline = None
-                self._schedule_event_refresh()
+                self._read_everything_again()
             if was_submitted and command == CMD_USB_MODE and self.target.kind == USB:
                 # Also if its result is unknown.
                 self._usb_restarting = session.failure is not None
@@ -679,6 +692,12 @@ class PersistentMonitor:
             await self._retrieve_locked(session, read_peq=False)
         finally:
             self._control_reconciling = False
+
+    def _read_everything_again(self) -> None:
+        """Rely on nothing that is known until the next full status."""
+        self._control_dirty = True
+        self._pending_control_baseline = None
+        self._schedule_event_refresh()
 
     def _settle_control(self) -> None:
         """A full status followed the control, so its events are reconciled."""

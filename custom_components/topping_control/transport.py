@@ -107,6 +107,8 @@ FOLLOW_UP_EVENTS = {
     CMD_PEQ_PROFILE: CMD_PEQ_STATE,
 }
 FOLLOW_UP_TIMEOUT = 3
+# The knob can turn while the status after a new volume is read, so once more.
+VOLUME_READS = 2
 # A scene is applied in steps, and was reported for up to 3.7 s after the reply.
 # Every other recall was recorded with this pause, and reported within 0.9 s.
 SCENE_SETTLE = 4.5
@@ -185,6 +187,17 @@ class ControlRejected(CommunicationError):
     ) -> None:
         super().__init__(message, stage, reason)
         self.status = status
+
+
+class _Overtaken(ControlRejected):
+    """Something was reported directly before the write, and a status has to be read."""
+
+
+class _Unsettled(ProtocolError):
+    """A report that takes away the basis of a change, but that a status can settle.
+
+    Nothing is wrong with the connection, as long as nothing was written.
+    """
 
 
 class IncompatibleDevice(CommunicationError):
@@ -626,7 +639,10 @@ class DeviceSession(_Transaction):
         self._arguments: Mapping[str, object] | None = None
         self._control_events: list[StatusEvent | UnrecognisedEvent] | None = None
         self._request_active = False
-        # A step of a dragged volume is being written. Its report can be missing.
+        # The command of the present control, and whether anything was written for it.
+        self._controlled: int | None = None
+        self._written = False
+        # A volume is being written. Its report can be missing.
         self._moving = False
         # The last change was not reported, so only a status shows its result.
         self._assumed = False
@@ -690,6 +706,20 @@ class DeviceSession(_Transaction):
     def _accompanies(self, message: StatusEvent | UnrecognisedEvent) -> bool:
         """Whether an event is a known part of the change of this control."""
         return False
+
+    def _repeats_known(self, message: StatusEvent | UnrecognisedEvent) -> bool:
+        """Whether an event only says again that the PEQ is on, or that it is off.
+
+        Recorded: over Bluetooth, the device sends this when a program reads the status
+        over USB.
+        """
+        return (
+            isinstance(message, StatusEvent)
+            and message.field == "enable"
+            and self._controlled != CMD_PEQ_ENABLE
+            and self.peq is not None
+            and self.peq.reported.get("enable") == message.value
+        )
 
     async def _until_complete(self) -> None:
         """Wait while a message is arriving, or until the session has ended."""
@@ -767,6 +797,7 @@ class DeviceSession(_Transaction):
                 for message in messages
                 if isinstance(message, (StatusEvent, UnrecognisedEvent))
                 and not self._accompanies(message)
+                and not self._repeats_known(message)
             )
             if len(self._control_events) > 128:
                 raise ProtocolError(
@@ -904,11 +935,13 @@ class DeviceSession(_Transaction):
         on_acknowledged: Callable[[DeviceStatus], None] | None = None,
         resolve: Callable[[], int] | None = None,
         read_peq: bool = False,
+        volume_may_differ: bool = False,
     ) -> DeviceStatus:
         """Perform one absolute command on a validated connection.
 
         A resolver may replace the value once, after the preliminary status and
-        before the policy check.
+        before the policy check. If the volume may differ, another one after our change
+        refuses it, and does not end the session.
         """
         # Validate before reading or writing anything on behalf of this request.
         field = CONTROL_ARGUMENTS[command][0]
@@ -948,6 +981,9 @@ class DeviceSession(_Transaction):
                 self._control_events.clear()
                 submitted(before)
 
+            if volume_may_differ:
+                await self._write_volume(value, check_before_write, mark_submitted)
+                return await self._settle_volume(before, value)
             result = await self._exchange(
                 command, arguments, check_before_write, mark_submitted
             )
@@ -1023,6 +1059,66 @@ class DeviceSession(_Transaction):
             self._check_control_events(confirmed, command=command)
             return after
 
+    async def _write_volume(
+        self, value: int, check: Callable[[], None], submitted: Callable[[], None]
+    ) -> None:
+        """Write a volume, and go on without its report if there is none.
+
+        The device can report only the sum of our change and a step of the knob.
+        """
+        self._moving = True
+        self._assumed = False
+        try:
+            await self._exchange(
+                CMD_VOLUME, {CONTROL_ARGUMENTS[CMD_VOLUME][0]: value}, check, submitted
+            )
+        finally:
+            self._moving = False
+
+    async def _settle_volume(self, before: DeviceStatus, value: int) -> DeviceStatus:
+        """Let a full status decide about a volume that was written.
+
+        Somebody can turn the knob at the same time, which is no fault of the connection.
+        So another volume only refuses the change. Every other difference stays uncertain.
+        """
+        events = self._control_events
+        assert events is not None
+
+        def take_volumes() -> list[int]:
+            """Remove the reported volumes, which a later status replaces."""
+            volumes = [
+                event.value
+                for event in events
+                if isinstance(event, StatusEvent) and event.field == "volume"
+            ]
+            # The same list, because a connection compares it.
+            events[:] = [
+                event
+                for event in events
+                if not isinstance(event, StatusEvent) or event.field != "volume"
+            ]
+            return volumes
+
+        for _ in range(VOLUME_READS):
+            take_volumes()
+            after = await self.read_status()
+            volume = after.raw["volume"]
+            meanwhile = take_volumes()
+            # The last report can be newer than the status.
+            outdated = bool(meanwhile) and meanwhile[-1] != volume
+            if not outdated:
+                break
+        verify_control(
+            before, after, CMD_VOLUME, volume if type(volume) is int else value
+        )
+        self._check_control_events(after, command=CMD_VOLUME)
+        if outdated or volume != value:
+            _LOGGER.debug("The volume was changed elsewhere during our change")
+            raise ControlRejected(
+                ErrorText("device_changed"), "control", "state_mismatch", status=after
+            )
+        return after
+
     async def move_volume(
         self,
         value: int,
@@ -1039,8 +1135,7 @@ class DeviceSession(_Transaction):
         meanwhile, which is no fault of the connection: the step is refused, with the
         status that shows the result.
         """
-        arguments = {CONTROL_ARGUMENTS[CMD_VOLUME][0]: value}
-        build_request(CMD_VOLUME, 1, arguments)
+        build_request(CMD_VOLUME, 1, {CONTROL_ARGUMENTS[CMD_VOLUME][0]: value})
         async with self._controlling(CMD_VOLUME):
             before = await self.read_status() if baseline is None else baseline
 
@@ -1060,14 +1155,7 @@ class DeviceSession(_Transaction):
                 self._control_events.clear()
                 submitted(before)
 
-            self._moving = True
-            self._assumed = False
-            try:
-                await self._exchange(
-                    CMD_VOLUME, arguments, check_before_write, mark_submitted
-                )
-            finally:
-                self._moving = False
+            await self._write_volume(value, check_before_write, mark_submitted)
             expected = project_control(before, CMD_VOLUME, value)
             try:
                 if self._assumed:
@@ -1393,6 +1481,10 @@ class DeviceSession(_Transaction):
                 error.reason,
                 error,
             )
+            if isinstance(error, _Unsettled) and not self._written:
+                raise _Overtaken(
+                    ErrorText("device_changed"), "control", error.reason
+                ) from None
             self.invalidate(error.reason)
             raise CommunicationError(
                 ErrorText("device_changed"), "control", error.reason
@@ -1400,13 +1492,34 @@ class DeviceSession(_Transaction):
 
     @asynccontextmanager
     async def _controlling(self, command: int) -> AsyncIterator[None]:
-        """Collect state events for one control, which ends the session if it fails."""
+        """Collect state events for one control, which ends the session if it fails.
+
+        If only its basis became uncertain before anything was written, the control is
+        refused with a new status, and the session goes on.
+        """
         self._require_support(command)
         if self._control_events is not None:
             raise CommunicationError("active_control", "control", "busy")
         self._control_events = []
+        self._controlled = command
+        self._written = False
         try:
-            yield
+            try:
+                yield
+            except _Unsettled as error:
+                if self._written:
+                    raise
+                _LOGGER.debug("Control command %d refused: %s", command, error)
+                raise _Overtaken(
+                    ErrorText("device_changed"), "control", error.reason
+                ) from None
+        except _Overtaken as error:
+            raise ControlRejected(
+                error.message,
+                error.stage,
+                error.reason,
+                status=await self.read_status(),
+            ) from None
         except ProtocolError as error:
             # Field-level detail for diagnosis; settings only, no identifiers.
             _LOGGER.debug(
@@ -1423,7 +1536,7 @@ class DeviceSession(_Transaction):
             self.invalidate("control_cancelled")
             raise
         finally:
-            self._control_events = None
+            self._control_events = self._controlled = None
 
     async def _await_follow_up(self, command: int) -> None:
         """Wait a bounded time for the message which follows some setters."""
@@ -1447,7 +1560,18 @@ class DeviceSession(_Transaction):
             changed = None if command is None else CONTROL_ARGUMENTS[command][0]
         # The filters of a recalled slot may follow, and are read again anyway.
         recalls = command is not None and recalls_peq(status, command)
-        for event in self._control_events:
+
+        def can_be_settled(event: StatusEvent | UnrecognisedEvent) -> bool:
+            """Whether a new status is enough, unless something was written."""
+            return (
+                isinstance(event, UnrecognisedEvent)
+                or event.field in ("volume", *PEQ_FIELDS)
+                or status.raw.get(event.field) == event.value
+            )
+
+        # Those that end the session in any case come first.
+        for event in sorted(self._control_events, key=can_be_settled):
+            problem = _Unsettled if can_be_settled(event) else ProtocolError
             if isinstance(event, UnrecognisedEvent):
                 if command is not None and (
                     FOLLOW_UP_EVENTS.get(command) == event.command
@@ -1455,7 +1579,7 @@ class DeviceSession(_Transaction):
                 ):
                     # The contents are not used: a correlated status follows.
                     continue
-                raise ProtocolError(
+                raise problem(
                     "state_mismatch",
                     f"Unrecognised state event during control: command {event.command}",
                 )
@@ -1473,7 +1597,7 @@ class DeviceSession(_Transaction):
                 continue
             if event.field == "output_type" and command == CMD_OUTPUT:
                 if status.raw[event.field] != event.value:
-                    raise ProtocolError(
+                    raise problem(
                         "state_mismatch",
                         f"Unexpected output during routing: event {event.value!r}, "
                         f"status {status.raw[event.field]!r}",
@@ -1484,7 +1608,7 @@ class DeviceSession(_Transaction):
                 and command != CMD_INPUT
                 and status.raw.get("volume_memory_mode") == 0
             ):
-                raise ProtocolError(
+                raise problem(
                     "state_mismatch", "Input volume memory reconciliation required"
                 )
             if event.field in (
@@ -1496,7 +1620,7 @@ class DeviceSession(_Transaction):
             ):
                 # Output events can restore an unseen volume; PEQ settings are not
                 # present in full status. Neither can be reconciled in flight.
-                raise ProtocolError(
+                raise problem(
                     "state_mismatch",
                     "Routing or PEQ reconciliation required: "
                     f"{event.field} event {event.value!r}",
@@ -1514,7 +1638,7 @@ class DeviceSession(_Transaction):
                 )
                 and status.raw.get(event.field) != event.value
             ):
-                raise ProtocolError(
+                raise problem(
                     "state_mismatch",
                     f"Conflicting state event during control: {event.field} "
                     f"event {event.value!r}, status {status.raw.get(event.field)!r}",
@@ -1535,6 +1659,8 @@ class DeviceSession(_Transaction):
         """
         if request.before_write is not None:
             request.before_write()
+        if request.command not in (CMD_STATUS, CMD_PEQ_STATE):
+            self._written = True
         self._command = request.command
         self._arguments = request.arguments
         self._response = request.response
@@ -2204,6 +2330,7 @@ async def async_set_control(
             on_acknowledged=on_acknowledged,
             resolve=resolve,
             read_peq=read_peq,
+            volume_may_differ=command == CMD_VOLUME,
         )
 
 
