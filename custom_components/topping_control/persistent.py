@@ -179,6 +179,11 @@ class PersistentMonitor:
         )
 
     @property
+    def _dragging(self) -> bool:
+        """Whether a dragged volume waits for the one status after its last step."""
+        return self._moved and self._pending_control_baseline is not None
+
+    @property
     def settled(self) -> bool:
         """Whether nothing contradicts the last full status, which is recent enough."""
         return self._baseline_fresh()
@@ -689,7 +694,10 @@ class PersistentMonitor:
     async def _retrieve(self, session: DeviceSession) -> None:
         async with self._operation:
             initial = not self._ready
-            await self._retrieve_locked(session)
+            # The PEQ takes so long that a drag would end.
+            await self._retrieve_locked(
+                session, read_peq=not self._dragging or self.coordinator.peq.stale
+            )
             if (
                 initial
                 and self._ready
@@ -888,7 +896,10 @@ class PersistentMonitor:
             deadlines: list[float] = []
             entry = self.coordinator.config_entry
             assert entry is not None
-            if not entry.pref_disable_polling:
+            if not entry.pref_disable_polling and not (
+                self._dragging and self._event_due is not None
+            ):
+                # Not between two steps of a drag. The status after the last one is due.
                 deadlines.append(self._last_retrieve_at + self.interval)
             if self._manual_refresh:
                 deadlines.append(now)

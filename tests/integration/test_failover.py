@@ -2003,6 +2003,33 @@ async def test_a_delayed_step_is_no_reason_to_hurry(
     assert written[1] - written[0] >= 0.095
 
 
+async def test_the_periodic_status_waits_for_the_end_of_a_drag(
+    device: UsbDac, entry: ConfigEntry
+) -> None:
+    """With the PEQ it took 1.7 s at the device, and a step waits for 1 s at most."""
+    runtime = entry.runtime_data
+    assert runtime.monitor is not None
+    # Most other tests never query the PEQ.
+    with patch.object(transport, "PEQ_ATTEMPTS", 3):
+        await runtime.async_request_refresh()
+        await wait_until(lambda: not runtime.peq.stale)
+        await is_checked(device)
+        device.written.clear()
+        # Both are due during the drag.
+        runtime.monitor.interval = 0.3
+        until = time.monotonic() + 0.6
+        while time.monotonic() < until:
+            await runtime.async_move_volume(-90, -90.5)
+            await runtime.async_move_volume(-90.5, -90)
+        assert REQUEST not in device.written
+        monitor = runtime.monitor
+        drag, read_at = monitor._last_retrieve_at, monitor._last_peq_at
+        await wait_until(lambda: monitor._last_retrieve_at > drag)
+        # The PEQ is read with the next periodic status.
+        assert monitor._last_peq_at == read_at
+        await wait_until(lambda: monitor._last_peq_at > read_at)
+
+
 async def test_the_knob_is_turned_before_our_report(
     hass: HomeAssistant, device: UsbDac, entry: ConfigEntry
 ) -> None:
