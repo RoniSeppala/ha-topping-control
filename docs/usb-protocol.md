@@ -87,7 +87,9 @@ The names are those of the [Bluetooth status](protocol.md#status-interpretation)
 | `713f`, `7140`, `7141` | 1 each | The values of `peq_options`, `pcm_options` and `crossfeed_options` (verified (hardware)) |
 | `7132` | 1 | Whether the PEQ is on (verified (hardware) through a [change](#peq)) |
 | `7133` | 12 | **Serial number of the DAC.** toppingctl calls it `UsbSerial` |
-| `7138` | 1 | No setting. 1, except [around a restart of Bluetooth](#bluetooth-restart), when it is 0 (**recorded**). It probably means that Bluetooth of the DAC is ready (**inferred**) |
+| `7138` | 1 | No setting. 1, except [around a restart of Bluetooth](#bluetooth-restart), when it is 0 (**recorded**). It probably means that Bluetooth of the DAC is ready (**inferred**). Not shown in Home Assistant, by [decision](https://github.com/RoniSeppala/ha-topping-control/issues/269) |
+
+**Known only by name, and not seen in the reply:** `7110` (DisableController) and `7127` (DeviceName) are in the [list of toppingctl](https://github.com/gjcourt/toppingctl/blob/main/vendor_commands.py). What they do is **unknown**. They were never written, and are left out by [decision](https://github.com/RoniSeppala/ha-topping-control/issues/269) of the maintainer. TOPPING's browser tool has no setting for the DX5 II that the phone app does not have. This was read in its public scripts on 29 December 2026, not tried. What it can do in addition is the [PEQ preview](#peq-preview).
 
 ## Changes that the device reports
 
@@ -407,10 +409,11 @@ With register `7137`, a program can try filter and preamp values without changin
 | PEQ off, or PEQ on while it is already on | Ends |
 | Another slot, or the same slot again, over USB. The same slot again over Bluetooth | Ends |
 | Standby | Ends. The state can be read in standby and after waking, with `active` 0 |
+| The knob, a change of the volume, mute | Continues ([through the integration](verification.md#peq-preview-of-the-integration-269)) |
 
 Each end is reported with `7137`. **The report comes later than the action:** 86 ms after PEQ off, 142 ms after another slot, and 2.7 s after the command for standby. A value that is sent in between could reach the stored profile (**inferred**).
 
-**Not tested:** the cable pulled out, a power cut, a change of the USB mode, input or output, scenes, new and renamed profiles, the knob and the remote during a preview, a preview of a second program, `source` 1, and how a preview sounds, because everything was muted.
+**Not tested:** whether a preview goes on while the cable is out, a power cut, a change of the USB mode, input or output, scenes, new and renamed profiles, the remote control during a preview, a preview of a second program, `source` 1, and how a preview sounds, because nothing was connected to listen with.
 
 ## Input level
 
@@ -437,7 +440,7 @@ VLC on a Linux computer reacted to all three keys. With the OPT input selected, 
 ## Together with Bluetooth and audio
 
 - Reading over USB and Bluetooth worked at the same time.
-- **A status request over USB also causes a message over Bluetooth:** about 0.15 s after `710c`, the device sent command `336` (PEQ on or off) there, 12 of 12 times (recorded, V2.63). If another program asks just before a change over Bluetooth, the integration can refuse the change with `state_mismatch`. Nothing is written then, and the connection is back after about 11 s.
+- **A status request over USB also causes a message over Bluetooth:** about 0.15 s after `710c`, the device sent command `336` (PEQ on or off) there, 12 of 12 times (recorded, V2.63). Before v1.3.0, this could refuse a change over Bluetooth and interrupt the connection for about 11 s. Since [#308](https://github.com/RoniSeppala/ha-topping-control/pull/308), the integration ignores the message if it repeats the known value, and the connection stays (**verified (simulated)**). If it does not know whether the PEQ is on, as always in fresh mode, it can still refuse a change before the write, and the result of one that was just written is uncertain.
 - During three requests, 25 s of silence played at 48 kHz. The audio stream was not restarted (same `trigger_time` in Linux), and no setting changed. Whether anything can be heard was not tested.
 
 ## Fixture

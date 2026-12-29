@@ -57,7 +57,7 @@ Somebody can turn the knob while Home Assistant changes the volume, which is no 
 
 Over Bluetooth, the reply names its request. A missing one, or one with another volume, still ends the session there.
 
-These rules are verified (simulated) over both connections. That the device reports the sum is recorded over USB with V2.63.
+These rules are verified (simulated) over both connections. With a DX5 II, the connection stayed in a [test with the knob](verification.md#acceptance-session-v130) over each of them (verified (hardware), V2.63). That the device reports the sum is recorded over USB with V2.63.
 
 ### Volume while a control is dragged
 
@@ -192,4 +192,4 @@ These need a supervised test with a DX5 II:
 4. Does the DAC report a volume that an input or output recalls?
 5. Can the end of an old reply arrive after opening?
 6. PEQ: does the device accept other letters than `ä` in a name, and `ä` in the name of a new profile? When does it report the active profile after a new name? How long is a value held? What does the device do with a request for the profiles while it sends them, and what does a new profile contain in the place of a lost value?
-7. Preview of the PEQ: does the integration start, change and end one with a real device? What do a pulled cable, another USB mode, another input or output, a new or renamed profile and a factory scene do to it?
+7. Preview of the PEQ: does it go on while the cable is out? What do another USB mode, another input or output, a new or renamed profile and a factory scene do to it?
