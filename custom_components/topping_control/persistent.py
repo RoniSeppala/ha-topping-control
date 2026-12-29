@@ -70,6 +70,9 @@ INITIAL_TIMEOUT = 60
 MIN_REQUEST_INTERVAL = 2
 EVENT_DEBOUNCE = 0.5
 MAX_EVENT_DELAY = 2
+# How long to wait for another step of a dragged volume over Bluetooth. A status takes
+# about 1.3 s there, and a step that comes at its beginning would be refused.
+MOVE_DEBOUNCE = 1.5
 # Recorded: a wake at the device ends mute without an event, and the status reports
 # that up to about a second later.
 WAKE_SETTLE = 1.5
@@ -156,6 +159,8 @@ class PersistentMonitor:
         # It is the result of a dragged volume, which more steps may follow.
         self._moved = False
         self._full_status_at: float | None = None
+        # What the entities were told last.
+        self._followed = False
         self._last_retrieve_at = 0.0
         # The unconfirmed command for which a status was read when its time was over.
         self._confirmation_read: float | None = None
@@ -186,6 +191,20 @@ class PersistentMonitor:
     def _dragging(self) -> bool:
         """Whether a dragged volume waits for the one status after its last step."""
         return self._moved and self._pending_control_baseline is not None
+
+    @property
+    def follows_drag(self) -> bool:
+        """Whether the open connection is fast enough for a volume that is dragged.
+
+        Over Bluetooth, only while a step needs no status before it. That takes longer
+        than a step may wait, so the drag would end without any change.
+        """
+        if not self._ready or self._session is None or not self._session.follows_drag:
+            return False
+        return self.target.kind == USB or (
+            self._baseline_fresh()
+            and (self._pending_control_baseline is None or self._moved)
+        )
 
     @property
     def settled(self) -> bool:
@@ -289,13 +308,13 @@ class PersistentMonitor:
         self._event_due = min(now + EVENT_DEBOUNCE, self._event_first + MAX_EVENT_DELAY)
         self._wake.set()
 
-    def _schedule_post_control_refresh(self) -> None:
+    def _schedule_post_control_refresh(self, delay: float) -> None:
         now = self._loop.time()
         if self._control_dirty and self._event_due is not None:
             self._wake.set()
             return
         self._event_first = now
-        self._event_due = now + EVENT_DEBOUNCE
+        self._event_due = now + delay
         self._wake.set()
 
     def _update_pending_control_baseline(self, field: str, value: int) -> None:
@@ -637,9 +656,16 @@ class PersistentMonitor:
             if (command == CMD_MUTE or moves) and was_submitted:
                 self._pending_control_baseline = after
                 self._moved = moves
-                self._schedule_post_control_refresh()
+                self._schedule_post_control_refresh(
+                    MOVE_DEBOUNCE
+                    if moves and self.target.kind == BLUETOOTH
+                    else EVENT_DEBOUNCE
+                )
             elif command != CMD_MUTE and command not in SAVE_COMMANDS:
                 self._settle_control()
+                if command == CMD_VOLUME:
+                    # Confirmed with a full status, so another drag can follow.
+                    self._full_status_at = self._loop.time()
             return after
         finally:
             self._controlling = self._control_reconciling = False
@@ -909,6 +935,9 @@ class PersistentMonitor:
         while True:
             session.check_live()
             now = self._loop.time()
+            if self._followed != self.follows_drag:
+                self._followed = not self._followed
+                self.coordinator.async_update_listeners()
             if (
                 self._healthy_since is not None
                 and now - self._healthy_since >= STABLE_SECONDS
@@ -935,7 +964,13 @@ class PersistentMonitor:
                 deadlines.append(self._event_due)
             if not deadlines:
                 # Recheck the system preference without sending a BLE request.
-                await self._wait(self._until_presence(self.interval))
+                delay: float = self.interval
+                if self._followed and self._full_status_at is not None:
+                    # The entities show when the status is too old for a drag.
+                    remaining = self._full_status_at + self._baseline_max_age - now
+                    if remaining >= 0:
+                        delay = min(delay, remaining + 0.01)
+                await self._wait(self._until_presence(delay))
                 continue
             due = max(min(deadlines), self._last_retrieve_at + MIN_REQUEST_INTERVAL)
             if due > now:
@@ -1114,6 +1149,7 @@ class PersistentMonitor:
             session.track_peq(self.coordinator.peq)
             session.levels = self.coordinator.levels
             session.on_status = self.coordinator.media.note
+            session.on_speed = self._wake.set
             try:
                 await self.coordinator.async_settle_others()
                 async with async_persistent_session(

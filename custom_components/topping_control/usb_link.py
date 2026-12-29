@@ -110,8 +110,8 @@ UPLOAD_FOLLOWS = 0.05
 # How long to wait for the reports of a change that the device does not always report.
 # After a new name, the active profile came once within 0.05 s, and mostly not at all.
 UNREPORTED_WAIT = 0.25
-# The same for a step of a dragged volume, which is not reported if the knob is turned at
-# the same moment. Recorded: a report comes after 61 to 168 ms.
+# The same for a new volume, also of a drag, which is not reported if the knob is turned
+# at the same moment. Recorded: a report comes after 61 to 168 ms.
 MOVE_WAIT = 0.5
 # The same after a new profile. Recorded once: 0.35 s after the first of its values.
 # The profiles are read after that in any case.
@@ -485,6 +485,8 @@ class UsbSession(DeviceSession):
         ),
     )
     restarting = "usb_restart"
+    # Recorded: a reply takes about 0.07 s.
+    follows_drag = True
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)

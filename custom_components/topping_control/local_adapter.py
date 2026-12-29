@@ -271,11 +271,13 @@ def _socket_open(protocol: Any) -> bool:
     return protocol.transport is not None
 
 
-def shorten_interval(client: BleakClient) -> None:
+def shorten_interval(client: BleakClient) -> bool:
     """Ask once for faster replies on an open connection of a local adapter.
 
     Linux 6.11 and newer change the connection. Older versions only store the values,
     which the next connection replaces. Without an effect, everything works as before.
+
+    Returns whether the kernel was asked, which only this kind of connection can do.
     """
     if (
         not isinstance(client, KernelRoute)
@@ -283,7 +285,7 @@ def shorten_interval(client: BleakClient) -> None:
         or client._interval_target is None
         or not client.is_connected
     ):
-        return
+        return False
     try:
         control = get_manager().get_bluez_mgmt_ctl()
         # Without its socket, the library would log an error.
@@ -303,6 +305,7 @@ def shorten_interval(client: BleakClient) -> None:
         loaded = False
     if not loaded:
         _LOGGER.debug("The connection interval was not shortened")
+    return bool(loaded)
 
 
 def client_class(

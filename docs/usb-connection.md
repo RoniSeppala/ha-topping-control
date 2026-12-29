@@ -71,7 +71,7 @@ The cards send each step with the WebSocket command `topping_control/move_volume
 - **Mute at the device:** a volume that is written in the moment before the device reports a mute [ends that mute](#connection), as with every change. A drag writes up to 10 times a second, so this is more likely during one. The step is then refused, but the device stays unmuted.
 - **The release is an ordinary change** with a full status. The card sends it only after the last step has succeeded.
 
-Over Bluetooth, `follows_drag` is false and the command is refused.
+Over Bluetooth, the same rules apply through a local adapter, with [a few differences](bluetooth.md#volume-while-a-control-is-dragged). Through an ESPHome proxy and with fresh connections, `follows_drag` is false and the command is refused.
 
 `async_identify` reads the only DAC once and returns the fingerprint of its serial number. The key for that is created once and kept in the storage of Home Assistant (`topping_control.usb`). If this file is lost or damaged, a new key is created, and the DAC has to be connected again. The integration cannot recognise the DAC of the old entry then. **Before** you connect it again, delete the entry if it was created over USB. If it was created over Bluetooth, remove USB with **Reconfigure** and add it to the same entry again. Otherwise the DAC could get a second entry with its own volume limits.
 
