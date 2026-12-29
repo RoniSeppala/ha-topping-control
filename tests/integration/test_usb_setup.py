@@ -6,13 +6,16 @@ import hashlib
 import hmac
 import json
 import logging
+from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
 import pytest
+from aiousbwatcher import impl
 from bleak.exc import BleakError
 from homeassistant import config_entries
 from homeassistant.components import bluetooth
+from homeassistant.components.usb import USBDiscovery
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState, ConfigFlowResult
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
@@ -202,6 +205,27 @@ def shown_connection(hass: HomeAssistant, entry: ConfigEntry) -> str:
     state = hass.states.get(entity_ids(hass, entry)["connection"])
     assert state is not None
     return state.state
+
+
+# This computer
+
+
+async def test_usb_events_of_this_computer_do_not_reach_the_tests(
+    hass: HomeAssistant, tmp_path: Path
+) -> None:
+    """Home Assistant would start a timer, which can outlast a test."""
+    bus = tmp_path / "bus"
+    bus.mkdir()
+    with (
+        patch.object(impl, "_PATH", str(bus)),
+        patch.object(USBDiscovery, "async_delayed_add_remove_scan") as changed,
+    ):
+        assert await async_setup_component(hass, "usb", {})
+        # More than one, because the watcher needs a moment to begin.
+        for number in range(20):
+            (bus / f"{number:03}").touch()
+            await asyncio.sleep(0.01)
+    changed.assert_not_called()
 
 
 # A new entry

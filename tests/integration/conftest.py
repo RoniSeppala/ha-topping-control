@@ -12,6 +12,7 @@ from typing import Any, Protocol
 from unittest.mock import DEFAULT, AsyncMock, MagicMock, patch
 
 import pytest
+from aiousbwatcher import AIOUSBWatcher
 from bleak import BleakClient
 from homeassistant.components import bluetooth
 from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL, UrlManager
@@ -597,6 +598,9 @@ async def usb_ports(hass: HomeAssistant, tmp_path: Path) -> AsyncIterator[UsbPor
         patch.object(usb_link, "SYSFS", ports.sysfs),
         patch.object(usb_link, "DEV", tmp_path / "dev"),
         patch.object(usb_link, "_open", ports.open),
+        # Home Assistant starts a timer when a device is plugged in or out, and a test
+        # that ends before it is over fails.
+        patch.object(AIOUSBWatcher, "async_start", return_value=lambda: None),
     ):
         yield ports
         await ports.close()
