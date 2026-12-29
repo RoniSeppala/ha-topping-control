@@ -197,6 +197,29 @@ test("names every control of the editor window, and keeps the focus there", asyn
     expect(fake.calls).toEqual([]);
 });
 
+test("shows the editor again if it is opened just after it was closed", async ({ page }) => {
+    await fakeEditor(page);
+    const card = await openCard(page, LARGE);
+    await card.locator(".open-editor").click();
+    const dialog = card.getByRole("dialog", { name: "Edit filters" });
+    const close = dialog.getByRole("button", { name: "Close" });
+    await expect(close).toBeVisible();
+    // The browser reports the end of the first window when the second one is open.
+    await card.evaluate(async (element) => {
+        const window = element.shadowRoot?.querySelector("dialog");
+        const reported = new Promise((resolve) =>
+            window?.addEventListener("close", resolve, { once: true }),
+        );
+        window?.close();
+        element.shadowRoot?.querySelector<HTMLElement>(".open-editor")?.click();
+        await reported;
+    });
+    await expect(dialog).toBeVisible();
+    await expect(close).toBeVisible();
+    await close.click();
+    await expect(dialog).toHaveCount(0);
+});
+
 test("tells the states of the controls", async ({ page }) => {
     const card = await openCard(page, LARGE);
     await expect(card.getByRole("button", { name: "Mute", exact: true })).toHaveAttribute(

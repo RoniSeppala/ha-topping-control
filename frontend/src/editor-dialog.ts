@@ -46,7 +46,8 @@ export abstract class EditorDialogCard extends DialCard {
     }
 
     private _closed(): void {
-        this._editing = false;
+        // The browser reports it a moment later, when the dialog can already be open again.
+        this._editing = this._dialog?.open ?? false;
         this._editor.letGo();
     }
 
