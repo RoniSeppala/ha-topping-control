@@ -967,8 +967,9 @@ class PersistentMonitor:
                 delay: float = self.interval
                 if self._followed and self._full_status_at is not None:
                     # The entities show when the status is too old for a drag.
-                    ends_at = self._full_status_at + self._baseline_max_age
-                    delay = min(delay, max(0, ends_at - now) + 0.01)
+                    remaining = self._full_status_at + self._baseline_max_age - now
+                    if remaining >= 0:
+                        delay = min(delay, remaining + 0.01)
                 await self._wait(self._until_presence(delay))
                 continue
             due = max(min(deadlines), self._last_retrieve_at + MIN_REQUEST_INTERVAL)

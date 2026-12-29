@@ -9,6 +9,7 @@ import time
 import zlib
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from functools import partial
 from inspect import signature
 from itertools import pairwise
@@ -32,6 +33,7 @@ from homeassistant.components import bluetooth
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant.components.bluetooth import (  # type: ignore[import-untyped]
     FakeRemoteScanner,
@@ -1320,6 +1322,35 @@ async def test_a_drag_with_an_old_status(hass: HomeAssistant, dac: KernelDac) ->
     assert dac.opened == 1
 
 
+@pytest.mark.parametrize("kind", [USB, BLUETOOTH])
+async def test_the_monitor_rests_after_the_status_is_too_old(
+    hass: HomeAssistant, dac: KernelDac, kind: str
+) -> None:
+    """Over USB, a drag stays possible then, which is no reason to look again."""
+    entry = await connected(hass, dac)
+    monitor = entry.runtime_data._persistent_monitor
+    hass.config_entries.async_update_entry(entry, pref_disable_polling=True)
+    target = replace(monitor.target, kind=kind)
+    waits = 0
+    wait = monitor._wait
+
+    async def counted(delay: float) -> None:
+        nonlocal waits
+        waits += 1
+        await wait(delay)
+
+    with (
+        patch.object(persistent.PersistentMonitor, "_baseline_max_age", 0.1),
+        patch.object(monitor, "target", target),
+        patch.object(monitor, "targets", (target,)),
+        patch.object(monitor, "_wait", counted),
+    ):
+        monitor._wake.set()
+        await asyncio.sleep(0.6)
+        assert monitor.follows_drag is (kind == USB)
+    assert waits <= 4
+
+
 async def test_a_drag_that_outlasts_the_status(
     hass: HomeAssistant, dac: KernelDac
 ) -> None:
@@ -1333,9 +1364,15 @@ async def test_a_drag_that_outlasts_the_status(
         level = -91
         dac.log.clear()
         while state_of(hass, entity).attributes["follows_drag"]:
-            await runtime.async_move_volume(level, level - 0.5)
+            try:
+                await runtime.async_move_volume(level, level - 0.5)
+            except HomeAssistantError:
+                # The status can become too old just before a step.
+                assert not runtime.follows_drag
+                break
             level -= 0.5
             await asyncio.sleep(0.03)
+        assert dac.settings["volume"] == level * -2
         assert dac.reads == 0 and len(dac.changes) > 3
         # The release still works, and the status after the drag allows the next one.
         await runtime.async_set_volume(-91)
