@@ -190,8 +190,8 @@ class ToppingControlConfigFlow(ConfigFlow, domain=DOMAIN):
     def _is_connectable(self, address: str) -> bool:
         """Check a device that was already recognised, whatever its name is now.
 
-        Just after power-on the DX5 II advertises as QCC5125, and the Bluetooth
-        integration keeps the longer of two names.
+        Just after power-on the DX5 II advertises as QCC5125. Home Assistant 2026.12
+        then keeps that name, because it keeps the longer of two names.
         """
         return any(
             info.connectable and info.address.upper() == address

@@ -42,6 +42,10 @@ from .conftest import (
     wait_until,
 )
 
+# Until habluetooth 8.1.3, the longer of two names stays. From then on, a new name
+# replaces the old one, unless it is only a shortened form of it.
+KEEPS_LONGER_NAME = tuple(map(int, version("habluetooth").split(".")[:3])) < (8, 1, 3)
+
 
 def keep_connected(gatt: SimulatedGatt) -> None:
     gatt.persistent = True
@@ -176,9 +180,10 @@ async def test_discovery_disappears_before_confirmation(
     hass.config_entries.flow.async_abort(result["flow_id"])
 
 
+@pytest.mark.parametrize("returned", [False, True])
 @pytest.mark.parametrize("discovered", [True, False])
 async def test_confirm_after_temporary_name(
-    hass: HomeAssistant, simulation: Simulation, discovered: bool
+    hass: HomeAssistant, simulation: Simulation, discovered: bool, returned: bool
 ) -> None:
     # Only the names in the manifest start a discovery.
     name = "DX5 II" if discovered else "DX5-II"
@@ -195,13 +200,15 @@ async def test_confirm_after_temporary_name(
     assert result["type"] is FlowResultType.FORM
     # The DAC is turned off and on, which shows its Bluetooth chip's name first.
     advertise(hass, name="QCC5125")
-    advertise(hass, name=name)
+    if returned:
+        advertise(hass, name=name)
     info = next(
         info
         for info in bluetooth.async_discovered_service_info(hass, connectable=True)
         if info.address == ADDRESS
     )
-    assert info.name == "QCC5125"
+    expected = "QCC5125" if KEEPS_LONGER_NAME or not returned else name
+    assert info.name == info.device.name == expected
     simulation.configure = keep_connected
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], selection
@@ -217,11 +224,43 @@ async def test_temporary_name_alone_is_not_offered(
 ) -> None:
     # Other products with this Bluetooth chip can have the same name.
     advertise(hass, name="QCC5125")
-    advertise(hass, name="DX5 II")
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert not hass.config_entries.flow.async_progress_by_handler(DOMAIN)
     result = await choose_bluetooth(hass)
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "no_devices"
     simulation.connect.assert_not_called()
+
+
+async def test_right_name_after_temporary_name(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    """The first name that was ever seen is the one of the Bluetooth chip."""
+    advertise(hass, name="QCC5125")
+    advertise(hass, name="DX5 II")
+    await hass.async_block_till_done(wait_background_tasks=True)
+    flows = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+    result = await choose_bluetooth(hass)
+    if KEEPS_LONGER_NAME:
+        # Not offered until Home Assistant restarts.
+        assert not flows
+        assert result["type"] is FlowResultType.ABORT
+        assert result["reason"] == "no_devices"
+        simulation.connect.assert_not_called()
+        return
+    assert result["type"] is FlowResultType.FORM
+    assert result["data_schema"] is not None
+    assert result["data_schema"]({CONF_ADDRESS: ADDRESS}) == {CONF_ADDRESS: ADDRESS}
+    hass.config_entries.flow.async_abort(result["flow_id"])
+    assert len(flows) == 1
+    assert flows[0]["step_id"] == "bluetooth_confirm"
+    simulation.connect.assert_not_called()
+    simulation.configure = keep_connected
+    result = await hass.config_entries.flow.async_configure(flows[0]["flow_id"], {})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["result"].unique_id == ADDRESS
+    await hass.async_block_till_done()
+    assert await hass.config_entries.async_unload(result["result"].entry_id)
 
 
 async def test_bluetooth_dependency_alignment(hass: HomeAssistant) -> None:
