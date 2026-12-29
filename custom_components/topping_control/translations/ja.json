@@ -1004,7 +1004,7 @@
         "device_unavailable": {"message": "デバイスを利用できません（{code}）"},
         "dropped": {"message": "前の変更が失敗したため、送信されませんでした"},
         "enabled_choices_unknown": {"message": "有効な選択肢が不明です"},
-        "entry_stopping": {"message": "デバイスのエントリを停止しています"},
+        "entry_stopping": {"message": "デバイスのエントリーを停止しています"},
         "expired_before_sending": {"message": "接続に時間がかかりすぎたため、送信前にリクエストの有効期限が切れました。何も変更されていません"},
         "high_gain_routing": {"message": "音量メモリー使用時の高ゲインでの入出力の切り替えは未検証です"},
         "inconsistent_identity": {"message": "設定されたデバイスの識別情報が一致しません"},

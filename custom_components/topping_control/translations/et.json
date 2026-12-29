@@ -1004,7 +1004,7 @@
         "device_unavailable": {"message": "Seade pole saadaval ({code})"},
         "dropped": {"message": "Ei saadetud, sest eelmine muudatus nurjus"},
         "enabled_choices_unknown": {"message": "Lubatud valikud on teadmata"},
-        "entry_stopping": {"message": "Seadme sidumist peatatakse"},
+        "entry_stopping": {"message": "Seadme kirjet peatatakse"},
         "expired_before_sending": {"message": "Päring aegus enne saatmist, sest ühendamine võttis liiga kaua aega. Midagi ei muudetud"},
         "high_gain_routing": {"message": "Suure võimendusega marsruutimine koos helitugevuse mäluga pole kontrollitud"},
         "inconsistent_identity": {"message": "Häälestatud seadme andmed on vastuolulised"},

@@ -1004,7 +1004,7 @@
         "device_unavailable": {"message": "Aparato ne disponeblas ({code})"},
         "dropped": {"message": "Ne sendita, ĉar la antaŭa ŝanĝo malsukcesis"},
         "enabled_choices_unknown": {"message": "Nekonataj ebligitaj elektoj"},
-        "entry_stopping": {"message": "La enskribo de la aparato estas haltigata"},
+        "entry_stopping": {"message": "La agorda enskribo de la aparato estas haltigata"},
         "expired_before_sending": {"message": "La peto eksvalidiĝis antaŭ ol ĝi estis sendita, ĉar la konektado daŭris tro longe. Nenio estis ŝanĝita"},
         "high_gain_routing": {"message": "Ŝanĝo de enigo aŭ eligo kun alta plifortigo kaj laŭteca memoro ne estas kontrolita"},
         "inconsistent_identity": {"message": "La identeco de la agordita aparato estas nekonsekvenca"},

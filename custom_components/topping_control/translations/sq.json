@@ -1004,7 +1004,7 @@
         "device_unavailable": {"message": "Pajisja është e padisponueshme ({code})"},
         "dropped": {"message": "Nuk u dërgua, sepse ndryshimi para tij dështoi"},
         "enabled_choices_unknown": {"message": "Zgjedhjet e aktivizuara janë të panjohura"},
-        "entry_stopping": {"message": "Regjistrimi i pajisjes po ndalet"},
+        "entry_stopping": {"message": "Hyrja e konfigurimit të pajisjes po ndalet"},
         "expired_before_sending": {"message": "Kërkesa skadoi para se të dërgohej, sepse vendosja e lidhjes zgjati tepër. Asgjë nuk u ndryshua"},
         "high_gain_routing": {"message": "Ndryshimi i hyrjes ose i daljes me përforcim të lartë dhe memorie volumi është i paverifikuar"},
         "inconsistent_identity": {"message": "Identiteti i pajisjes së konfiguruar nuk është i njëtrajtshëm"},

@@ -122,6 +122,33 @@ def test_duplicate_keys_are_found() -> None:
         json.loads('{"a": "x", "a": "y"}', object_pairs_hook=unique)
 
 
+@pytest.mark.parametrize(
+    ("language", "word"),
+    [
+        ("eo", "agord(a|an|aj|ajn) enskrib"),
+        ("et", "kirje"),
+        ("fy", "item"),
+        ("hi", "प्रविष्टि"),
+        ("ja", "エントリー"),
+        ("nl", "item"),
+        ("sq", "hyrj.*konfigurimi"),
+        ("tr", "yap.land.rma giriş"),
+        ("ur", "اندراج"),
+        ("zh-Hant", "條目"),
+    ],
+)
+def test_a_configuration_entry_has_one_word(language: str, word: str) -> None:
+    english, own = (
+        flatten(json.loads((INTEGRATION / f"{name}.json").read_text(encoding="utf-8")))
+        for name in ("en", language)
+    )
+    keys = [
+        key for key, value in english.items() if re.search(r"\bentr(y|ies)\b", value)
+    ]
+    assert "exceptions.entry_stopping.message" in keys
+    assert [key for key in keys if not re.search(word, own[key], re.IGNORECASE)] == []
+
+
 def test_every_field_has_a_description() -> None:
     texts = json.loads((INTEGRATION / "en.json").read_text(encoding="utf-8"))
     forms = [

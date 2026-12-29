@@ -11,6 +11,7 @@ import {
     openCard,
     saveDashboard,
     setStates,
+    showLanguage,
     typeInto,
     waitForHass,
     watch,
@@ -481,4 +482,62 @@ test("adds, imports, renames and exports PEQ profiles", async ({ page, browserNa
     await expect(part("reason")).toContainText("TOPPING app");
     expect(fake.calls).toHaveLength(5);
     expect(seen.errors).toEqual([]);
+});
+
+test("closes a form of the PEQ profiles with Escape, but not the dialog around it", async ({ page }) => {
+    const fake = await fakeEditor(page);
+    const card = await openCard(page, PEQ);
+    await card.evaluate((element) => {
+        const around = document.createElement("dialog");
+        around.id = "around";
+        element.before(around);
+        around.append(element);
+        around.showModal();
+    });
+    const around = page.locator("#around");
+    const form = card.locator(".profile-form");
+    for (const kind of ["new", "load", "rename"]) {
+        await card.locator(`.profile-${kind}`).click();
+        await expect(card.locator(".profile-name")).toBeFocused();
+        await page.keyboard.press("Escape");
+        await expect(form).toHaveCount(0);
+        await expect(card.locator(`.profile-${kind}`)).toBeFocused();
+        await expect(around).toBeVisible();
+    }
+    // Without a form, the key belongs to the dialog again.
+    await page.keyboard.press("Escape");
+    await expect(around).toBeHidden();
+    expect(fake.calls).toEqual([]);
+});
+
+test("shows an error in the new language when the language changes", async ({ page }) => {
+    const fake = await fakeEditor(page);
+    const card = await openCard(page, PEQ);
+    const error = {
+        code: "service_validation_error",
+        message: "The text has no filter, so nothing was changed",
+        translation_domain: "topping_control",
+        translation_key: "peq_import_empty",
+    };
+    fake.error = error;
+    const gain = card.locator(".gain .exact");
+    await gain.fill("-1");
+    await gain.press("Enter");
+    await expect(card.locator(".editor-status")).toHaveText(error.message);
+    const finnish = await page.evaluate(async () => {
+        const { hass } = document.querySelector("home-assistant") as unknown as {
+            hass: { callWS(message: object): Promise<{ resources: Record<string, string> }> };
+        };
+        const { resources } = await hass.callWS({
+            type: "frontend/get_translations",
+            language: "fi",
+            category: "exceptions",
+            integration: ["topping_control"],
+        });
+        return resources["component.topping_control.exceptions.peq_import_empty.message"];
+    });
+    expect(finnish).toBeTruthy();
+    expect(finnish).not.toBe(error.message);
+    await showLanguage(page, "fi");
+    await expect(card.locator(".editor-status")).toHaveText(finnish as string);
 });

@@ -1004,7 +1004,7 @@
         "device_unavailable": {"message": "डिवाइस उपलब्ध नहीं है ({code})"},
         "dropped": {"message": "नहीं भेजा गया, क्योंकि इससे पहले का बदलाव विफल रहा"},
         "enabled_choices_unknown": {"message": "सक्षम विकल्प पता नहीं हैं"},
-        "entry_stopping": {"message": "डिवाइस की एंट्री बंद हो रही है"},
+        "entry_stopping": {"message": "डिवाइस की प्रविष्टि बंद हो रही है"},
         "expired_before_sending": {"message": "अनुरोध भेजे जाने से पहले ही उसका समय समाप्त हो गया, क्योंकि कनेक्शन में बहुत देर लगी। कुछ भी नहीं बदला गया"},
         "high_gain_routing": {"message": "वॉल्यूम मेमोरी के साथ उच्च गेन वाली रूटिंग की जाँच नहीं हुई है"},
         "inconsistent_identity": {"message": "कॉन्फ़िगर किए गए डिवाइस की पहचान मेल नहीं खाती"},

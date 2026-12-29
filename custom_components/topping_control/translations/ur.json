@@ -1004,7 +1004,7 @@
         "device_unavailable": {"message": "آلہ دستیاب نہیں ({code})"},
         "dropped": {"message": "نہیں بھیجا گیا، کیونکہ اس سے پہلے کی تبدیلی ناکام رہی"},
         "enabled_choices_unknown": {"message": "فعال آپشنز معلوم نہیں"},
-        "entry_stopping": {"message": "آلے کی انٹری بند ہو رہی ہے"},
+        "entry_stopping": {"message": "آلے کا اندراج بند ہو رہا ہے"},
         "expired_before_sending": {"message": "درخواست بھیجے جانے سے پہلے ہی اس کا وقت ختم ہو گیا، کیونکہ کنکشن میں بہت دیر لگی۔ کچھ بھی تبدیل نہیں کیا گیا"},
         "high_gain_routing": {"message": "والیوم میموری کے ساتھ ہائی گین والی روٹنگ کی جانچ نہیں ہوئی"},
         "inconsistent_identity": {"message": "کنفیگر کیے گئے آلے کی شناخت میل نہیں کھاتی"},

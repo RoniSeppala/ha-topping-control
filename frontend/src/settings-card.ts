@@ -5,7 +5,7 @@ import { repeat } from "lit/directives/repeat.js";
 
 import { switchEntity } from "./base-card";
 import { type EntityRole, isPending, translationKey, withValue } from "./entities";
-import { messageOf, translatedMessage } from "./peq-editor";
+import { ErrorMessage, type Message } from "./peq-editor";
 import { type EnabledRole, THEMED_ROLES, ThemedCard, names, renderSwitch } from "./themed-card";
 import { formatDb, text } from "./text";
 import type { CardConfig, GridOptions } from "./types";
@@ -63,7 +63,7 @@ const NAMES = Object.keys(TABS) as Tab[];
 /** Why a change was refused, until its setting changes. */
 interface Refusal {
     role: EntityRole;
-    message: string;
+    message: Message;
     /** The reported value afterwards. */
     state?: string;
 }
@@ -122,15 +122,10 @@ export class ToppingControlSettingsCard extends ThemedCard {
 
     protected override _onRefusal(error: unknown, role: EntityRole): void {
         // Home Assistant shows it too, but only for a moment.
-        const refusal: Refusal = { role, message: messageOf(error) ?? text.peqEditor.failed };
-        this._refusal = refusal;
+        const host = { hass: () => this.hass, requestUpdate: () => this.requestUpdate() };
+        const message = new ErrorMessage(host, error, () => text.peqEditor.failed);
+        this._refusal = { role, message: message.read };
         this.requestUpdate();
-        void translatedMessage(this.hass, error).then((message) => {
-            if (message !== undefined) {
-                refusal.message = message;
-                this.requestUpdate();
-            }
-        });
     }
 
     protected override defaultName(): string {
@@ -198,7 +193,7 @@ export class ToppingControlSettingsCard extends ThemedCard {
                 return undefined;
             }
         }
-        return `${this._nameOf(refusal.role)}: ${refusal.message}`;
+        return `${this._nameOf(refusal.role)}: ${refusal.message()}`;
     }
 
     /** Only show another tab. Nothing is sent. */

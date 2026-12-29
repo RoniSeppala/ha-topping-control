@@ -1004,7 +1004,7 @@
         "device_unavailable": {"message": "裝置不可用（{code}）"},
         "dropped": {"message": "未傳送，因為前一項變更失敗"},
         "enabled_choices_unknown": {"message": "已啟用的可選項目未知"},
-        "entry_stopping": {"message": "裝置項目正在停止"},
+        "entry_stopping": {"message": "裝置條目正在停止"},
         "expired_before_sending": {"message": "由於連線耗時過久，請求在傳送前已過期。未進行任何變更"},
         "high_gain_routing": {"message": "啟用音量記憶時，在高增益下切換輸入或輸出未經驗證"},
         "inconsistent_identity": {"message": "已設定的裝置識別資訊不一致"},

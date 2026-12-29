@@ -377,6 +377,86 @@ describe("after an error", () => {
     );
 });
 
+describe("Escape", () => {
+    /** Press it as a browser does, and tell whether anything around the card would notice. */
+    async function escape(card: BaseCard, selector: string, more: object = {}): Promise<boolean> {
+        const around = vi.fn();
+        document.addEventListener("keydown", around);
+        const event = new KeyboardEvent("keydown", {
+            key: "Escape",
+            bubbles: true,
+            composed: true,
+            cancelable: true,
+            ...more,
+        });
+        find(card, selector).dispatchEvent(event);
+        document.removeEventListener("keydown", around);
+        await settle(card);
+        // An open dialog of the browser closes unless the key is cancelled.
+        expect(event.defaultPrevented).toBe(around.mock.calls.length === 0);
+        return !event.defaultPrevented;
+    }
+
+    it.each([
+        ["new", ".profile-name"],
+        ["load", ".profile-text"],
+        ["rename", ".profile-confirm"],
+        ["export", ".profile-form"],
+    ])("closes the form as its button does: %s", async (kind, selector) => {
+        const [card, hass] = await start();
+        await click(card, `.profile-${kind}`);
+        find(card, selector).focus();
+        const calls = hass.callService.mock.calls.length;
+        expect(await escape(card, selector)).toBe(false);
+        expect(has(card, ".profile-form")).toBe(false);
+        expect(focused(card)).toBe(find(card, `.profile-${kind}`));
+        expect(textOf(card, ".profile-status")).toBe("");
+        expect(hass.callService).toHaveBeenCalledTimes(calls);
+        // While the key is held, it still belongs to the form. The next press does not.
+        expect(await escape(card, `.profile-${kind}`, { repeat: true })).toBe(false);
+        expect(await escape(card, `.profile-${kind}`)).toBe(true);
+    });
+
+    it("keeps the form while a request is running, as its button does", async () => {
+        const [card, hass] = await start();
+        const calls = holdCalls(hass);
+        await fillForm(card, "new");
+        await click(card, ".profile-confirm");
+        expect(await escape(card, ".profile-name")).toBe(false);
+        expect(has(card, ".profile-form")).toBe(true);
+        calls[0]?.resolve();
+        await settle(card);
+        expect(textOf(card, ".profile-status")).toContain("was added");
+    });
+
+    it("closes an uncertain result together with the form", async () => {
+        const [card, hass] = await start();
+        refuse(hass, refusal("maybe_added", "It may have been added"));
+        await fillForm(card, "new");
+        await click(card, ".profile-confirm");
+        expect(await escape(card, ".profile-dismiss")).toBe(false);
+        expect(has(card, ".profile-form")).toBe(false);
+        expect(has(card, ".profile-dismiss")).toBe(false);
+    });
+
+    it.each([{ isComposing: true }, { keyCode: 229 }])("only ends a composition: %j", async (more) => {
+        const [card] = await start();
+        await fillForm(card, "new");
+        expect(await escape(card, ".profile-name", more)).toBe(true);
+        expect(find<HTMLInputElement>(card, ".profile-name").value).toBe("Studio");
+    });
+
+    it("drops a number of the editor, and keeps the form", async () => {
+        const [card, hass] = await start();
+        await fillForm(card, "new");
+        await write(card, ".gain .exact", "3");
+        expect(await escape(card, ".gain .exact")).toBe(true);
+        expect(find<HTMLInputElement>(card, ".gain .exact").value).toBe("0.0");
+        expect(has(card, ".profile-form")).toBe(true);
+        expect(hass.callService).not.toHaveBeenCalled();
+    });
+});
+
 describe("an update of the state", () => {
     it("clears nothing and leaves the focus alone", async () => {
         const [card, hass] = await start();
