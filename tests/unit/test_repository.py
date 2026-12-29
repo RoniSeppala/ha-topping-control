@@ -87,6 +87,51 @@ def test_ci_runs_every_browser_test() -> None:
     assert '${E2E_PART:+"--shard=$E2E_PART"}' in script
 
 
+def test_ci_runs_every_integration_test() -> None:
+    """Every file with integration tests is in exactly one part."""
+    workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    parts = re.findall(
+        r'^ +- \{ part: (\d+), files: "([^"]+)" \}$', workflow, re.MULTILINE
+    )
+    assert [part for part, _ in parts] == [str(n + 1) for n in range(len(parts))]
+    folder = ROOT / "tests/integration"
+    # Both patterns that pytest collects.
+    expected = {
+        path.relative_to(folder).as_posix()
+        for pattern in ("test_*.py", "*_test.py")
+        for path in folder.rglob(pattern)
+    }
+    assert expected
+    assert sorted(name for _, names in parts for name in names.split()) == sorted(
+        expected
+    )
+    assert "FILES: ${{ matrix.files }}" in workflow
+    assert '"${files[@]/#/tests/integration/}"' in workflow
+    data = " ".join(f".coverage.{part}" for part, _ in parts)
+    assert f"coverage combine {data}\n" in workflow
+
+
+def test_ci_requires_every_job() -> None:
+    """Only the advisory audit may fail without blocking a pull request."""
+    workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    jobs = re.findall(r"^    ([\w-]+):$", workflow.split("\njobs:\n")[1], re.MULTILINE)
+    mandatory = [job for job in jobs if job not in ("dependency-audit", "required")]
+    [needs] = re.findall(r"^        needs: \[(.+)\]$", workflow, re.MULTILINE)
+    assert needs.split(", ") == mandatory
+    for job in mandatory:
+        variable = job.upper().replace("-", "_")
+        assert f"{variable}: ${{{{ needs.{job}.result }}}}" in workflow
+        assert f'test "${variable}" = success' in workflow
+    # GitHub accepts a required check that is skipped, and a job that may fail.
+    required = workflow.split("\n    required:\n")[1]
+    assert "\n        if: ${{ always() }}\n" in required
+    advisory = workflow.split("\n    dependency-audit:\n")[1].split("\n    required:")[
+        0
+    ]
+    assert workflow.count("continue-on-error") == 1
+    assert "\n        continue-on-error: true\n" in advisory
+
+
 def reject_duplicate_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
     result: dict[str, object] = {}
     for key, value in pairs:

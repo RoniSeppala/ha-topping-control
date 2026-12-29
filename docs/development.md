@@ -56,7 +56,7 @@ The repository is a non-packaged Python project. uv manages the development envi
 
 The direct tools match those used by the targeted Home Assistant release in its `requirements_test.txt` and `requirements_test_pre_commit.txt`. pytest runs the tests, Ruff lints, sorts imports and formats, and mypy checks types in strict mode. coverage measures the Home Assistant tests only.
 
-In the `ha-test` group, the Bleak pin matches the [manifest](https://github.com/home-assistant/core/blob/2026.12.3/homeassistant/components/bluetooth/manifest.json) of the targeted Core Bluetooth integration, which also declares `bleak-retry-connector`. The official test plugin supplies real Home Assistant Core instances, configuration entry helpers and Bluetooth test fixtures. Upgrade the two Home Assistant packages together and recheck the Bluetooth requirements. CI tests only this newest version, not the older minimum for users in `hacs.json`.
+In the `ha-test` group, the Bleak pin matches the [manifest](https://github.com/home-assistant/core/blob/2026.12.4/homeassistant/components/bluetooth/manifest.json) of the targeted Core Bluetooth integration, which also declares `bleak-retry-connector`. The official test plugin supplies real Home Assistant Core instances, configuration entry helpers and Bluetooth test fixtures. Upgrade the two Home Assistant packages together and recheck the Bluetooth requirements. CI tests only this newest version, not the older minimum for users in `hacs.json`.
 
 Native mypy checks the modules which do not need Home Assistant. The per-module `follow_imports = "skip"` setting applies only when mypy encounters the integration initializer as an imported module. The Linux command names the initializer and checks the complete integration.
 
@@ -79,7 +79,16 @@ unset UV_PROJECT_ENVIRONMENT
 
 The separate `.venv-ha` environment prevents the Home Assistant pytest plugin from affecting native unit tests. The official plugin requires asyncio auto mode for its asynchronous fixtures and requires disabling the standalone respx pytest plugin so that Home Assistant can install its HTTP library alias first. These options apply only to the Home Assistant test command.
 
-The second coverage command adds the unit tests, so that the report covers both. Keep every module above 95 %, as the [quality scale](quality-scale.md) asks. CI does not enforce this: its report covers the integration tests alone, so parts of `protocol.py` and `control.py` that only unit tests exercise appear as missing there.
+The integration tests take most of the time. To run the four parts of CI at the same time instead, replace the first coverage command with this one. It reads the parts from the workflow, writes `part-1.log` to `part-4.log` in a new temporary directory and combines the coverage. If a part fails, the last line starts with `Failed` and nothing is combined. Stop there, because the report would be wrong.
+
+```bash
+logs=$(mktemp -d); echo "$logs"
+grep -oP 'part: \K\d+, files: "[^"]+' .github/workflows/ci.yml | sed 's/, files: "/ /' | xargs -P 4 -L 1 bash -c 'part=$1; shift; COVERAGE_FILE=.coverage.$part uv run --locked --group ha-test coverage run -m pytest -p no:respx -o asyncio_mode=auto -o cache_dir=.pytest_cache/part-$part "${@/#/tests/integration/}" > "$0/part-$part.log" 2>&1' "$logs" && uv run --locked --group ha-test coverage combine || { echo "Failed: see $logs"; false; }
+```
+
+Each part needs about 0.5 GB of memory. Use a smaller number after `-P` if the computer is busy, because several tests depend on timing.
+
+The coverage command for the unit tests adds them, so that the report covers both. Keep every module above 95 %, as the [quality scale](quality-scale.md) asks. CI does not enforce this: its report covers the integration tests alone, so parts of `protocol.py` and `control.py` that only unit tests exercise appear as missing there.
 
 Tests use the official plugin's temporary Home Assistant configuration directory, mocked Bluetooth infrastructure and synthetic scanners and GATT clients. They never touch physical hardware. Physical compatibility requires separately authorised, supervised hardware verification. The audit in each area also checks every application write against the independent 74-byte status request fixture.
 
@@ -119,7 +128,7 @@ Tests use the official plugin's temporary Home Assistant configuration directory
 
 **Over USB:** `usb_dac.py` simulates DX5 II devices, with the files of Linux and a socket in place of the device file. No test uses the USB devices of the computer. The safety tests for control run over both connections (`[usb-…]` in their names). For that, `usb_bridge.py` translates the messages of their simulated device, and lists every test that does not apply to USB with the reason (`SKIPPED`). There, all values that Bluetooth accepts can be written. Which ones may be sent to a real device is checked in `tests/unit/test_usb_protocol.py`.
 
-Add a row when you add a test file. Recorded responses are replayed from the fixtures described in [protocol.md](protocol.md#fixtures-and-verification).
+Add a row when you add a test file, and add the file to the shortest part of the job `home-assistant` in the [workflow](../.github/workflows/ci.yml). A repository test fails if it is missing there. Recorded responses are replayed from the fixtures described in [protocol.md](protocol.md#fixtures-and-verification).
 
 ## Dashboard card
 
@@ -180,7 +189,9 @@ The [CI workflow](../.github/workflows/ci.yml) runs on every pull request and pu
 | Job | Verification |
 | --- | --- |
 | Native (Windows, Linux, macOS) | Locked installation, Ruff lint and format checks, strict mypy, and unit, repository and distribution tests |
-| Home Assistant (Linux) | Locked isolated installation, strict mypy, integration tests and their branch coverage |
+| Home Assistant (part 1 to 4) | Locked isolated installation and the integration tests on Linux, divided by file into four jobs of similar length |
+| Home Assistant types | Strict mypy for the integration and its integration tests |
+| Home Assistant coverage | One branch coverage report for all four parts together |
 | Card (Linux) | Locked installation, strict type check, unit tests, and a rebuild that must reproduce the committed bundle |
 | Card in Home Assistant (Chromium, Firefox, WebKit) | The committed cards in the pinned Home Assistant version on Linux, with one job for Firefox and WebKit and three for Chromium. Chromium also shows the cards, setup and options in every language |
 | Repository validation | Whitespace, conflict markers, metadata, offline documentation links, workflow syntax and security, and secret scanning |
@@ -188,11 +199,13 @@ The [CI workflow](../.github/workflows/ci.yml) runs on every pull request and pu
 | Dependency audit (advisory) | Known Python and card dependency vulnerabilities and adverse package statuses |
 | CI required | Requires every mandatory job to succeed, including all native platforms |
 
-Repository tests verify consistent Python version settings, strict JSON syntax, ignore rules, the ownership map and the absence of tracked ignored files. Distribution tests verify that the committed Git source archive contains the complete integration. Hassfest validates the integration manifest. The `local_polling` classification describes the default periodic local status retrieval; opt-in persistent mode also receives unsolicited notifications. Native tests include the protocol and notification assembler, and the Linux Home Assistant job checks all integration modules and simulated transactions.
+Repository tests verify consistent Python version settings, strict JSON syntax, ignore rules, the ownership map and the absence of tracked ignored files. Distribution tests verify that the committed Git source archive contains the complete integration. Hassfest validates the integration manifest. The `local_polling` classification describes the default periodic local status retrieval; opt-in persistent mode also receives unsolicited notifications. Native tests include the protocol and notification assembler, and the Linux Home Assistant jobs check all integration modules and simulated transactions.
 
 The HACS job runs the [official validator](https://www.hacs.dev/docs/publish/action/) container with category integration, the exact commit SHA in REPOSITORY_REF and the read-only workflow token. It validates the head repository on pull requests and the pushed main revision on pushes. The immutable [published image digest](https://github.com/hacs/action/pkgs/container/action) is pinned in the workflow. For upgrades, check the published digest and review the upstream validator entrypoint for input and reference handling before updating the pin. No checks are ignored.
 
-The workflow uses full commit SHA pins for actions and immutable image digests for the published validator containers. Checkout credentials are not persisted. Jobs use minimal token permissions, GitHub-hosted runners and explicit timeouts. Shared dependency caching is disabled.
+The workflow uses full commit SHA pins for actions and immutable image digests for the published validator containers. Checkout credentials are not persisted. Jobs use minimal token permissions, GitHub-hosted runners and explicit timeouts. Shared dependency caching is disabled. The only artefacts are the coverage data of the four parts, which are kept for seven days.
+
+The log of each part ends with its 25 slowest tests. If one part takes much longer than the others, move files between them.
 
 ### Repository validation locally (Linux)
 
