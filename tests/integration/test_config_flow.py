@@ -7,6 +7,7 @@ from importlib.metadata import version
 from unittest.mock import patch
 
 import pytest
+from awesomeversion import AwesomeVersion
 from bleak.exc import BleakError
 from homeassistant import config_entries, loader
 from homeassistant.components import bluetooth
@@ -44,7 +45,7 @@ from .conftest import (
 
 # Until habluetooth 8.1.3, the longer of two names stays. From then on, a new name
 # replaces the old one, unless it is only a shortened form of it.
-KEEPS_LONGER_NAME = tuple(map(int, version("habluetooth").split(".")[:3])) < (8, 1, 3)
+KEEPS_LONGER_NAME = AwesomeVersion(version("habluetooth")) < "8.1.3"
 
 
 def keep_connected(gatt: SimulatedGatt) -> None:
@@ -242,7 +243,7 @@ async def test_right_name_after_temporary_name(
     flows = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
     result = await choose_bluetooth(hass)
     if KEEPS_LONGER_NAME:
-        # Not offered until Home Assistant restarts.
+        # Not offered as long as Home Assistant remembers the longer name.
         assert not flows
         assert result["type"] is FlowResultType.ABORT
         assert result["reason"] == "no_devices"
