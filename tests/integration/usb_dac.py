@@ -14,7 +14,7 @@ import socket
 import struct
 import sys
 import termios
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
 
@@ -205,6 +205,10 @@ def unread(end: socket.socket) -> int:
     return int.from_bytes(size, sys.byteorder)
 
 
+# Sends several reports in its own way.
+type Sender = Callable[[socket.socket], Awaitable[None]]
+
+
 class UsbDac:
     """One device, which keeps its state while it is not connected."""
 
@@ -228,7 +232,7 @@ class UsbDac:
         self.next_level = 198
         self.left_dac = False
         # Every program that has opened it, each with its reports.
-        self.programs: dict[socket.socket, asyncio.Queue[bytes | None]] = {}
+        self.programs: dict[socket.socket, asyncio.Queue[bytes | Sender | None]] = {}
         self.tasks: list[asyncio.Task[None]] = []
         self.written: list[bytes] = []
         self.opened = 0
@@ -574,6 +578,15 @@ class UsbDac:
             for item in reports:
                 queue.put_nowait(item)
 
+    def send_with(self, sender: Sender) -> None:
+        """Let a function send when its turn comes. What follows waits for its end.
+
+        So replies never mix. What the real device does with a request during a reply is
+        unknown, but its next one begins only 0.13 s after the request.
+        """
+        for queue in self.programs.values():
+            queue.put_nowait(sender)
+
     def unplug(self) -> None:
         """Pull out the cable: what was sent before still arrives."""
         self.ports.remove(self)
@@ -652,6 +665,9 @@ class UsbDac:
                     while unread(ours):  # noqa: ASYNC110
                         await asyncio.sleep(0.0005)
                     sent = 0
+                if not isinstance(item, bytes):
+                    await item(ours)
+                    continue
                 await self.ports.loop.sock_sendall(ours, item)
                 sent += 1
         except BrokenPipeError, ConnectionResetError:

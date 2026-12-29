@@ -9,7 +9,6 @@ import os
 import socket
 import threading
 from collections.abc import Iterator
-from contextlib import suppress
 from typing import Any
 from unittest.mock import patch
 
@@ -72,27 +71,20 @@ class Loser:
         self.dac = dac
         # The thread that reads has to wait for this.
         self.late = threading.Lock()
-        # The device sends one reply after the other.
-        self.one = asyncio.Lock()
         # Of the damaged reply that is being sent.
         self.unsent = 0
 
     def __call__(
         self, items: list[bytes], at: int, count: int, pause: float = 0
     ) -> None:
-        async def until_closed() -> None:
-            # The program can close the device meanwhile.
-            with suppress(OSError):
-                async with self.one:
-                    await self.send(items[:at], items[at + count :], pause)
+        async def reply(end: socket.socket) -> None:
+            await self.send(end, items[:at], items[at + count :], pause)
 
-        self.dac.tasks.append(self.dac.ports.loop.create_task(until_closed()))
+        self.dac.send_with(reply)
 
-    async def send(self, before: list[bytes], after: list[bytes], pause: float) -> None:
-        if not self.dac.programs:
-            # The program has closed the device before the reply.
-            return
-        [end] = self.dac.programs
+    async def send(
+        self, end: socket.socket, before: list[bytes], after: list[bytes], pause: float
+    ) -> None:
         self.unsent = len(after)
         while len(before) > 30:
             for item in before[:30]:
@@ -182,6 +174,24 @@ async def test_a_later_status(
         assert (await session.read_status()).raw == STATUS
         # Something else can have been lost too.
         assert UnrecognisedEvent(CMD_BALANCE) in session.unrecognised
+        assert session.failure is None
+    assert dac.written == [REQUEST] * 3
+
+
+async def test_the_rest_of_a_reply_can_follow_the_next_request(
+    hass: HomeAssistant, dac: UsbDac, lose: Loser
+) -> None:
+    """A reply takes about as long as the wait before the status is requested again."""
+    everything_is_read = lose.everything_is_read
+
+    async def requested_again(end: socket.socket) -> None:
+        await everything_is_read(end)
+        await wait_until(lambda: len(dac.written) == 3)
+
+    async with connected(hass) as session:
+        lose_once(dac, lose, 0, 1)
+        with patch.object(lose, "everything_is_read", requested_again):
+            assert (await session.read_status()).raw == STATUS
         assert session.failure is None
     assert dac.written == [REQUEST] * 3
 
