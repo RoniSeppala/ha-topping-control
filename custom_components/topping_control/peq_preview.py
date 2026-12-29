@@ -49,8 +49,8 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 # A preview ends when its card has not been heard of for this long.
 HEARTBEAT_LIMIT = 30
-# The device ends a preview 2.04 s after its start, unless the start is repeated. All
-# values have to be there before that. In seconds, the pause as tested.
+# The device ends a preview 2.04 s after its start, unless it accepts the repeated start.
+# All values have to be there before that. In seconds, the pause as tested.
 START_PAUSE = 0.06
 START_LIMIT = 1.5
 # The device reports late what ends a preview, at most after 760 ms, for standby. What
@@ -590,7 +590,7 @@ class PeqPreview:
             await asyncio.sleep(started + START_PAUSE - self._hass.loop.time())
             await session.fill_preview(writes, in_time)
             # Only this makes it last.
-            await session.write_preview_state(begun, in_time)
+            await session.write_preview_state(begun, in_time, repeated=True)
             # Along with it, the device reports something that only a status can settle.
             await self._settle(session)
             still_muted()

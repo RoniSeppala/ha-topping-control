@@ -54,9 +54,11 @@ from .test_failover import add_entry
 from .test_peq_edit import attributes, set_filter
 from .test_usb_link import fingerprint
 from .usb_dac import (
+    ACTIVE,
     GET_PROFILES,
     PEQ_ON,
     PREVIEW,
+    PROFILE_VALUES,
     SELECT,
     START_ALONE,
     UNITY,
@@ -176,7 +178,7 @@ def values(dac: UsbDac) -> list[tuple[int, int]]:
 
 
 def without_last(numbers: list[int]) -> list[int]:
-    """Leave out the filter 11, which nothing writes, and what follows the filters."""
+    """Leave out the filter 11, which is off, and what follows the filters."""
     numbers = numbers[-74:]
     return [*numbers[:34], *numbers[37:67]]
 
@@ -200,8 +202,11 @@ async def test_a_preview_begins_with_the_stored_profile(
     assert dac.profiles == before
     assert without_last(dac.heard) == without_last(before[0])
     assert card.events == [] and entry.runtime_data.preview.state == "own"
-    # All values once: two preamps and ten filters for each channel.
-    assert len(values(dac)) == 2 * (2 + 10 * 5)
+    # All values once: two preamps and eleven filters for each channel.
+    assert len(values(dac)) == 2 * (2 + 11 * 5)
+    # The last filter is off, as recorded.
+    last = [value for register, value in values(dac) if register >> 8 == 0x9B]
+    assert last == [1, 632, 0, 7070, 0] * 2
     # The device is muted until everything is confirmed.
     written = [item for item in dac.changes if item[0] != GET_PROFILES]
     assert [item[0] for item in written[:4]] == [MUTE, *[PREVIEW] * 3]
@@ -1419,6 +1424,7 @@ async def test_a_foreign_preview_turns_the_peq_on(
     dac.send(report(PEQ_ON, 0))
     await wait_until(lambda: coordinator.peq.reported.get("enable") == 0)
     dac.start_preview(FOREIGN)
+    dac.filled |= PROFILE_VALUES
     dac.start_preview(FOREIGN)
     await wait_until(lambda: coordinator.preview.state == "other")
     assert coordinator.peq.reported["enable"] == 1
@@ -1510,13 +1516,99 @@ async def test_a_connection_during_a_foreign_preview(
 
 async def test_a_preview_lasts(dac: UsbDac, entry: ConfigEntry) -> None:
     card = await Card(entry).start()
+    await asyncio.sleep(START_ALONE + 0.3)
+    assert dac.previewing and card.events == []
     starts = [item for item in dac.changes if item[0] == PREVIEW]
     assert len(starts) == 6 and starts[:3] == starts[3:]
     # The repetition comes after the last value, and before the unmute.
     order = [item[0] for item in dac.changes if item[0] != GET_PROFILES]
-    assert order[-4:] == [PREVIEW] * 3 + [MUTE] and order[-5] >> 8 == 0x9A
-    await asyncio.sleep(START_ALONE + 0.3)
-    assert dac.previewing and card.events == []
+    assert order[-4:] == [PREVIEW] * 3 + [MUTE] and order[-5] >> 8 == 0x9B
+
+
+@pytest.mark.parametrize(
+    ("muted", "wait", "frames"),
+    # With the long wait, the device ends the preview by itself.
+    [(False, 0.2, 9), (True, 0.2, 9), (False, 3, 6), (True, 3, 6)],
+)
+async def test_the_second_start_is_not_accepted(
+    hass: HomeAssistant, dac: UsbDac, muted: bool, wait: float, frames: int
+) -> None:
+    """The device then only repeats it, and would end the preview after 2 s."""
+    dac.settings["is_mute"] = int(muted)
+    entry = await set_up(hass, dac)
+    before, hold = stored(dac), dac.hold
+
+    def without(register: int, value: int) -> None:
+        hold(register, value)
+        # As if the device had missed it, although it has reported it.
+        dac.filled.discard(0x9B0A)
+
+    dac.hold = without  # type: ignore[method-assign]
+    card = Card(entry)
+    with (
+        patch.object(usb_link, "ACCEPT_WAIT", wait),
+        pytest.raises(HomeAssistantError) as error,
+    ):
+        await card.start()
+    assert key_of(error) == ("peq_preview_ended" if muted else "stays_muted")
+    assert [item[0] for item in dac.changes].count(PREVIEW) == frames
+    assert (MUTE, 0) not in dac.changes and dac.settings["is_mute"] == 1
+    assert not dac.previewing and not card.preview.playing
+    assert dac.profiles == before
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_an_end_is_not_taken_for_the_second_start(
+    dac: UsbDac, entry: ConfigEntry
+) -> None:
+    """It has the same reports, but the active profile comes first."""
+    before, start, starts = stored(dac), dac.start_preview, []
+
+    def ended(numbers: tuple[int, int, int]) -> None:
+        starts.append(numbers)
+        if len(starts) == 1:
+            start(numbers)
+            return
+        # The worst case: the state in the last report is already the one of a new start.
+        dac.send(report(ACTIVE, dac.active, index=1), *dac.after_preview_change())
+
+    dac.start_preview = ended  # type: ignore[method-assign]
+    with (
+        patch.object(usb_link, "ACCEPT_WAIT", 0.2),
+        pytest.raises(HomeAssistantError) as error,
+    ):
+        await Card(entry).start()
+    assert key_of(error) == "stays_muted"
+    assert not dac.previewing and dac.settings["is_mute"] == 1
+    assert dac.profiles == before
+
+
+@pytest.mark.parametrize("after", [0x9B01, 0x9B04, 0x9B09])
+async def test_the_cable_is_lost_in_the_last_filter(
+    hass: HomeAssistant, dac: UsbDac, entry: ConfigEntry, after: int
+) -> None:
+    """Later edits are not refused because of a filter that they never write."""
+    hold = dac.hold
+
+    def lose(register: int, value: int) -> None:
+        hold(register, value)
+        if register == after:
+            dac.hold = hold  # type: ignore[method-assign]
+            dac.unplug()
+
+    dac.hold = lose  # type: ignore[method-assign]
+    with pytest.raises(HomeAssistantError):
+        await Card(entry).start()
+    await wait_until(lambda: not entry.runtime_data.last_update_success)
+    dac.ports.plug(dac)
+    await wait_until(lambda: not dac.previewing)
+    await ready(entry)
+    count = len(dac.changes)
+    await set_filter(
+        hass, entity_ids(hass, entry)["peq_boost"], filter=1, channel="both", gain=-1
+    )
+    assert dac.profiles[0][FIRST_GAIN] >> 16 == 0x100 - 10
+    assert not [item for item in dac.changes[count:] if item[0] >> 8 == 0x9B]
 
 
 async def test_a_start_that_takes_too_long(dac: UsbDac, entry: ConfigEntry) -> None:
@@ -1529,7 +1621,7 @@ async def test_a_start_that_takes_too_long(dac: UsbDac, entry: ConfigEntry) -> N
     ):
         await card.start()
     assert key_of(error) == "stays_muted"
-    assert 0 < len(values(dac)) < 104
+    assert 0 < len(values(dac)) < 114
     assert not dac.previewing and dac.settings["is_mute"] == 1
     assert dac.profiles == before and not card.preview.playing
 
@@ -1554,7 +1646,7 @@ async def test_a_value_of_the_start_is_not_reported(
 
 def test_the_limits_of_the_start() -> None:
     assert peq_preview.START_LIMIT == 1.5
-    assert 104 * usb_link.PREVIEW_PACE < 0.6
+    assert 114 * usb_link.PREVIEW_PACE < 0.6
 
 
 # The commands of the card

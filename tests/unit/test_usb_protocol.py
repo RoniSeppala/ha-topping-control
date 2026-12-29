@@ -1061,6 +1061,61 @@ def test_an_answer_with_another_meaning(word: int) -> None:
     assert read_preview((word, 1, 2)) is None
 
 
+ACCEPTED = [(0x1112, 0, 1, 1), (0x1204, 0xC1, 1, 1), (0x7132, 1, 1, 0)]
+PROFILE = (0x1206, 0, 1, 1)
+STARTED = [(0x7137, value, 3, at) for at, value in enumerate((0x01020000, 5, 6))]
+ENDED = [(0x7137, 0, 3, at) for at in range(3)]
+
+
+@pytest.mark.parametrize(
+    ("reports", "accepted"),
+    [
+        # As recorded: the second start, and only its repetition by the device.
+        ([*ACCEPTED, *STARTED], [True]),
+        (STARTED, [False]),
+        # An answer that follows says nothing about it.
+        ([*ACCEPTED, *STARTED, *STARTED], [True, False]),
+        # The end, also if the state in its last report were one of a new start.
+        ([PROFILE, *ACCEPTED, *ENDED], [False]),
+        ([PROFILE, *ACCEPTED, *STARTED], [False]),
+        ([ACCEPTED[0], PROFILE, *ACCEPTED[1:], *STARTED], [False]),
+        ([*ACCEPTED, *ENDED], [False]),
+        # A part of it.
+        ([ACCEPTED[0], *STARTED], [False]),
+        ([*ACCEPTED[1:], *STARTED], [False]),
+        ([*ACCEPTED[:1:-1], *ACCEPTED[1::-1], *STARTED], [False]),
+        ([*ACCEPTED, *STARTED[:2]], []),
+    ],
+)
+def test_whether_a_repeated_start_was_accepted(
+    reports: list[tuple[int, int, int, int]], accepted: list[bool]
+) -> None:
+    decoder = UsbDecoder()
+    messages = [decoder.feed(report(*item)) for item in reports]
+    found = [item for item in messages if isinstance(item, PreviewReport)]
+    assert [item.accepted for item in found] == accepted
+
+
+def test_the_eleventh_filter_of_a_preview_is_not_held() -> None:
+    """No edit could replace it. What has a gain is another matter."""
+    decoder = UsbDecoder()
+    decoder.fills_preview = True
+    for side in (0, 5):
+        for sub, value in ((1, 1), (2, 632), (3, 0), (4, 7070)):
+            decoder.feed(report(0x9B00 + side + sub, value))
+    assert decoder.held == set()
+    decoder.feed(report(0x9B03, 120))
+    assert decoder.held == {(0x9B, 0)}
+
+
+def test_a_gap_before_the_reports_of_a_start() -> None:
+    """What tells an end from a start may have been in it."""
+    decoder = UsbDecoder()
+    decoder.note_gap()
+    messages = [decoder.feed(report(*item)) for item in [*ACCEPTED, *STARTED]]
+    assert messages[-1] == PreviewReport(PreviewState(True, 0, (5, 6), 2))
+
+
 def test_only_a_whole_answer_counts() -> None:
     def read(*places: tuple[int, int]) -> list[object]:
         reports = [report(0x7137, number, 3, index) for index, number in places]

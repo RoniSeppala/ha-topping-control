@@ -62,6 +62,7 @@ from .usb_protocol import (
     COMMAND_REGISTERS,
     EMPTY_REPORT,
     HEARTBEAT,
+    LAST_BAND,
     LEVEL_REPORTS,
     PEQ_CHANGES,
     PEQ_ENABLED,
@@ -131,6 +132,8 @@ UPLOAD_LOST = 2
 UPLOAD_CHECK = 0.02
 # How long to wait for an answer about a preview. Recorded once: 0.23 s.
 PREVIEW_WAIT = 1
+# How long to wait until the device has accepted a preview. Verified: 0.1 s.
+ACCEPT_WAIT = 1
 # Between the values of a start, in seconds. 114 values in about 0.5 s were tested.
 PREVIEW_PACE = 0.004
 # The device sends input levels for up to 12 s after each heartbeat.
@@ -519,6 +522,7 @@ class UsbSession(DeviceSession):
         self._heartbeat_at: float | None = None
         # Get the next report about a preview, and that of the last written value.
         self._preview: asyncio.Future[None] | None = None
+        self._accepted: asyncio.Future[None] | None = None
         self._echo: asyncio.Future[None] | None = None
         self._preview_at: float | None = None
         # The device did not answer, so it is not asked again on this connection.
@@ -769,13 +773,17 @@ class UsbSession(DeviceSession):
 
     # The preview of the PEQ. PeqPreview decides about it, and holds the connection.
 
-    def _note_preview(self, state: PreviewState | None) -> bool:
+    def _note_preview(self, message: PreviewReport) -> bool:
         """Store a report, and return whether it makes a running edit unsafe."""
+        state = message.state
         if self.peq is not None:
             self.peq.note_preview(state)
         self._preview_at = self._loop.time()
         if self._preview is not None and not self._preview.done():
             self._preview.set_result(None)
+        accepted = self._accepted if message.accepted else None
+        if accepted is not None and not accepted.done():
+            accepted.set_result(None)
         return (
             self._control_events is not None
             and self._command in (CMD_PEQ_FILTER, CMD_PEQ_PREAMP)
@@ -826,22 +834,38 @@ class UsbSession(DeviceSession):
         return False
 
     async def write_preview_state(
-        self, state: PreviewState, check: Callable[[], None]
+        self,
+        state: PreviewState,
+        check: Callable[[], None],
+        *,
+        repeated: bool = False,
     ) -> None:
-        """Start or end a preview, and ask for the result."""
+        """Start or end a preview, and ask for the result.
+
+        A start that is repeated must also be accepted. The device repeats its state in
+        any case, but otherwise ends the preview soon.
+        """
         # The pause is that of the web tool.
         frames = [(frame, 0.003) for frame in build_preview(state)]
         self.check_live()
         check()
         # The device reports what was written, which must not be taken for the answer.
-        self._preview = self._loop.create_future()
+        answer = self._loop.create_future()
+        if repeated:
+            self._accepted = answer
+        else:
+            self._preview = answer
         try:
             await self._send_frames(*frames)
-            arrived = await self._arrived(self._preview, UNREPORTED_WAIT)
+            arrived = await self._arrived(
+                answer, ACCEPT_WAIT if repeated else UNREPORTED_WAIT
+            )
         finally:
-            self._preview = None
+            self._preview = self._accepted = None
         # A start that is not reported may be missing, and the answer cannot tell that
         # the second one is.
+        if repeated and not arrived:
+            raise ControlRejected(ErrorText("peq_preview_ended"), "control", "deadline")
         if (state.active and not arrived) or not await self.ask_preview():
             raise ControlRejected(
                 ErrorText("peq_preview_unknown"), "control", "deadline"
@@ -865,6 +889,7 @@ class UsbSession(DeviceSession):
         ]
         frames = [frame for change in writes for frame, _ in change.frames]
         self._decoder.expect(*values[-1], values[:-1])
+        self._decoder.fills_preview = True
         self._echo = self._loop.create_future()
         try:
             for frame, (register, _) in zip(frames, values, strict=True):
@@ -872,7 +897,8 @@ class UsbSession(DeviceSession):
                 if self.peq_busy:
                     # A part would be lost, and there is no time to wait.
                     raise ControlRejected(ErrorText("control_busy"), "control", "busy")
-                self._decoder.held.add(self._group_of(register))
+                if (group := self._group_of(register))[0] != LAST_BAND:
+                    self._decoder.held.add(group)
                 await self._send_frames((frame, PREVIEW_PACE))
             if not await self._arrived(self._echo, PREVIEW_WAIT) or (
                 self._decoder.unreported
@@ -1083,7 +1109,7 @@ class UsbSession(DeviceSession):
                     self._decoder.upload_reports if message.lost else None,
                 )
             elif isinstance(message, PreviewReport):
-                if self._note_preview(message.state):
+                if self._note_preview(message):
                     messages.append(UnrecognisedEvent(0))
             elif isinstance(message, StatusEvent | UnrecognisedEvent):
                 messages.append(_for_session(message))

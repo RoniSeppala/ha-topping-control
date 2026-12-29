@@ -732,7 +732,7 @@ The PEQ card has the editor. On the large and wide cards, **Edit filters** opens
 
 ### Preview changes of the PEQ
 
-Over USB, the editor has the button **Preview changes**. Then you hear every change, but the profile stays as it is until you choose **Save**. This needs the persistent connection, **Device control**, and PEQ must be on. Over Bluetooth, there is no preview. **It was not tested with a real device yet.**
+Over USB, the editor has the button **Preview changes**. Then you hear every change, but the profile stays as it is until you choose **Save**. This needs the persistent connection, **Device control**, and PEQ must be on. Over Bluetooth, there is no preview. **It was tested with only one real device, at a very low level, and nobody has checked yet how it sounds.**
 
 - **At the start, the device is muted for a moment**, until the preview has the filters of the profile. If the start fails, the device stays muted, and the card says so. If it was muted before, it stays muted. As with every unmuting, a limit for the volume must permit it.
 - **The limits are the same** as for a stored change, also **Maximum PEQ boost**.

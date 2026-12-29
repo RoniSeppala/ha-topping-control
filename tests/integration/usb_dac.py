@@ -108,14 +108,17 @@ BEFORE: dict[str, tuple[str | tuple[int, int, int], ...]] = {
 SERIAL = b"INVENTED-KLMNOPQRST".ljust(48, b"\0")
 OTHER_SERIAL = b"INVENTED-9876543210".ljust(48, b"\0")
 EMPTY = bytes(16)
-PEQ_REGISTERS = frozenset(
+# Eleven filters with five values for each channel, and the preamp. The device needs all
+# of them for a preview (inferred).
+PROFILE_VALUES = frozenset(
     {
-        *(0x1120, 0x110B, 0x110C, 0x110D, 0x110E, 0x7132, 0x7134, 0x7137),
-        # Ten filters with five values for each channel, and the preamp.
-        *(256 * band + sub for band in range(0x91, 0x9B) for sub in range(1, 11)),
+        *(256 * band + sub for band in range(0x91, 0x9C) for sub in range(1, 11)),
         *range(0x9C01, 0x9C05),
     }
 )
+PEQ_REGISTERS = PROFILE_VALUES | {
+    *(0x1120, 0x110B, 0x110C, 0x110D, 0x110E, 0x7132, 0x7134, 0x7137)
+}
 # The real device sends a report every 2 ms, so a program has read the old ones long
 # before 63 are waiting. This one is faster, and waits for the program instead.
 BURST = 30
@@ -128,6 +131,9 @@ PEQ_ON, HEARTBEAT = 0x7132, 0x7134
 PREVIEW = 0x7137
 # Verified: how long a preview lasts whose start is not repeated, in seconds.
 START_ALONE = 2.04
+# Verified: how long after the second start the device reports that it has accepted it, in
+# two parts.
+ACCEPTED_AFTER = (0.02, 0.09)
 # Verified: how long after these the end of a preview is reported.
 ENDED_BY_PEQ = 0.086
 ENDED_BY_SLOT = 0.142
@@ -304,7 +310,9 @@ class UsbDac:
         self.scratch = profile("", (1, 1, 60, 120, 7070))
         self.preview_parts: list[int] = []
         self.preview_questions = 0
-        # Ends a preview that was started only once.
+        # What was written since the first start.
+        self.filled: set[int] = set()
+        # Ends a preview that was not started twice, with all values in between.
         self.alone: asyncio.TimerHandle | None = None
         # Whether the preview has turned the PEQ on.
         self.turned_on = False
@@ -487,18 +495,32 @@ class UsbDac:
     def start_preview(self, numbers: tuple[int, int, int]) -> None:
         """Start a preview, which lasts only if this is done twice.
 
-        Seen once: it turns the PEQ on, and the end turns it off again.
+        Verified: with 104 values in between, the device only repeats the second start,
+        and ends the preview as if there had been none. With 114 it accepts it. Seen
+        once: a start turns the PEQ on, and the end turns it off again.
         """
         if not self.peq_on:
             self.peq_on = 1
             self.turned_on = True
         again, self.preview = self.preview == numbers, numbers
+        if again and not self.filled >= PROFILE_VALUES:
+            self.report_preview()
+            return
         if self.alone is not None:
             self.alone.cancel()
             self.alone = None
         if again:
-            self.send(*self.after_preview_change())
+            first, *others = self.after_preview_change()
+            self.later(ACCEPTED_AFTER[0], self.send, first)
+
+            def accepted() -> None:
+                # Otherwise the reports of the end have come instead.
+                if self.preview == numbers:
+                    self.send(*others)
+
+            self.later(ACCEPTED_AFTER[1], accepted)
             return
+        self.filled = set()
         self.send(report(PEQ_ON, self.peq_on), *self.preview_reports())
 
         def end() -> None:
@@ -622,6 +644,8 @@ class UsbDac:
         self.send(report(register, value))
         if not self.stores():
             return
+        if self.previewing:
+            self.filled.add(register)
         self.held[register] = value
         if register > 0x9C00:
             if register % 2:

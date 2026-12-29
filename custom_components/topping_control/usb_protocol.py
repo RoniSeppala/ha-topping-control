@@ -89,6 +89,8 @@ _PROFILE_SIZE, _NEW_PROFILE_SIZE = 78, 74
 _NAME_BYTES = 15
 _LEFT_FILTERS, _RIGHT_FILTERS = 8, 41
 _FIR = 3
+# The registers of the eleventh filter begin with this.
+LAST_BAND = 0x91 + FILTERS
 
 _NAME_RECORDS = range(1, 9)
 # The records of SETTINGS that are numbers, by their name over Bluetooth.
@@ -345,6 +347,10 @@ PEQ_REPORTS = frozenset({0x1204})
 # Recorded with the end of a preview, which standby causes, and which can happen at any
 # time. They contain no setting: the first one only tells which channels are edited.
 PREVIEW_REPORTS = PEQ_REPORTS | {0x1112}
+# Recorded: the device reports these before the state of a preview when it has accepted the
+# repeated start, 14 of 14 times. The end of a preview has the same reports, but the active
+# profile comes before them, 17 of 17 times.
+_ACCEPTED = (0x1112, 0x1204)
 SIDE_REPORTS: Mapping[int, frozenset[int]] = MappingProxyType(
     {
         0x7101: frozenset({0x1114, 0x712A}),
@@ -402,6 +408,8 @@ class PreviewReport:
     """What the device says about a preview, or None if that cannot be read."""
 
     state: PreviewState | None
+    # Whether it plays from now on until it is ended.
+    accepted: bool = False
 
 
 type UsbMessage = (
@@ -558,8 +566,8 @@ def _group_values(group: Group, data: Mapping[str, Any]) -> list[tuple[int, int]
 def _present(group: Group, state: PeqState | None) -> dict[str, int]:
     """Return the values that a filter or preamp has now, as checked arguments."""
     band, side = group
-    if state is None or band == 0x91 + FILTERS:
-        # The eleventh filter is never written.
+    if state is None or band == LAST_BAND:
+        # The eleventh filter is never written to a stored profile.
         raise ProtocolError("invalid_command", "Unknown value held by the device")
     channel = state.right if side else state.left
     data = {"peq_index": state.slot - 1}
@@ -629,6 +637,15 @@ def _filter_numbers(item: Mapping[str, int]) -> tuple[int, int, int]:
 
 # The filter 11, which the device does not use, as it was written.
 _LAST_FILTER = {"enable": 0, "type": 1, "gain": 0, "frequency": 1000, "q_val": 7070}
+# The same in a preview, as the web tool of TOPPING was recorded.
+_LAST_PREVIEW_FILTER = {**_LAST_FILTER, "frequency": 632}
+# If a start is interrupted, these change nothing that can be heard. No edit replaces
+# them, so they would otherwise prevent all of them.
+_HARMLESS = frozenset(
+    value
+    for side in (0, 1)
+    for value in _group_values((LAST_BAND, side), _LAST_PREVIEW_FILTER)
+)
 
 
 def _new_profile(data: Mapping[str, Any]) -> UsbWrite:
@@ -742,12 +759,17 @@ def read_preview(numbers: Sequence[int]) -> PreviewState | None:
 def preview_writes(state: PeqState) -> list[UsbWrite]:
     """Return all filters and preamps of a profile, with the preamps first.
 
-    They go into the preview only while one is active. Otherwise they are stored.
+    They go into the preview only while one is active. Otherwise they are stored. The
+    eleventh filter, which is off, is written nowhere else. Without it, the device did
+    not accept the start.
     """
-    groups = [(band, side) for band in (0x9C, *range(0x91, 0x9B)) for side in (0, 1)]
+    groups = [(band, side) for band in (0x9C, *range(0x91, 0x9C)) for side in (0, 1)]
     result = []
     for group in groups:
-        values = _group_values(group, _present(group, state))
+        last = group[0] == LAST_BAND
+        values = _group_values(
+            group, _LAST_PREVIEW_FILTER if last else _present(group, state)
+        )
         result.append(
             UsbWrite(
                 # As verified for the filters of a stored profile.
@@ -934,11 +956,15 @@ class UsbDecoder:
         self.upload_reports = 0
         # The active profile can follow a selection by somebody else this many times.
         self._following = 0
-        # The numbers of a preview that are arriving.
+        # The numbers of a preview that are arriving, and what was reported since the last
+        # ones that can tell why they are.
         self._preview: list[int] = []
+        self._before_preview: list[int] = []
         # The filters and preamps with a value that the device may still hold back. The
         # caller keeps them for the next connection.
         self.held: set[Group] = set()
+        # The start of a preview was written on this connection.
+        self.fills_preview = False
 
     def expect(
         self, register: int, value: int, before: Iterable[tuple[int, int]] = ()
@@ -1040,6 +1066,8 @@ class UsbDecoder:
         """
         messages: list[UsbMessage] = []
         self._preview = []
+        # The report that tells an end from a start may be missing.
+        self._before_preview = [0]
         if self._position is not None:
             self._position = None
             self._records.clear()
@@ -1088,6 +1116,9 @@ class UsbDecoder:
         # Another program can make the device repeat a request, with its own opcode.
         if record is None or record.opcode != _FROM_DEVICE:
             return None
+        if record.register in (_ACTIVE_PROFILE, *_ACCEPTED):
+            # One more than an accepted start has, so that more never look like it.
+            self._before_preview = [*self._before_preview, record.register][-3:]
         place = (record.register, record.count, record.index)
         if self._position is not None and place == _REPLY[self._position]:
             return self._add(record, self._position)
@@ -1126,7 +1157,11 @@ class UsbDecoder:
         if len(self._preview) < _PREVIEW_SIZE:
             return None
         numbers, self._preview = self._preview, []
-        return PreviewReport(read_preview(numbers))
+        before, self._before_preview = self._before_preview, []
+        state = read_preview(numbers)
+        return PreviewReport(
+            state, state is not None and state.active and before == [*_ACCEPTED]
+        )
 
     def _add_profile(self, record: Record) -> PeqReply | SupersededProfiles | None:
         """Collect an upload, which is complete and in order, or is none."""
@@ -1208,7 +1243,7 @@ class UsbDecoder:
             # During an upload, it is reported but perhaps not stored.
             if on and not self._arriving:
                 self.held.discard(group)
-            else:
+            elif not (self.fills_preview and change in _HARMLESS):
                 self.held.add(group)
         if self._matches(self._written, change):
             self._written = None
