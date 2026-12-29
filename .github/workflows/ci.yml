@@ -44,13 +44,23 @@ jobs:
             - run: git diff --exit-code --stat HEAD
 
     home-assistant:
-        name: Home Assistant (Linux)
+        name: Home Assistant (part ${{ matrix.part }})
         runs-on: ubuntu-latest
         timeout-minutes: 20
         permissions:
             contents: read
         env:
             UV_PROJECT_ENVIRONMENT: .venv-ha
+        strategy:
+            fail-fast: false
+            matrix:
+                # Every file of tests/integration once, balanced by the time that it takes.
+                # A repository test fails if a file is missing or in two parts.
+                include:
+                    - { part: 1, files: "test_control.py test_enabled_choices.py test_option_values.py test_peq.py test_status_sensors.py test_transport.py test_usb_gaps.py test_usb_mode.py" }
+                    - { part: 2, files: "test_config_flow.py test_failover.py test_lifecycle.py test_lost_proxy.py test_persistent.py test_save_scene.py test_usb_peq.py" }
+                    - { part: 3, files: "test_connection.py test_input_level.py test_media.py test_peq_profiles.py test_queue.py test_recall.py test_requests.py" }
+                    - { part: 4, files: "test_dac_mode.py test_diagnostics.py test_frontend.py test_interrupted.py test_issues.py test_local_adapter.py test_peq_edit.py test_usb_link.py test_usb_setup.py" }
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
@@ -65,8 +75,67 @@ jobs:
                   uv run --locked --group ha-test python --version
                   uv run --locked --group ha-test mypy --version
                   uv run --locked --group ha-test pytest --version
+            - name: Integration tests
+              env:
+                  FILES: ${{ matrix.files }}
+                  COVERAGE_FILE: .coverage.${{ matrix.part }}
+              run: |
+                  read -ra files <<< "$FILES"
+                  uv run --locked --group ha-test coverage run -m pytest -p no:respx -o asyncio_mode=auto --durations=25 "${files[@]/#/tests/integration/}"
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: coverage-${{ matrix.part }}
+                  path: .coverage.${{ matrix.part }}
+                  include-hidden-files: true
+                  if-no-files-found: error
+                  overwrite: true
+                  retention-days: 7
+            - run: git diff --exit-code --stat HEAD
+
+    home-assistant-types:
+        name: Home Assistant types
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: read
+        env:
+            UV_PROJECT_ENVIRONMENT: .venv-ha
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+              with:
+                  version: "0.13.17"
+                  enable-cache: false
+            - run: uv sync --locked --group ha-test
             - run: uv run --locked --group ha-test mypy custom_components tests/integration
-            - run: uv run --locked --group ha-test coverage run -m pytest -p no:respx -o asyncio_mode=auto tests/integration
+            - run: git diff --exit-code --stat HEAD
+
+    home-assistant-coverage:
+        name: Home Assistant coverage
+        needs: home-assistant
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: read
+        env:
+            UV_PROJECT_ENVIRONMENT: .venv-ha
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+              with:
+                  version: "0.13.17"
+                  enable-cache: false
+            - run: uv sync --locked --group ha-test
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  pattern: coverage-*
+                  merge-multiple: true
+            # Every part by name, because a missing one must fail.
+            - run: uv run --locked --group ha-test coverage combine .coverage.1 .coverage.2 .coverage.3 .coverage.4
             - run: uv run --locked --group ha-test coverage report
             - run: git diff --exit-code --stat HEAD
 
@@ -135,11 +204,11 @@ jobs:
         permissions:
             contents: read
         env:
-            HASSFEST_IMAGE: ghcr.io/home-assistant/hassfest:2026.12.3@sha256:26397c976eabb4f614cb11359c84afab05eb17c53b633a0ef4a891e00c5fdc94
-            LYCHEE_IMAGE: lycheeverse/lychee:0.23.0@sha256:fd798f8815ae442035aa8b84c71e894493507536cce7a55148a38cbe0f2ac42a
-            ACTIONLINT_IMAGE: rhysd/actionlint:1.7.7@sha256:887a259a5a534f3c4f36cb02dca341673c6089431057242cdc931e9f133147e9
-            ZIZMOR_IMAGE: ghcr.io/zizmorcore/zizmor:1.31.1@sha256:42d409dbb851d4c5d35a058cf042b828bea1e3f2884378c526eb0974780e18d9
-            GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks:v8.24.2@sha256:b5918eb91b8d2473cec722f066abb4352e4ffdc4ec9f4283ec143aba9ec9ebc4
+            HASSFEST_IMAGE: ghcr.io/home-assistant/hassfest:2026.12.4@sha256:5704adf8b90419c5ea971d6410e2eb06660bd10a6c0c962b4d5e8a2bd832aa9f
+            LYCHEE_IMAGE: lycheeverse/lychee:0.25.0@sha256:8ee9f98d9812310c5b20b14b8f805df0360acce988ea3cb50fcb3a6a8505643f
+            ACTIONLINT_IMAGE: rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+            ZIZMOR_IMAGE: ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516
+            GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
@@ -221,17 +290,19 @@ jobs:
         runs-on: ubuntu-latest
         timeout-minutes: 5
         permissions: {}
-        needs: [native, home-assistant, frontend, browser, repository, hacs]
+        needs: [native, home-assistant, home-assistant-types, home-assistant-coverage, frontend, browser, repository, hacs]
         if: ${{ always() }}
         steps:
             - name: Require every mandatory job to succeed
               env:
                   NATIVE: ${{ needs.native.result }}
                   HOME_ASSISTANT: ${{ needs.home-assistant.result }}
+                  HOME_ASSISTANT_TYPES: ${{ needs.home-assistant-types.result }}
+                  HOME_ASSISTANT_COVERAGE: ${{ needs.home-assistant-coverage.result }}
                   FRONTEND: ${{ needs.frontend.result }}
                   BROWSER: ${{ needs.browser.result }}
                   REPOSITORY: ${{ needs.repository.result }}
                   HACS: ${{ needs.hacs.result }}
               run: |
-                  printf 'Native: %s\nHome Assistant: %s\nCard: %s\nBrowser: %s\nRepository: %s\nHACS: %s\n' "$NATIVE" "$HOME_ASSISTANT" "$FRONTEND" "$BROWSER" "$REPOSITORY" "$HACS"
-                  test "$NATIVE" = success && test "$HOME_ASSISTANT" = success && test "$FRONTEND" = success && test "$BROWSER" = success && test "$REPOSITORY" = success && test "$HACS" = success
+                  printf 'Native: %s\nHome Assistant: %s\nHome Assistant types: %s\nHome Assistant coverage: %s\nCard: %s\nBrowser: %s\nRepository: %s\nHACS: %s\n' "$NATIVE" "$HOME_ASSISTANT" "$HOME_ASSISTANT_TYPES" "$HOME_ASSISTANT_COVERAGE" "$FRONTEND" "$BROWSER" "$REPOSITORY" "$HACS"
+                  test "$NATIVE" = success && test "$HOME_ASSISTANT" = success && test "$HOME_ASSISTANT_TYPES" = success && test "$HOME_ASSISTANT_COVERAGE" = success && test "$FRONTEND" = success && test "$BROWSER" = success && test "$REPOSITORY" = success && test "$HACS" = success
