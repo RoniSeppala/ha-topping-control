@@ -24,6 +24,16 @@
                     "address": "Všetky zariadenia DX5 II, ktoré sú teraz pre Home Assistant dosiahnuteľné cez Bluetooth, s ich adresou Bluetooth."
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "Vyberte TOPPING DX5 II",
+                "description": "DX5 II je už nastavený cez USB. Ak je to ten istý DAC, nepridávajte ho znova: druhý záznam by mal vlastné limity hlasitosti. Namiesto toho vyberte v ponuke existujúceho záznamu „Rekonfigurácia“ a pridajte Bluetooth tam. Pokračujte iba vtedy, ak vyberiete iný DAC. Najprv zatvorte aplikáciu TOPPING. Home Assistant iba číta stav zariadenia, kým v možnostiach nepovolíte ovládanie zariadenia.",
+                "data": {
+                    "address": "Zariadenie"
+                },
+                "data_description": {
+                    "address": "Všetky zariadenia DX5 II, ktoré sú teraz pre Home Assistant dosiahnuteľné cez Bluetooth, s ich adresou Bluetooth."
+                }
+            },
             "bluetooth_confirm": {
                 "title": "Potvrdiť TOPPING DX5 II",
                 "description": "Pridať DX5 II s adresou Bluetooth {address}? Najprv zatvorte aplikáciu TOPPING. Home Assistant iba číta stav zariadenia, kým v možnostiach nepovolíte ovládanie zariadenia."
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "Nastavenie DX5 II cez USB",
                 "description": "Pripojte DX5 II káblom USB k počítaču, na ktorom beží Home Assistant, a zapnite ho. K tomuto počítaču nesmie byť pripojený žiadny iný DX5 II. Home Assistant iba číta stav zariadenia, kým v možnostiach nepovolíte ovládanie zariadenia."
+            },
+            "usb_device_bluetooth": {
+                "title": "Nastavenie DX5 II cez USB",
+                "description": "DX5 II je už nastavený cez Bluetooth. Ak je to ten istý DAC, nepridávajte ho znova: druhý záznam by mal vlastné limity hlasitosti. Namiesto toho vyberte v ponuke existujúceho záznamu „Rekonfigurácia“ a pridajte USB tam. Pokračujte iba vtedy, ak chcete nastaviť iný DAC. Pripojte DX5 II káblom USB k počítaču, na ktorom beží Home Assistant, a zapnite ho. K tomuto počítaču nesmie byť pripojený žiadny iný DX5 II. Home Assistant iba číta stav zariadenia, kým v možnostiach nepovolíte ovládanie zariadenia."
             },
             "add_usb": {
                 "title": "Pridať USB k tomuto DX5 II",
@@ -112,7 +126,7 @@
                     "media_button": "Ovládanie médií"
                 },
                 "data_description": {
-                    "monitoring_enabled": "Ak je táto možnosť vypnutá, pripojenie Bluetooth je voľné, napríklad pre aplikáciu TOPPING, a všetky entity sú nedostupné.",
+                    "monitoring_enabled": "Ak je táto možnosť vypnutá, pripojenie k zariadeniu je voľné, napríklad pre aplikáciu TOPPING, a všetky entity sú nedostupné.",
                     "connection": "„Automaticky“ uprednostňuje USB a používa Bluetooth, kým USB nie je dostupné. „Automaticky“ a „Iba USB“ vyžadujú režim pripojenia „Trvalé pripojenie“. Pri režime „Nové pripojenie“ používa „Automaticky“ iba Bluetooth.",
                     "connection_mode": "„Trvalé pripojenie“ ukazuje väčšinu zmien okamžite a reaguje rýchlejšie, ale aplikácia TOPPING sa možno nebude môcť pripojiť. „Nové pripojenie“ sa pripája iba na prečítanie stavu alebo vykonanie zmeny.",
                     "polling_mode": "Ako často Home Assistant číta úplný stav zariadenia.",
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "Entita {entity_id} nemá položky, ktoré možno povoliť; vyberte jeden zo senzorov povolených vstupov, výstupov, filtrov PCM, slotov PEQ alebo predvolieb crossfeedu"},
         "no_peq": {"message": "{entity_id} nemá PEQ, ktorý by sa dal zmeniť; vyberte senzor „Maximálne zdôraznenie PEQ“"},
         "no_session": {"message": "Žiadna pripravená relácia ({code})"},
-        "operation_cancelled": {"message": "Operácia Bluetooth bola zrušená ({code})"},
+        "operation_cancelled": {"message": "Operácia bola zrušená ({code})"},
         "peq_boost_exceeded": {"message": "Táto zmena by zvýšila zdôraznenie PEQ na {boost} dB. Možnosti integrácie povoľujú najviac {maximum} dB, takže sa nič nezmenilo"},
         "peq_boost_unknown": {"message": "Zdôraznenie PEQ po tejto zmene by bolo neznáme, takže sa nič nezmenilo"},
         "peq_channels_differ": {"message": "Ľavý a pravý kanál sa líšia, preto meňte vždy iba jeden z nich"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "Predvoľby S nie sú aktívne"},
         "safety_status_expired": {"message": "Platnosť bezpečnostného stavu ovládania vypršala ({code})"},
         "session_changed": {"message": "Relácia sa zmenila ({code})"},
-        "session_ended": {"message": "Relácia Bluetooth sa skončila ({code})"},
+        "session_ended": {"message": "Relácia sa skončila ({code})"},
         "session_lost": {"message": "Počiatočná relácia sa stratila ({code})"},
         "setting_under_mute": {"message": "Zmena tohto nastavenia počas stlmenia nie je overená"},
         "standby_requested": {"message": "Neodoslané, pretože bol vyžiadaný pohotovostný režim"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "Načítavanie stavu stále prebieha"},
         "stays_muted": {"message": "Zariadenie zostáva stlmené: {error}"},
         "too_many_waiting": {"message": "Čaká príliš veľa zmien"},
-        "transaction_failed": {"message": "Transakcia Bluetooth zlyhala ({code})"},
+        "transaction_failed": {"message": "Transakcia zlyhala ({code})"},
         "transition_not_confirmed": {"message": "Zmena stavu napájania nebola potvrdená ({code})"},
         "unexpected_model": {"message": "Neočakávaný model zariadenia ({code})"},
         "unexpected_setting": {"message": "Neočakávané nastavenie ovládania: {field} (očakávané: {expected}, nahlásené: {reported})"},

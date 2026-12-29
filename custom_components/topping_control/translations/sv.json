@@ -24,6 +24,16 @@
                     "address": "Alla DX5 II som Home Assistant kan nå via Bluetooth just nu, med deras Bluetooth-adress."
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "Välj en TOPPING DX5 II",
+                "description": "En DX5 II är redan inställd över USB. Om det här är samma DAC ska du inte lägga till den igen: den andra posten skulle få egna volymgränser. Välj i stället ”Konfigurera om” i menyn för den befintliga posten för att lägga till Bluetooth där. Fortsätt bara om du väljer en annan DAC. Stäng TOPPING-appen först. Home Assistant läser bara av enhetens status tills du aktiverar enhetsstyrning i alternativen.",
+                "data": {
+                    "address": "Enhet"
+                },
+                "data_description": {
+                    "address": "Alla DX5 II som Home Assistant kan nå via Bluetooth just nu, med deras Bluetooth-adress."
+                }
+            },
             "bluetooth_confirm": {
                 "title": "Bekräfta TOPPING DX5 II",
                 "description": "Vill du lägga till DX5 II med Bluetooth-adressen {address}? Stäng TOPPING-appen först. Home Assistant läser bara av enhetens status tills du aktiverar enhetsstyrning i alternativen."
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "Ställ in DX5 II över USB",
                 "description": "Anslut DX5 II med en USB-kabel till datorn som kör Home Assistant och slå på den. Ingen annan DX5 II får vara ansluten till den här datorn. Home Assistant läser bara av enhetens status tills du aktiverar enhetsstyrning i alternativen."
+            },
+            "usb_device_bluetooth": {
+                "title": "Ställ in DX5 II över USB",
+                "description": "En DX5 II är redan inställd över Bluetooth. Om det här är samma DAC ska du inte lägga till den igen: den andra posten skulle få egna volymgränser. Välj i stället ”Konfigurera om” i menyn för den befintliga posten för att lägga till USB där. Fortsätt bara om du vill ställa in en annan DAC. Anslut DX5 II med en USB-kabel till datorn som kör Home Assistant och slå på den. Ingen annan DX5 II får vara ansluten till den här datorn. Home Assistant läser bara av enhetens status tills du aktiverar enhetsstyrning i alternativen."
             },
             "add_usb": {
                 "title": "Lägg till USB för den här DX5 II",
@@ -112,7 +126,7 @@
                     "media_button": "Mediestyrning"
                 },
                 "data_description": {
-                    "monitoring_enabled": "Om detta är avstängt är Bluetooth-anslutningen ledig, till exempel för TOPPING-appen, och alla entiteter är otillgängliga.",
+                    "monitoring_enabled": "Om detta är avstängt är anslutningen till enheten ledig, till exempel för TOPPING-appen, och alla entiteter är otillgängliga.",
                     "connection": "”Automatisk” föredrar USB och använder Bluetooth medan USB inte är tillgängligt. ”Automatisk” och ”Endast USB” kräver anslutningsläget ”Beständig anslutning”. Med ”Ny anslutning varje gång” använder ”Automatisk” bara Bluetooth.",
                     "connection_mode": "”Beständig anslutning” visar de flesta ändringar direkt och reagerar snabbare, men TOPPING-appen kanske inte kan ansluta. ”Ny anslutning varje gång” ansluter bara för att läsa av status eller göra en ändring.",
                     "polling_mode": "Hur ofta Home Assistant läser av enhetens fullständiga status.",
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "{entity_id} har inga val att aktivera; välj en av sensorerna för aktiverade ingångar, utgångar, PCM-filter, PEQ-platser eller crossfeed-förinställningar"},
         "no_peq": {"message": "{entity_id} har ingen PEQ att ändra; välj sensorn ”Högsta PEQ-höjning”"},
         "no_session": {"message": "Ingen session är redo ({code})"},
-        "operation_cancelled": {"message": "Bluetooth-åtgärden avbröts ({code})"},
+        "operation_cancelled": {"message": "Åtgärden avbröts ({code})"},
         "peq_boost_exceeded": {"message": "Den här ändringen skulle öka PEQ-höjningen till {boost} dB. Integrationens alternativ tillåter högst {maximum} dB, så ingenting ändrades"},
         "peq_boost_unknown": {"message": "PEQ-höjningen efter den här ändringen skulle vara okänd, så ingenting ändrades"},
         "peq_channels_differ": {"message": "Vänster och höger kanal skiljer sig åt, så ändra bara en av dem åt gången"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "S-förinställningarna är inte aktiva"},
         "safety_status_expired": {"message": "Säkerhetsstatusen för styrning har gått ut ({code})"},
         "session_changed": {"message": "Sessionen har ändrats ({code})"},
-        "session_ended": {"message": "Bluetooth-sessionen avslutades ({code})"},
+        "session_ended": {"message": "Sessionen avslutades ({code})"},
         "session_lost": {"message": "Den första sessionen bröts ({code})"},
         "setting_under_mute": {"message": "Ändring av den här inställningen i tystat läge är inte verifierad"},
         "standby_requested": {"message": "Skickades inte, eftersom viloläge har begärts"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "Statusavläsningen pågår fortfarande"},
         "stays_muted": {"message": "Enheten förblir tystad: {error}"},
         "too_many_waiting": {"message": "För många ändringar väntar"},
-        "transaction_failed": {"message": "Bluetooth-transaktionen misslyckades ({code})"},
+        "transaction_failed": {"message": "Transaktionen misslyckades ({code})"},
         "transition_not_confirmed": {"message": "Påslagningen eller övergången till viloläge bekräftades inte ({code})"},
         "unexpected_model": {"message": "Oväntad enhetsmodell ({code})"},
         "unexpected_setting": {"message": "Oväntad inställning för styrning: {field} (förväntat värde: {expected}, rapporterat värde: {reported})"},

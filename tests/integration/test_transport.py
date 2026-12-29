@@ -188,7 +188,7 @@ async def test_connection_failure_and_slots(
     ):
         simulation.connect.side_effect = error
         with pytest.raises(
-            transport.CommunicationError, match="Bluetooth transaction failed"
+            transport.CommunicationError, match="Transaction failed"
         ) as failure:
             await transport.async_get_status(hass, ADDRESS)
         assert failure.value.stage == "connect"
@@ -400,7 +400,7 @@ async def test_backend_cancelled_operation_is_recoverable(
     simulation.configure = lambda gatt: setattr(
         gatt.client.write_gatt_char, "side_effect", asyncio.CancelledError()
     )
-    with pytest.raises(transport.CommunicationError, match="operation cancelled"):
+    with pytest.raises(transport.CommunicationError, match="Operation cancelled"):
         await transport.async_get_status(hass, ADDRESS)
     simulation.clients[0].assert_released()
     simulation.configure = lambda _: None

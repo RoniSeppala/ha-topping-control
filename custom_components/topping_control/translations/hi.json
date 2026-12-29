@@ -24,6 +24,16 @@
                     "address": "वे सभी DX5 II जिन तक Home Assistant अभी Bluetooth से पहुँच सकता है, उनके Bluetooth पते के साथ।"
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "TOPPING DX5 II चुनें",
+                "description": "एक DX5 II पहले से USB पर सेट अप है। अगर यह वही DAC है, तो इसे दोबारा न जोड़ें: दूसरी प्रविष्टि की अपनी अलग वॉल्यूम सीमाएँ होंगी। इसके बजाय, वहाँ Bluetooth जोड़ने के लिए मौजूदा प्रविष्टि के मेन्यू में “Reconfigure” चुनें। आगे तभी बढ़ें जब आप कोई दूसरा DAC चुनें। पहले TOPPING ऐप बंद करें। जब तक आप विकल्पों में डिवाइस नियंत्रण चालू नहीं करते, Home Assistant डिवाइस की सिर्फ़ स्थिति पढ़ता है।",
+                "data": {
+                    "address": "डिवाइस"
+                },
+                "data_description": {
+                    "address": "वे सभी DX5 II जिन तक Home Assistant अभी Bluetooth से पहुँच सकता है, उनके Bluetooth पते के साथ।"
+                }
+            },
             "bluetooth_confirm": {
                 "title": "TOPPING DX5 II की पुष्टि करें",
                 "description": "Bluetooth पते {address} वाला DX5 II जोड़ें? पहले TOPPING ऐप बंद करें। जब तक आप विकल्पों में डिवाइस नियंत्रण चालू नहीं करते, Home Assistant डिवाइस की सिर्फ़ स्थिति पढ़ता है।"
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "USB के ज़रिए DX5 II सेट अप करें",
                 "description": "DX5 II को USB केबल से उस कंप्यूटर से जोड़ें जिस पर Home Assistant चलता है, और उसे चालू करें। इस कंप्यूटर से कोई दूसरा DX5 II जुड़ा नहीं होना चाहिए। जब तक आप विकल्पों में डिवाइस नियंत्रण चालू नहीं करते, Home Assistant डिवाइस की सिर्फ़ स्थिति पढ़ता है।"
+            },
+            "usb_device_bluetooth": {
+                "title": "USB के ज़रिए DX5 II सेट अप करें",
+                "description": "एक DX5 II पहले से Bluetooth पर सेट अप है। अगर यह वही DAC है, तो इसे दोबारा न जोड़ें: दूसरी प्रविष्टि की अपनी अलग वॉल्यूम सीमाएँ होंगी। इसके बजाय, वहाँ USB जोड़ने के लिए मौजूदा प्रविष्टि के मेन्यू में “Reconfigure” चुनें। आगे तभी बढ़ें जब आप कोई दूसरा DAC सेट अप करना चाहते हों। DX5 II को USB केबल से उस कंप्यूटर से जोड़ें जिस पर Home Assistant चलता है, और उसे चालू करें। इस कंप्यूटर से कोई दूसरा DX5 II जुड़ा नहीं होना चाहिए। जब तक आप विकल्पों में डिवाइस नियंत्रण चालू नहीं करते, Home Assistant डिवाइस की सिर्फ़ स्थिति पढ़ता है।"
             },
             "add_usb": {
                 "title": "इस DX5 II में USB जोड़ें",
@@ -112,7 +126,7 @@
                     "media_button": "मीडिया नियंत्रण"
                 },
                 "data_description": {
-                    "monitoring_enabled": "इसके बंद रहने पर Bluetooth कनेक्शन खाली रहता है, जैसे TOPPING ऐप के लिए, और सभी एंटिटी अनुपलब्ध रहती हैं।",
+                    "monitoring_enabled": "इसके बंद रहने पर डिवाइस से कनेक्शन खाली रहता है, जैसे TOPPING ऐप के लिए, और सभी एंटिटी अनुपलब्ध रहती हैं।",
                     "connection": "“स्वचालित” USB को प्राथमिकता देता है, और जब USB उपलब्ध न हो तो Bluetooth इस्तेमाल करता है। “स्वचालित” और “सिर्फ़ USB” के लिए कनेक्शन मोड “स्थायी कनेक्शन” ज़रूरी है। “हर बार नया कनेक्शन” के साथ “स्वचालित” सिर्फ़ Bluetooth इस्तेमाल करता है।",
                     "connection_mode": "“स्थायी कनेक्शन” ज़्यादातर बदलाव तुरंत दिखाता है और ज़्यादा तेज़ी से प्रतिक्रिया देता है, लेकिन हो सकता है कि TOPPING ऐप कनेक्ट न हो पाए। “हर बार नया कनेक्शन” सिर्फ़ स्थिति पढ़ने या बदलाव करने के लिए कनेक्ट करता है।",
                     "polling_mode": "Home Assistant कितनी बार डिवाइस की पूरी स्थिति पढ़ता है।",
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "{entity_id} में सक्षम करने के लिए कोई विकल्प नहीं है; सक्षम इनपुट, आउटपुट, PCM फ़िल्टर, PEQ स्लॉट या क्रॉसफ़ीड प्रीसेट वाला कोई सेंसर चुनें"},
         "no_peq": {"message": "{entity_id} में बदलने के लिए कोई PEQ नहीं है; सेंसर “PEQ का अधिकतम बूस्ट” चुनें"},
         "no_session": {"message": "कोई सेशन तैयार नहीं है ({code})"},
-        "operation_cancelled": {"message": "Bluetooth ऑपरेशन रद्द हो गया ({code})"},
+        "operation_cancelled": {"message": "ऑपरेशन रद्द हो गया ({code})"},
         "peq_boost_exceeded": {"message": "यह बदलाव PEQ बूस्ट को {boost} dB तक बढ़ा देता। इंटीग्रेशन के विकल्प अधिकतम {maximum} dB की अनुमति देते हैं, इसलिए कुछ भी नहीं बदला गया"},
         "peq_boost_unknown": {"message": "इस बदलाव के बाद PEQ बूस्ट अज्ञात होता, इसलिए कुछ भी नहीं बदला गया"},
         "peq_channels_differ": {"message": "बायाँ और दायाँ चैनल अलग हैं, इसलिए एक बार में उनमें से सिर्फ़ एक को बदलें"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "S प्रीसेट सक्रिय नहीं हैं"},
         "safety_status_expired": {"message": "नियंत्रण की सुरक्षा स्थिति का समय समाप्त हो गया ({code})"},
         "session_changed": {"message": "सेशन बदल गया ({code})"},
-        "session_ended": {"message": "Bluetooth सेशन समाप्त हो गया ({code})"},
+        "session_ended": {"message": "सेशन समाप्त हो गया ({code})"},
         "session_lost": {"message": "शुरुआती सेशन टूट गया ({code})"},
         "setting_under_mute": {"message": "म्यूट रहते हुए यह सेटिंग बदलने की जाँच नहीं हुई है"},
         "standby_requested": {"message": "नहीं भेजा गया, क्योंकि स्टैंडबाय का अनुरोध किया गया था"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "स्थिति अभी भी प्राप्त की जा रही है"},
         "stays_muted": {"message": "डिवाइस म्यूट ही रहेगा: {error}"},
         "too_many_waiting": {"message": "बहुत ज़्यादा बदलाव इंतज़ार में हैं"},
-        "transaction_failed": {"message": "Bluetooth ट्रांज़ैक्शन विफल रहा ({code})"},
+        "transaction_failed": {"message": "ट्रांज़ैक्शन विफल रहा ({code})"},
         "transition_not_confirmed": {"message": "पावर के बदलाव की पुष्टि नहीं हुई ({code})"},
         "unexpected_model": {"message": "अनपेक्षित डिवाइस मॉडल ({code})"},
         "unexpected_setting": {"message": "अनपेक्षित नियंत्रण सेटिंग: {field} (अपेक्षित {expected}, मिला {reported})"},

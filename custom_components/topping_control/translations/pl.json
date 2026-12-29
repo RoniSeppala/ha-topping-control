@@ -24,6 +24,16 @@
                     "address": "Wszystkie urządzenia DX5 II, które są teraz w zasięgu Home Assistant przez Bluetooth, wraz z ich adresami Bluetooth."
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "Wybierz TOPPING DX5 II",
+                "description": "Jeden DX5 II jest już skonfigurowany przez USB. Jeśli to ten sam DAC, nie dodawaj go ponownie: drugi wpis miałby własne limity głośności. Zamiast tego wybierz „Rekonfiguracja” w menu istniejącego wpisu, aby dodać tam Bluetooth. Kontynuuj tylko wtedy, gdy wybierasz inny DAC. Najpierw zamknij aplikację TOPPING. Home Assistant tylko odczytuje stan urządzenia, dopóki nie włączysz sterowania urządzeniem w opcjach.",
+                "data": {
+                    "address": "Urządzenie"
+                },
+                "data_description": {
+                    "address": "Wszystkie urządzenia DX5 II, które są teraz w zasięgu Home Assistant przez Bluetooth, wraz z ich adresami Bluetooth."
+                }
+            },
             "bluetooth_confirm": {
                 "title": "Potwierdź TOPPING DX5 II",
                 "description": "Dodać DX5 II z adresem Bluetooth {address}? Najpierw zamknij aplikację TOPPING. Home Assistant tylko odczytuje stan urządzenia, dopóki nie włączysz sterowania urządzeniem w opcjach."
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "Skonfiguruj DX5 II przez USB",
                 "description": "Połącz DX5 II kablem USB z komputerem, na którym działa Home Assistant, i włącz go. Do tego komputera nie może być podłączony żaden inny DX5 II. Home Assistant tylko odczytuje stan urządzenia, dopóki nie włączysz sterowania urządzeniem w opcjach."
+            },
+            "usb_device_bluetooth": {
+                "title": "Skonfiguruj DX5 II przez USB",
+                "description": "Jeden DX5 II jest już skonfigurowany przez Bluetooth. Jeśli to ten sam DAC, nie dodawaj go ponownie: drugi wpis miałby własne limity głośności. Zamiast tego wybierz „Rekonfiguracja” w menu istniejącego wpisu, aby dodać tam USB. Kontynuuj tylko wtedy, gdy chcesz skonfigurować inny DAC. Połącz DX5 II kablem USB z komputerem, na którym działa Home Assistant, i włącz go. Do tego komputera nie może być podłączony żaden inny DX5 II. Home Assistant tylko odczytuje stan urządzenia, dopóki nie włączysz sterowania urządzeniem w opcjach."
             },
             "add_usb": {
                 "title": "Dodaj USB do tego DX5 II",
@@ -112,7 +126,7 @@
                     "media_button": "Sterowanie multimediami"
                 },
                 "data_description": {
-                    "monitoring_enabled": "Jeśli ta opcja jest wyłączona, połączenie Bluetooth jest wolne, na przykład dla aplikacji TOPPING, a wszystkie encje są niedostępne.",
+                    "monitoring_enabled": "Jeśli ta opcja jest wyłączona, połączenie z urządzeniem jest wolne, na przykład dla aplikacji TOPPING, a wszystkie encje są niedostępne.",
                     "connection": "„Automatycznie” preferuje USB, a gdy USB jest niedostępne, używa Bluetooth. „Automatycznie” i „Tylko USB” wymagają trybu połączenia „Stałe połączenie”. Przy ustawieniu „Nowe połączenie” opcja „Automatycznie” używa tylko Bluetooth.",
                     "connection_mode": "„Stałe połączenie” od razu pokazuje większość zmian i szybciej reaguje, ale aplikacja TOPPING może nie móc się połączyć. „Nowe połączenie” łączy się tylko po to, aby odczytać stan lub wprowadzić zmianę.",
                     "polling_mode": "Jak często Home Assistant odczytuje pełny stan urządzenia.",
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "Encja {entity_id} nie ma pozycji do włączenia; wybierz jeden z sensorów włączonych wejść, wyjść, filtrów PCM, slotów PEQ lub presetów crossfeed"},
         "no_peq": {"message": "{entity_id} nie ma PEQ, który można zmienić; wybierz sensor „Maksymalne podbicie PEQ”"},
         "no_session": {"message": "Brak gotowej sesji ({code})"},
-        "operation_cancelled": {"message": "Operacja Bluetooth została anulowana ({code})"},
+        "operation_cancelled": {"message": "Operacja została anulowana ({code})"},
         "peq_boost_exceeded": {"message": "Ta zmiana podniosłaby podbicie PEQ do {boost} dB. Opcje integracji pozwalają na najwyżej {maximum} dB, więc nic nie zostało zmienione"},
         "peq_boost_unknown": {"message": "Podbicie PEQ po tej zmianie byłoby nieznane, więc nic nie zostało zmienione"},
         "peq_channels_differ": {"message": "Lewy i prawy kanał różnią się, więc zmieniaj tylko jeden z nich naraz"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "Presety S nie są aktywne"},
         "safety_status_expired": {"message": "Stan bezpieczeństwa sterowania wygasł ({code})"},
         "session_changed": {"message": "Sesja się zmieniła ({code})"},
-        "session_ended": {"message": "Sesja Bluetooth została zakończona ({code})"},
+        "session_ended": {"message": "Sesja została zakończona ({code})"},
         "session_lost": {"message": "Utracono sesję początkową ({code})"},
         "setting_under_mute": {"message": "Zmiana tego ustawienia przy wyciszeniu nie została sprawdzona"},
         "standby_requested": {"message": "Nie wysłano, ponieważ zażądano trybu czuwania"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "Pobieranie stanu nadal trwa"},
         "stays_muted": {"message": "Urządzenie pozostaje wyciszone: {error}"},
         "too_many_waiting": {"message": "Zbyt wiele zmian oczekuje"},
-        "transaction_failed": {"message": "Transakcja Bluetooth nie powiodła się ({code})"},
+        "transaction_failed": {"message": "Transakcja nie powiodła się ({code})"},
         "transition_not_confirmed": {"message": "Nie potwierdzono zmiany stanu zasilania ({code})"},
         "unexpected_model": {"message": "Nieoczekiwany model urządzenia ({code})"},
         "unexpected_setting": {"message": "Nieoczekiwane ustawienie sterowania: {field} (oczekiwano: {expected}, zgłoszono: {reported})"},

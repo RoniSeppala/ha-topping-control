@@ -24,6 +24,16 @@
                     "address": "Chaque DX5 II que Home Assistant peut joindre actuellement en Bluetooth, avec son adresse Bluetooth."
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "Sélectionner un TOPPING DX5 II",
+                "description": "Un DX5 II est déjà configuré en USB. S’il s’agit du même DAC, ne l’ajoutez pas une nouvelle fois : la seconde entrée de configuration aurait ses propres limites de volume. Sélectionnez plutôt « Reconfigurer » dans le menu de l’entrée de configuration existante pour y ajouter le Bluetooth. Continuez uniquement si vous sélectionnez un autre DAC. Fermez d’abord l’application TOPPING. Home Assistant lit seulement l’état de l’appareil, tant que vous n’activez pas la commande de l’appareil dans les options.",
+                "data": {
+                    "address": "Appareil"
+                },
+                "data_description": {
+                    "address": "Chaque DX5 II que Home Assistant peut joindre actuellement en Bluetooth, avec son adresse Bluetooth."
+                }
+            },
             "bluetooth_confirm": {
                 "title": "Confirmer le TOPPING DX5 II",
                 "description": "Ajouter le DX5 II avec l’adresse Bluetooth {address} ? Fermez d’abord l’application TOPPING. Home Assistant lit seulement l’état de l’appareil, tant que vous n’activez pas la commande de l’appareil dans les options."
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "Configurer le DX5 II en USB",
                 "description": "Reliez le DX5 II avec un câble USB à l’ordinateur qui exécute Home Assistant, puis allumez-le. Aucun autre DX5 II ne doit être connecté à cet ordinateur. Home Assistant lit seulement l’état de l’appareil, tant que vous n’activez pas la commande de l’appareil dans les options."
+            },
+            "usb_device_bluetooth": {
+                "title": "Configurer le DX5 II en USB",
+                "description": "Un DX5 II est déjà configuré en Bluetooth. S’il s’agit du même DAC, ne l’ajoutez pas une nouvelle fois : la seconde entrée de configuration aurait ses propres limites de volume. Sélectionnez plutôt « Reconfigurer » dans le menu de l’entrée de configuration existante pour y ajouter l’USB. Continuez uniquement si vous voulez configurer un autre DAC. Reliez le DX5 II avec un câble USB à l’ordinateur qui exécute Home Assistant, puis allumez-le. Aucun autre DX5 II ne doit être connecté à cet ordinateur. Home Assistant lit seulement l’état de l’appareil, tant que vous n’activez pas la commande de l’appareil dans les options."
             },
             "add_usb": {
                 "title": "Ajouter l’USB à ce DX5 II",
@@ -112,7 +126,7 @@
                     "media_button": "Commande multimédia"
                 },
                 "data_description": {
-                    "monitoring_enabled": "Si cette option est désactivée, la connexion Bluetooth est libre, par exemple pour l’application TOPPING, et toutes les entités sont indisponibles.",
+                    "monitoring_enabled": "Si cette option est désactivée, la connexion à l’appareil est libre, par exemple pour l’application TOPPING, et toutes les entités sont indisponibles.",
                     "connection": "« Automatique » privilégie l’USB, et utilise le Bluetooth tant que l’USB n’est pas disponible. « Automatique » et « USB uniquement » nécessitent le mode de connexion « Connexion permanente ». Avec « Nouvelle connexion à chaque fois », « Automatique » utilise uniquement le Bluetooth.",
                     "connection_mode": "« Connexion permanente » affiche la plupart des changements immédiatement et réagit plus vite, mais l’application TOPPING peut ne pas réussir à se connecter. « Nouvelle connexion à chaque fois » se connecte uniquement pour lire l’état ou pour effectuer un changement.",
                     "polling_mode": "Fréquence à laquelle Home Assistant lit l’état complet de l’appareil.",
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "{entity_id} n’a aucun choix à activer ; sélectionnez l’un des capteurs des entrées, sorties, filtres PCM, emplacements PEQ ou préréglages de crossfeed activés"},
         "no_peq": {"message": "{entity_id} n’a aucun PEQ à modifier ; sélectionnez le capteur « Amplification maximale du PEQ »"},
         "no_session": {"message": "Aucune session prête ({code})"},
-        "operation_cancelled": {"message": "Opération Bluetooth annulée ({code})"},
+        "operation_cancelled": {"message": "Opération annulée ({code})"},
         "peq_boost_exceeded": {"message": "Cette modification ferait monter l’amplification du PEQ à {boost} dB. Les options de l’intégration autorisent au maximum {maximum} dB, donc rien n’a été modifié"},
         "peq_boost_unknown": {"message": "L’amplification du PEQ après cette modification serait inconnue, donc rien n’a été modifié"},
         "peq_channels_differ": {"message": "Le canal gauche et le canal droit sont différents, modifiez donc un seul canal à la fois"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "Les préréglages S ne sont pas actifs"},
         "safety_status_expired": {"message": "L’état de sécurité de la commande a expiré ({code})"},
         "session_changed": {"message": "La session a changé ({code})"},
-        "session_ended": {"message": "La session Bluetooth est terminée ({code})"},
+        "session_ended": {"message": "La session est terminée ({code})"},
         "session_lost": {"message": "La session initiale a été perdue ({code})"},
         "setting_under_mute": {"message": "Modifier ce réglage en sourdine n’est pas vérifié"},
         "standby_requested": {"message": "Non envoyé, car la mise en veille a été demandée"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "La lecture de l’état est encore active"},
         "stays_muted": {"message": "L’appareil reste en sourdine : {error}"},
         "too_many_waiting": {"message": "Trop de changements sont en attente"},
-        "transaction_failed": {"message": "La transaction Bluetooth a échoué ({code})"},
+        "transaction_failed": {"message": "La transaction a échoué ({code})"},
         "transition_not_confirmed": {"message": "Le passage en marche ou en veille n’a pas été confirmé ({code})"},
         "unexpected_model": {"message": "Modèle d’appareil inattendu ({code})"},
         "unexpected_setting": {"message": "Réglage de commande inattendu : {field} (attendu : {expected}, reçu : {reported})"},

@@ -24,6 +24,16 @@
                     "address": "Semua DX5 II yang boleh dicapai oleh Home Assistant melalui Bluetooth sekarang, berserta alamat Bluetooth masing-masing."
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "Pilih TOPPING DX5 II",
+                "description": "Sebuah DX5 II sudah disediakan melalui USB. Jika ini DAC yang sama, jangan tambahkannya sekali lagi: entri kedua akan mempunyai had kelantangannya sendiri. Sebaliknya, pilih “Reconfigure” dalam menu entri yang sedia ada untuk menambah Bluetooth di situ. Teruskan hanya jika anda memilih DAC yang lain. Tutup aplikasi TOPPING dahulu. Home Assistant hanya membaca status peranti sehingga anda mendayakan kawalan peranti dalam opsyen.",
+                "data": {
+                    "address": "Peranti"
+                },
+                "data_description": {
+                    "address": "Semua DX5 II yang boleh dicapai oleh Home Assistant melalui Bluetooth sekarang, berserta alamat Bluetooth masing-masing."
+                }
+            },
             "bluetooth_confirm": {
                 "title": "Sahkan TOPPING DX5 II",
                 "description": "Tambah DX5 II dengan alamat Bluetooth {address}? Tutup aplikasi TOPPING dahulu. Home Assistant hanya membaca status peranti sehingga anda mendayakan kawalan peranti dalam opsyen."
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "Sediakan DX5 II melalui USB",
                 "description": "Sambungkan DX5 II dengan kabel USB ke komputer yang menjalankan Home Assistant, dan hidupkannya. Tiada DX5 II lain boleh disambungkan ke komputer ini. Home Assistant hanya membaca status peranti sehingga anda mendayakan kawalan peranti dalam opsyen."
+            },
+            "usb_device_bluetooth": {
+                "title": "Sediakan DX5 II melalui USB",
+                "description": "Sebuah DX5 II sudah disediakan melalui Bluetooth. Jika ini DAC yang sama, jangan tambahkannya sekali lagi: entri kedua akan mempunyai had kelantangannya sendiri. Sebaliknya, pilih “Reconfigure” dalam menu entri yang sedia ada untuk menambah USB di situ. Teruskan hanya jika anda mahu menyediakan DAC yang lain. Sambungkan DX5 II dengan kabel USB ke komputer yang menjalankan Home Assistant, dan hidupkannya. Tiada DX5 II lain boleh disambungkan ke komputer ini. Home Assistant hanya membaca status peranti sehingga anda mendayakan kawalan peranti dalam opsyen."
             },
             "add_usb": {
                 "title": "Tambah USB pada DX5 II ini",
@@ -112,7 +126,7 @@
                     "media_button": "Kawalan media"
                 },
                 "data_description": {
-                    "monitoring_enabled": "Jika pilihan ini dimatikan, sambungan Bluetooth bebas digunakan, contohnya oleh aplikasi TOPPING, dan semua entiti tidak tersedia.",
+                    "monitoring_enabled": "Jika pilihan ini dimatikan, sambungan ke peranti bebas digunakan, contohnya oleh aplikasi TOPPING, dan semua entiti tidak tersedia.",
                     "connection": "“Automatik” mengutamakan USB, dan menggunakan Bluetooth selagi USB tidak tersedia. “Automatik” dan “USB sahaja” memerlukan mod sambungan “Sambungan berterusan”. Dengan “Sambungan baharu setiap kali”, “Automatik” hanya menggunakan Bluetooth.",
                     "connection_mode": "“Sambungan berterusan” menunjukkan kebanyakan perubahan dengan serta-merta dan bertindak balas lebih pantas, tetapi aplikasi TOPPING mungkin tidak dapat menyambung. “Sambungan baharu setiap kali” hanya menyambung untuk membaca status atau membuat perubahan.",
                     "polling_mode": "Kekerapan Home Assistant membaca status penuh peranti.",
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "{entity_id} tiada pilihan untuk didayakan; pilih salah satu penderia bagi input, output, penapis PCM, slot PEQ atau pratetap crossfeed yang didayakan"},
         "no_peq": {"message": "{entity_id} tidak mempunyai PEQ untuk diubah; pilih penderia “Penguatan maksimum PEQ”"},
         "no_session": {"message": "Tiada sesi yang sedia ({code})"},
-        "operation_cancelled": {"message": "Operasi Bluetooth dibatalkan ({code})"},
+        "operation_cancelled": {"message": "Operasi dibatalkan ({code})"},
         "peq_boost_exceeded": {"message": "Perubahan ini akan menaikkan penguatan PEQ kepada {boost} dB. Pilihan integrasi membenarkan paling banyak {maximum} dB, jadi tiada apa-apa yang diubah"},
         "peq_boost_unknown": {"message": "Penguatan PEQ selepas perubahan ini tidak akan diketahui, jadi tiada apa-apa yang diubah"},
         "peq_channels_differ": {"message": "Saluran kiri dan kanan berbeza, jadi ubah salah satu sahaja pada satu masa"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "Pratetap S tidak aktif"},
         "safety_status_expired": {"message": "Status keselamatan bagi kawalan telah luput ({code})"},
         "session_changed": {"message": "Sesi telah berubah ({code})"},
-        "session_ended": {"message": "Sesi Bluetooth telah tamat ({code})"},
+        "session_ended": {"message": "Sesi telah tamat ({code})"},
         "session_lost": {"message": "Sesi awal terputus ({code})"},
         "setting_under_mute": {"message": "Menukar tetapan ini semasa disenyapkan belum disahkan selamat"},
         "standby_requested": {"message": "Tidak dihantar kerana siap sedia telah diminta"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "Pengambilan status masih aktif"},
         "stays_muted": {"message": "Peranti kekal disenyapkan: {error}"},
         "too_many_waiting": {"message": "Terlalu banyak perubahan sedang menunggu"},
-        "transaction_failed": {"message": "Transaksi Bluetooth gagal ({code})"},
+        "transaction_failed": {"message": "Transaksi gagal ({code})"},
         "transition_not_confirmed": {"message": "Perubahan kuasa tidak disahkan ({code})"},
         "unexpected_model": {"message": "Model peranti tidak dijangka ({code})"},
         "unexpected_setting": {"message": "Tetapan kawalan tidak dijangka: {field} (dijangka {expected}, dilaporkan {reported})"},

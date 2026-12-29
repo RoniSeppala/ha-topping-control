@@ -24,6 +24,16 @@
                     "address": "All DX5 II, deen den Home Assistant grad iwwer Bluetooth erreeche kann, mat senger Bluetooth-Adress."
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "TOPPING DX5 II auswielen",
+                "description": "En DX5 II ass scho iwwer USB ageriicht. Wann dat deeselwechten DAC ass, setz en net nach eng Kéier derbäi: Déi zweet Konfiguratiouns-Entrée hätt hir eege Lautstäerktlimitten. Wiel amplaz am Menü vun der bestoender Konfiguratiouns-Entrée „Reconfigure“, fir do Bluetooth derbäizesetzen. Maach nëmme weider, wann s du en aneren DAC auswiels. Maach fir d’éischt d’TOPPING-App zou. Den Home Assistant liest nëmmen de Status vum Apparat, bis s du an den Optiounen d’Apparatsteierung aktivéiers.",
+                "data": {
+                    "address": "Apparat"
+                },
+                "data_description": {
+                    "address": "All DX5 II, deen den Home Assistant grad iwwer Bluetooth erreeche kann, mat senger Bluetooth-Adress."
+                }
+            },
             "bluetooth_confirm": {
                 "title": "TOPPING DX5 II confirméieren",
                 "description": "Den DX5 II mat der Bluetooth-Adress {address} dobäisetzen? Maach fir d’éischt d’TOPPING-App zou. Den Home Assistant liest nëmmen de Status vum Apparat, bis s du an den Optiounen d’Apparatsteierung aktivéiers."
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "Den DX5 II iwwer USB ariichten",
                 "description": "Verbann den DX5 II mat engem USB-Kabel mam Computer, op deem den Home Assistant leeft, a schalt en un. Keen aneren DX5 II däerf mat dësem Computer verbonne sinn. Den Home Assistant liest nëmmen de Status vum Apparat, bis s du an den Optiounen d’Apparatsteierung aktivéiers."
+            },
+            "usb_device_bluetooth": {
+                "title": "Den DX5 II iwwer USB ariichten",
+                "description": "En DX5 II ass scho iwwer Bluetooth ageriicht. Wann dat deeselwechten DAC ass, setz en net nach eng Kéier derbäi: Déi zweet Konfiguratiouns-Entrée hätt hir eege Lautstäerktlimitten. Wiel amplaz am Menü vun der bestoender Konfiguratiouns-Entrée „Reconfigure“, fir do USB derbäizesetzen. Maach nëmme weider, wann s du en aneren DAC ariichte wëlls. Verbann den DX5 II mat engem USB-Kabel mam Computer, op deem den Home Assistant leeft, a schalt en un. Keen aneren DX5 II däerf mat dësem Computer verbonne sinn. Den Home Assistant liest nëmmen de Status vum Apparat, bis s du an den Optiounen d’Apparatsteierung aktivéiers."
             },
             "add_usb": {
                 "title": "USB bei dësen DX5 II dobäisetzen",
@@ -112,7 +126,7 @@
                     "media_button": "Mediesteierung"
                 },
                 "data_description": {
-                    "monitoring_enabled": "Wann dës Optioun ausgeschalt ass, ass d’Bluetooth-Verbindung fräi, zum Beispill fir d’TOPPING-App, an all Entitéite sinn net erreechbar.",
+                    "monitoring_enabled": "Wann dës Optioun ausgeschalt ass, ass d’Verbindung mam Apparat fräi, zum Beispill fir d’TOPPING-App, an all Entitéite sinn net erreechbar.",
                     "connection": "„Automatesch“ huet léiwer USB a benotzt Bluetooth, soulaang USB net verfügbar ass. „Automatesch“ an „Nëmmen USB“ brauchen de Verbindungsmodus „Dauerhaft Verbindung“. Mat „All Kéier eng nei Verbindung“ benotzt „Automatesch“ nëmme Bluetooth.",
                     "connection_mode": "„Dauerhaft Verbindung“ weist déi meescht Ännerungen direkt a reagéiert méi séier, mä d’TOPPING-App ka sech dann eventuell net verbannen. „All Kéier eng nei Verbindung“ verbënnt sech nëmme fir de Status ze liesen oder eppes z’änneren.",
                     "polling_mode": "Wéi dacks den Home Assistant de komplette Status vum Apparat liest.",
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "{entity_id} huet keng Choixen, déi aktivéiert kënne ginn; wiel ee vun de Sensore fir aktivéiert Entréeën, Sortien, PCM-Filteren, PEQ-Slots oder Crossfeed-Virastellungen"},
         "no_peq": {"message": "{entity_id} huet kee PEQ fir z’änneren; wiel de Sensor „Maximale PEQ-Boost“"},
         "no_session": {"message": "Keng Sessioun prett ({code})"},
-        "operation_cancelled": {"message": "Bluetooth-Operatioun ofgebrach ({code})"},
+        "operation_cancelled": {"message": "Operatioun ofgebrach ({code})"},
         "peq_boost_exceeded": {"message": "Dës Ännerung géif de PEQ-Boost op {boost} dB erhéijen. D’Optioune vun der Integratioun erlaben héchstens {maximum} dB, dofir gouf näischt geännert"},
         "peq_boost_unknown": {"message": "De PEQ-Boost no dëser Ännerung wier onbekannt, dofir gouf näischt geännert"},
         "peq_channels_differ": {"message": "De lénksen an de rietse Kanal ënnerscheede sech, änner dofir ëmmer nëmmen ee vun hinnen"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "D’S-Virastellunge sinn net aktiv"},
         "safety_status_expired": {"message": "De Sécherheetsstatus fir d’Steierung ass ofgelaf ({code})"},
         "session_changed": {"message": "D’Sessioun huet geännert ({code})"},
-        "session_ended": {"message": "Bluetooth-Sessioun eriwwer ({code})"},
+        "session_ended": {"message": "Sessioun eriwwer ({code})"},
         "session_lost": {"message": "Éischt Sessioun verluer ({code})"},
         "setting_under_mute": {"message": "D’Ännere vun dëser Astellung bei Stommschaltung ass net gepréift"},
         "standby_requested": {"message": "Net geschéckt, well de Standby ugefrot gouf"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "D’Statusoffro leeft nach"},
         "stays_muted": {"message": "Den Apparat bleift stommgeschalt: {error}"},
         "too_many_waiting": {"message": "Et waarden ze vill Ännerungen"},
-        "transaction_failed": {"message": "Bluetooth-Transaktioun feelgeschloen ({code})"},
+        "transaction_failed": {"message": "Transaktioun feelgeschloen ({code})"},
         "transition_not_confirmed": {"message": "Un- oder Ausschalten net bestätegt ({code})"},
         "unexpected_model": {"message": "Onerwaarte Modell vum Apparat ({code})"},
         "unexpected_setting": {"message": "Onerwaart Astellung vun der Steierung: {field} (erwaart: {expected}, gemellt: {reported})"},

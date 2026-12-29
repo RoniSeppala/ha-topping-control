@@ -24,6 +24,16 @@
                     "address": "Aui DX5 II, wo Home Assistant grad über Bluetooth cha erreiche, mit ihrer Bluetooth-Adrässe."
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "TOPPING DX5 II uswähle",
+                "description": "En DX5 II isch scho über USB ygrichtet. We das der glych DAC isch, füeg ne nid no einisch derzue: der zwöit Iitrag hätti syni eigete Lutsterchigränze. Wähl statt däm im Menü vom vorhandene Iitrag «Nöi konfiguriere», für Bluetooth dert derzuez’füege. Mach nume witer, we du en andere DAC uswählsch. Tue zersch d TOPPING-App zue. Home Assistant list nume der Status vom Grät, bis du i de Optione d Grätstüürig aktiviersch.",
+                "data": {
+                    "address": "Grät"
+                },
+                "data_description": {
+                    "address": "Aui DX5 II, wo Home Assistant grad über Bluetooth cha erreiche, mit ihrer Bluetooth-Adrässe."
+                }
+            },
             "bluetooth_confirm": {
                 "title": "TOPPING DX5 II bestätige",
                 "description": "Der DX5 II mit der Bluetooth-Adrässe {address} derzuefüege? Tue zersch d TOPPING-App zue. Home Assistant list nume der Status vom Grät, bis du i de Optione d Grätstüürig aktiviersch."
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "Der DX5 II über USB yrichte",
                 "description": "Verbind der DX5 II mit emne USB-Kabel mit em Computer, wo Home Assistant drufe louft, und schaut ne y. Kei andere DX5 II darf mit däm Computer verbunde sy. Home Assistant list nume der Status vom Grät, bis du i de Optione d Grätstüürig aktiviersch."
+            },
+            "usb_device_bluetooth": {
+                "title": "Der DX5 II über USB yrichte",
+                "description": "En DX5 II isch scho über Bluetooth ygrichtet. We das der glych DAC isch, füeg ne nid no einisch derzue: der zwöit Iitrag hätti syni eigete Lutsterchigränze. Wähl statt däm im Menü vom vorhandene Iitrag «Nöi konfiguriere», für USB dert derzuez’füege. Mach nume witer, we du en andere DAC wosch yrichte. Verbind der DX5 II mit emne USB-Kabel mit em Computer, wo Home Assistant drufe louft, und schaut ne y. Kei andere DX5 II darf mit däm Computer verbunde sy. Home Assistant list nume der Status vom Grät, bis du i de Optione d Grätstüürig aktiviersch."
             },
             "add_usb": {
                 "title": "USB zu däm DX5 II derzuefüege",
@@ -112,7 +126,7 @@
                     "media_button": "Mediestüürig"
                 },
                 "data_description": {
-                    "monitoring_enabled": "We die Option usgschautet isch, isch d Bluetooth-Verbindig frei, zum Bischpiu für d TOPPING-App, und aui Entitäte si nid verfüegbar.",
+                    "monitoring_enabled": "We die Option usgschautet isch, isch d Verbindig zum Grät frei, zum Bischpiu für d TOPPING-App, und aui Entitäte si nid verfüegbar.",
                     "connection": "«Automatisch» nimmt lieber USB und bruucht Bluetooth, solang USB nid verfüegbar isch. «Automatisch» und «Nume USB» bruuche der Verbindigsmodus «Duurhafti Verbindig». Mit «Jedes Mau nöii Verbindig» bruucht «Automatisch» nume Bluetooth.",
                     "connection_mode": "«Duurhafti Verbindig» zeigt di meischte Änderige sofort aa und reagiert schnäuer, aber d TOPPING-App cha sech de villecht nid verbinde. «Jedes Mau nöii Verbindig» verbindet sech nume, für der Status z läse oder öppis z ändere.",
                     "polling_mode": "Wie mängisch Home Assistant der vouständig Status vom Grät list.",
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "{entity_id} het ke Uswaumüglechkeite, wo me cha aktiviere; wäu eine vo de Sensore für aktivierti Yygäng, Usgäng, PCM-Fiuter, PEQ-Slots oder Crossfeed-Voryystellige"},
         "no_peq": {"message": "{entity_id} het kei PEQ, wo me cha ändere; wäu der Sensor «Maximali PEQ-Aahebig»"},
         "no_session": {"message": "Ke Sitzig parat ({code})"},
-        "operation_cancelled": {"message": "Bluetooth-Vorgang abbroche ({code})"},
+        "operation_cancelled": {"message": "Vorgang abbroche ({code})"},
         "peq_boost_exceeded": {"message": "Die Änderig würd d PEQ-Aahebig uf {boost} dB erhöche. D Optione vo der Integration erloube höchschtens {maximum} dB, drum isch nüt gänderet worde"},
         "peq_boost_unknown": {"message": "D PEQ-Aahebig nach dere Änderig wär unbekannt, drum isch nüt gänderet worde"},
         "peq_channels_differ": {"message": "Der linggi und der rächti Kanau ungerscheide sech, drum änder immer nume eine dervo"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "D S-Voryystellige sy nid aktiv"},
         "safety_status_expired": {"message": "Der Sicherheitsstatus für d Stüürig isch abgloffe ({code})"},
         "session_changed": {"message": "D Sitzig het gänderet ({code})"},
-        "session_ended": {"message": "Bluetooth-Sitzig beändet ({code})"},
+        "session_ended": {"message": "Sitzig beändet ({code})"},
         "session_lost": {"message": "Erschti Sitzig verlore ({code})"},
         "setting_under_mute": {"message": "Ds Ändere vo dere Yystellig bi Stummschaltig isch nid prüeft"},
         "standby_requested": {"message": "Nid gschickt, wäu Standby aagforderet worde isch"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "Der Statusabruef louft no"},
         "stays_muted": {"message": "Ds Grät blybt stumm gschaltet: {error}"},
         "too_many_waiting": {"message": "Es warte z viu Änderige"},
-        "transaction_failed": {"message": "Bluetooth-Transaktion gschytteret ({code})"},
+        "transaction_failed": {"message": "Transaktion gschytteret ({code})"},
         "transition_not_confirmed": {"message": "Yy- oder Usschaute nid bestätiget ({code})"},
         "unexpected_model": {"message": "Unerwartets Grätmodäu ({code})"},
         "unexpected_setting": {"message": "Unerwarteti Stüürigsyystellig: {field} (erwartet: {expected}, gmäudet: {reported})"},

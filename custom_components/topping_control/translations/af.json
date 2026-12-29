@@ -24,6 +24,16 @@
                     "address": "Elke DX5 II wat Home Assistant nou oor Bluetooth kan bereik, met sy Bluetooth-adres."
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "Kies ’n TOPPING DX5 II",
+                "description": "’n DX5 II is reeds oor USB opgestel. As dit dieselfde DAC is, moenie dit weer byvoeg nie: die tweede inskrywing sou sy eie volumegrense hê. Kies eerder “Reconfigure” in die kieslys van die bestaande inskrywing om Bluetooth daar by te voeg. Gaan slegs voort as jy ’n ander DAC kies. Maak eers die TOPPING-toep toe. Home Assistant lees net die status van die toestel totdat jy toestelbeheer in die opsies aktiveer.",
+                "data": {
+                    "address": "Toestel"
+                },
+                "data_description": {
+                    "address": "Elke DX5 II wat Home Assistant nou oor Bluetooth kan bereik, met sy Bluetooth-adres."
+                }
+            },
             "bluetooth_confirm": {
                 "title": "Bevestig TOPPING DX5 II",
                 "description": "Voeg die DX5 II met Bluetooth-adres {address} by? Maak eers die TOPPING-toep toe. Home Assistant lees net die status van die toestel totdat jy toestelbeheer in die opsies aktiveer."
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "Stel die DX5 II oor USB op",
                 "description": "Koppel die DX5 II met ’n USB-kabel aan die rekenaar waarop Home Assistant loop, en skakel dit aan. Geen ander DX5 II mag aan hierdie rekenaar gekoppel wees nie. Home Assistant lees net die status van die toestel totdat jy toestelbeheer in die opsies aktiveer."
+            },
+            "usb_device_bluetooth": {
+                "title": "Stel die DX5 II oor USB op",
+                "description": "’n DX5 II is reeds oor Bluetooth opgestel. As dit dieselfde DAC is, moenie dit weer byvoeg nie: die tweede inskrywing sou sy eie volumegrense hê. Kies eerder “Reconfigure” in die kieslys van die bestaande inskrywing om USB daar by te voeg. Gaan slegs voort as jy ’n ander DAC wil opstel. Koppel die DX5 II met ’n USB-kabel aan die rekenaar waarop Home Assistant loop, en skakel dit aan. Geen ander DX5 II mag aan hierdie rekenaar gekoppel wees nie. Home Assistant lees net die status van die toestel totdat jy toestelbeheer in die opsies aktiveer."
             },
             "add_usb": {
                 "title": "Voeg USB by hierdie DX5 II",
@@ -112,7 +126,7 @@
                     "media_button": "Mediabeheer"
                 },
                 "data_description": {
-                    "monitoring_enabled": "As hierdie opsie af is, is die Bluetooth-verbinding vry, byvoorbeeld vir die TOPPING-toep, en is geen entiteit beskikbaar nie.",
+                    "monitoring_enabled": "As hierdie opsie af is, is die verbinding met die toestel vry, byvoorbeeld vir die TOPPING-toep, en is geen entiteit beskikbaar nie.",
                     "connection": "“Outomaties” verkies USB, en gebruik Bluetooth terwyl USB nie beskikbaar is nie. “Outomaties” en “Net USB” vereis die verbindingsmodus “Blywende verbinding”. Met “Nuwe verbinding elke keer” gebruik “Outomaties” slegs Bluetooth.",
                     "connection_mode": "“Blywende verbinding” wys die meeste veranderinge onmiddellik en reageer vinniger, maar die TOPPING-toep kan dan dalk nie koppel nie. “Nuwe verbinding elke keer” koppel net om die status te lees of om ’n verandering te maak.",
                     "polling_mode": "Hoe dikwels Home Assistant die volledige status van die toestel lees.",
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "{entity_id} het geen keuses om te aktiveer nie; kies een van die sensors vir geaktiveerde insette, uitsette, PCM-filters, PEQ-gleuwe of crossfeed-voorinstellings"},
         "no_peq": {"message": "{entity_id} het geen PEQ om te verander nie; kies die sensor “Maksimum PEQ-verhoging”"},
         "no_session": {"message": "Geen sessie is gereed nie ({code})"},
-        "operation_cancelled": {"message": "Bluetooth-bewerking gekanselleer ({code})"},
+        "operation_cancelled": {"message": "Bewerking gekanselleer ({code})"},
         "peq_boost_exceeded": {"message": "Hierdie verandering sou die PEQ-verhoging tot {boost} dB lig. Die opsies van die integrasie laat hoogstens {maximum} dB toe, dus is niks verander nie"},
         "peq_boost_unknown": {"message": "Die PEQ-verhoging ná hierdie verandering sou onbekend wees, dus is niks verander nie"},
         "peq_channels_differ": {"message": "Die linker- en die regterkanaal verskil, verander dus net een van hulle op ’n slag"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "Die S-voorinstellings is nie aktief nie"},
         "safety_status_expired": {"message": "Veiligheidstatus vir beheer het verval ({code})"},
         "session_changed": {"message": "Sessie het verander ({code})"},
-        "session_ended": {"message": "Bluetooth-sessie is beëindig ({code})"},
+        "session_ended": {"message": "Sessie is beëindig ({code})"},
         "session_lost": {"message": "Eerste sessie is verloor ({code})"},
         "setting_under_mute": {"message": "Verandering van hierdie instelling tydens demping is nie geverifieer nie"},
         "standby_requested": {"message": "Nie gestuur nie, omdat bystand versoek is"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "Die status word nog opgehaal"},
         "stays_muted": {"message": "Die toestel bly gedemp: {error}"},
         "too_many_waiting": {"message": "Te veel veranderinge wag"},
-        "transaction_failed": {"message": "Bluetooth-transaksie het misluk ({code})"},
+        "transaction_failed": {"message": "Transaksie het misluk ({code})"},
         "transition_not_confirmed": {"message": "Aan- of afskakeling nie bevestig nie ({code})"},
         "unexpected_model": {"message": "Onverwagte toestelmodel ({code})"},
         "unexpected_setting": {"message": "Onverwagte beheerinstelling: {field} (verwag: {expected}, gerapporteer: {reported})"},

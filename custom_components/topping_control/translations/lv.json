@@ -24,6 +24,16 @@
                     "address": "Visi DX5 II, kurus Home Assistant pašlaik var sasniegt, izmantojot Bluetooth, ar to Bluetooth adresēm."
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "Izvēlieties TOPPING DX5 II",
+                "description": "Viens DX5 II jau ir iestatīts, izmantojot USB. Ja šis ir tas pats DAC, nepievienojiet to vēlreiz: otrajam ierakstam būtu savi skaļuma ierobežojumi. Tā vietā esošā ieraksta izvēlnē atlasiet „Pārkonfigurēt”, lai tur pievienotu Bluetooth. Turpiniet tikai tad, ja atlasāt citu DAC. Vispirms aizveriet TOPPING lietotni. Home Assistant tikai nolasa ierīces statusu, līdz opcijās iespējosiet ierīces vadību.",
+                "data": {
+                    "address": "Ierīce"
+                },
+                "data_description": {
+                    "address": "Visi DX5 II, kurus Home Assistant pašlaik var sasniegt, izmantojot Bluetooth, ar to Bluetooth adresēm."
+                }
+            },
             "bluetooth_confirm": {
                 "title": "Apstipriniet TOPPING DX5 II",
                 "description": "Vai pievienot DX5 II ar Bluetooth adresi {address}? Vispirms aizveriet TOPPING lietotni. Home Assistant tikai nolasa ierīces statusu, līdz opcijās iespējosiet ierīces vadību."
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "DX5 II iestatīšana, izmantojot USB",
                 "description": "Savienojiet DX5 II ar USB kabeli ar datoru, kurā darbojas Home Assistant, un ieslēdziet to. Šim datoram nedrīkst būt pievienots neviens cits DX5 II. Home Assistant tikai nolasa ierīces statusu, līdz opcijās iespējosiet ierīces vadību."
+            },
+            "usb_device_bluetooth": {
+                "title": "DX5 II iestatīšana, izmantojot USB",
+                "description": "Viens DX5 II jau ir iestatīts, izmantojot Bluetooth. Ja šis ir tas pats DAC, nepievienojiet to vēlreiz: otrajam ierakstam būtu savi skaļuma ierobežojumi. Tā vietā esošā ieraksta izvēlnē atlasiet „Pārkonfigurēt”, lai tur pievienotu USB. Turpiniet tikai tad, ja vēlaties iestatīt citu DAC. Savienojiet DX5 II ar USB kabeli ar datoru, kurā darbojas Home Assistant, un ieslēdziet to. Šim datoram nedrīkst būt pievienots neviens cits DX5 II. Home Assistant tikai nolasa ierīces statusu, līdz opcijās iespējosiet ierīces vadību."
             },
             "add_usb": {
                 "title": "Pievienot USB šim DX5 II",
@@ -112,7 +126,7 @@
                     "media_button": "Multivides vadība"
                 },
                 "data_description": {
-                    "monitoring_enabled": "Ja šī opcija ir izslēgta, Bluetooth savienojums ir brīvs, piemēram, TOPPING lietotnei, un visas vienības ir nepieejamas.",
+                    "monitoring_enabled": "Ja šī opcija ir izslēgta, savienojums ar ierīci ir brīvs, piemēram, TOPPING lietotnei, un visas vienības ir nepieejamas.",
                     "connection": "„Automātiski” dod priekšroku USB un izmanto Bluetooth, kamēr USB nav pieejams. Opcijām „Automātiski” un „Tikai USB” ir nepieciešams savienojuma režīms „Pastāvīgs savienojums”. Izvēloties „Katru reizi jauns savienojums”, „Automātiski” izmanto tikai Bluetooth.",
                     "connection_mode": "Izvēloties „Pastāvīgs savienojums”, vairums izmaiņu ir redzamas uzreiz un reakcija ir ātrāka, taču TOPPING lietotne, iespējams, nevarēs izveidot savienojumu. Izvēloties „Katru reizi jauns savienojums”, savienojums tiek izveidots tikai, lai nolasītu statusu vai veiktu izmaiņas.",
                     "polling_mode": "Cik bieži Home Assistant nolasa pilnu ierīces statusu.",
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "{entity_id} nav izvēļu, ko iespējot; izvēlieties vienu no iespējoto ieeju, izeju, PCM filtru, PEQ vietu vai crossfeed priekšiestatījumu sensoriem"},
         "no_peq": {"message": "{entity_id}: nav maināma PEQ; izvēlieties sensoru „Lielākais PEQ kāpinājums”"},
         "no_session": {"message": "Nav gatavas sesijas ({code})"},
-        "operation_cancelled": {"message": "Bluetooth darbība ir atcelta ({code})"},
+        "operation_cancelled": {"message": "Darbība ir atcelta ({code})"},
         "peq_boost_exceeded": {"message": "Šī izmaiņa palielinātu PEQ kāpinājumu līdz {boost} dB. Integrācijas opcijas atļauj ne vairāk kā {maximum} dB, tāpēc nekas netika mainīts"},
         "peq_boost_unknown": {"message": "PEQ kāpinājums pēc šīs izmaiņas nebūtu zināms, tāpēc nekas netika mainīts"},
         "peq_channels_differ": {"message": "Kreisais un labais kanāls atšķiras, tāpēc vienlaikus mainiet tikai vienu no tiem"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "S priekšiestatījumi nav aktīvi"},
         "safety_status_expired": {"message": "Vadības drošības statusam ir beidzies derīguma termiņš ({code})"},
         "session_changed": {"message": "Sesija ir mainījusies ({code})"},
-        "session_ended": {"message": "Bluetooth sesija ir beigusies ({code})"},
+        "session_ended": {"message": "Sesija ir beigusies ({code})"},
         "session_lost": {"message": "Sākotnējā sesija ir zaudēta ({code})"},
         "setting_under_mute": {"message": "Šī iestatījuma maiņa, kamēr ierīce ir apklusināta, nav pārbaudīta"},
         "standby_requested": {"message": "Nav nosūtīts, jo tika pieprasīta gaidstāve"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "Statuss joprojām tiek iegūts"},
         "stays_muted": {"message": "Ierīce paliek apklusināta: {error}"},
         "too_many_waiting": {"message": "Gaida pārāk daudz izmaiņu"},
-        "transaction_failed": {"message": "Bluetooth transakcija neizdevās ({code})"},
+        "transaction_failed": {"message": "Transakcija neizdevās ({code})"},
         "transition_not_confirmed": {"message": "Barošanas stāvokļa maiņa nav apstiprināta ({code})"},
         "unexpected_model": {"message": "Neparedzēts ierīces modelis ({code})"},
         "unexpected_setting": {"message": "Neparedzēts vadības iestatījums: {field} (gaidīts {expected}, saņemts {reported})"},

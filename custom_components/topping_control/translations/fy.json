@@ -24,6 +24,16 @@
                     "address": "Eltse DX5 II dy’t Home Assistant no fia Bluetooth berikke kin, mei syn Bluetooth-adres."
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "Kies in TOPPING DX5 II",
+                "description": "In DX5 II is al fia USB ynsteld. As dit deselde DAC is, foegje him dan net nochris ta: it twadde item soe syn eigen folumelimiten hawwe. Kies yn stee dêrfan “Opnij konfigurearje” yn it menu fan it besteande item, om dêr Bluetooth ta te foegjen. Gean allinnich fierder ast in oare DAC kiest. Slút earst de TOPPING-app. Home Assistant lêst allinnich de status fan it apparaat, oantst yn de opsjes de apparaatbetsjinning ynskeakelest.",
+                "data": {
+                    "address": "Apparaat"
+                },
+                "data_description": {
+                    "address": "Eltse DX5 II dy’t Home Assistant no fia Bluetooth berikke kin, mei syn Bluetooth-adres."
+                }
+            },
             "bluetooth_confirm": {
                 "title": "TOPPING DX5 II befêstigje",
                 "description": "De DX5 II mei Bluetooth-adres {address} tafoegje? Slút earst de TOPPING-app. Home Assistant lêst allinnich de status fan it apparaat, oantst yn de opsjes de apparaatbetsjinning ynskeakelest."
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "De DX5 II fia USB ynstelle",
                 "description": "Slút de DX5 II mei in USB-kabel oan op de kompjûter dêr’t Home Assistant op draait, en set him oan. Der mei gjin oare DX5 II op dizze kompjûter oansletten wêze. Home Assistant lêst allinnich de status fan it apparaat, oantst yn de opsjes de apparaatbetsjinning ynskeakelest."
+            },
+            "usb_device_bluetooth": {
+                "title": "De DX5 II fia USB ynstelle",
+                "description": "In DX5 II is al fia Bluetooth ynsteld. As dit deselde DAC is, foegje him dan net nochris ta: it twadde item soe syn eigen folumelimiten hawwe. Kies yn stee dêrfan “Opnij konfigurearje” yn it menu fan it besteande item, om dêr USB ta te foegjen. Gean allinnich fierder ast in oare DAC ynstelle wolst. Slút de DX5 II mei in USB-kabel oan op de kompjûter dêr’t Home Assistant op draait, en set him oan. Der mei gjin oare DX5 II op dizze kompjûter oansletten wêze. Home Assistant lêst allinnich de status fan it apparaat, oantst yn de opsjes de apparaatbetsjinning ynskeakelest."
             },
             "add_usb": {
                 "title": "USB oan dizze DX5 II tafoegje",
@@ -112,7 +126,7 @@
                     "media_button": "Mediabetsjinning"
                 },
                 "data_description": {
-                    "monitoring_enabled": "As dizze opsje út stiet, is de Bluetooth-ferbining frij, bygelyks foar de TOPPING-app, en binne alle entiteiten net beskikber.",
+                    "monitoring_enabled": "As dizze opsje út stiet, is de ferbining mei it apparaat frij, bygelyks foar de TOPPING-app, en binne alle entiteiten net beskikber.",
                     "connection": "“Automatysk” hat leafst USB en brûkt Bluetooth salang’t USB net beskikber is. Foar “Automatysk” en “Allinnich USB” is de ferbiningsmodus “Fêste ferbining” nedich. Mei “Eltse kear in nije ferbining” brûkt “Automatysk” allinnich Bluetooth.",
                     "connection_mode": "“Fêste ferbining” lit de measte feroarings daliks sjen en reagearret flugger, mar de TOPPING-app kin dan miskien gjin ferbining meitsje. “Eltse kear in nije ferbining” makket allinnich ferbining om de status te lêzen of om wat te feroarjen.",
                     "polling_mode": "Hoe faak Home Assistant de folsleine status fan it apparaat lêst.",
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "{entity_id} hat gjin karren om yn te skeakeljen; kies ien fan de sensoren foar ynskeakele yngongen, útgongen, PCM-filters, PEQ-slots of crossfeed-foarynstellingen"},
         "no_peq": {"message": "{entity_id} hat gjin PEQ om te feroarjen; kies de sensor “Maksimale PEQ-boost”"},
         "no_session": {"message": "Gjin sesje ree ({code})"},
-        "operation_cancelled": {"message": "Bluetooth-bewurking annulearre ({code})"},
+        "operation_cancelled": {"message": "Bewurking annulearre ({code})"},
         "peq_boost_exceeded": {"message": "Dizze feroaring soe de PEQ-boost ferheegje nei {boost} dB. De opsjes fan de yntegraasje steane op syn heechst {maximum} dB ta, dus der is neat feroare"},
         "peq_boost_unknown": {"message": "De PEQ-boost nei dizze feroaring soe ûnbekend wêze, dus der is neat feroare"},
         "peq_channels_differ": {"message": "It lofter- en rjochterkanaal ferskille, feroarje dus mar ien dêrfan tagelyk"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "De S-foarynstellingen binne net aktyf"},
         "safety_status_expired": {"message": "Feilichheidsstatus foar betsjinning is ferrûn ({code})"},
         "session_changed": {"message": "Sesje feroare ({code})"},
-        "session_ended": {"message": "Bluetooth-sesje beëinige ({code})"},
+        "session_ended": {"message": "Sesje beëinige ({code})"},
         "session_lost": {"message": "Earste sesje ferlern ({code})"},
         "setting_under_mute": {"message": "It feroarjen fan dizze ynstelling ûnder it dôvjen is net ferifiearre"},
         "standby_requested": {"message": "Net ferstjoerd, om’t stand-by oanfrege is"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "De status wurdt noch ophelle"},
         "stays_muted": {"message": "It lûd fan it apparaat bliuwt dôve: {error}"},
         "too_many_waiting": {"message": "Der wachtsje te folle feroarings"},
-        "transaction_failed": {"message": "Bluetooth-transaksje mislearre ({code})"},
+        "transaction_failed": {"message": "Transaksje mislearre ({code})"},
         "transition_not_confirmed": {"message": "Yn- of útskeakeljen net befêstige ({code})"},
         "unexpected_model": {"message": "Ûnferwacht apparaatmodel ({code})"},
         "unexpected_setting": {"message": "Ûnferwachte ynstelling foar betsjinning: {field} (ferwachte: {expected}, meld: {reported})"},

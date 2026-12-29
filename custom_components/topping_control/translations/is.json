@@ -24,6 +24,16 @@
                     "address": "Öll DX5 II tæki sem Home Assistant nær til núna um Bluetooth, með Bluetooth-vistfangi þeirra."
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "Veldu TOPPING DX5 II",
+                "description": "DX5 II er þegar uppsett um USB. Ef þetta er sami DAC skaltu ekki bæta honum við aftur: seinni færslan hefði sín eigin hljóðstyrksmörk. Veldu frekar „Endurstilla“ í valmynd færslunnar sem er fyrir til að bæta Bluetooth við þar. Haltu aðeins áfram ef þú velur annan DAC. Lokaðu TOPPING-forritinu fyrst. Home Assistant les aðeins stöðu tækisins þar til þú kveikir á stýringu tækis í valkostunum.",
+                "data": {
+                    "address": "Tæki"
+                },
+                "data_description": {
+                    "address": "Öll DX5 II tæki sem Home Assistant nær til núna um Bluetooth, með Bluetooth-vistfangi þeirra."
+                }
+            },
             "bluetooth_confirm": {
                 "title": "Staðfesta TOPPING DX5 II",
                 "description": "Viltu bæta við DX5 II með Bluetooth-vistfangið {address}? Lokaðu TOPPING-forritinu fyrst. Home Assistant les aðeins stöðu tækisins þar til þú kveikir á stýringu tækis í valkostunum."
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "Setja upp DX5 II um USB",
                 "description": "Tengdu DX5 II með USB-snúru við tölvuna sem keyrir Home Assistant og kveiktu á því. Ekkert annað DX5 II má vera tengt við þessa tölvu. Home Assistant les aðeins stöðu tækisins þar til þú kveikir á stýringu tækis í valkostunum."
+            },
+            "usb_device_bluetooth": {
+                "title": "Setja upp DX5 II um USB",
+                "description": "DX5 II er þegar uppsett um Bluetooth. Ef þetta er sami DAC skaltu ekki bæta honum við aftur: seinni færslan hefði sín eigin hljóðstyrksmörk. Veldu frekar „Endurstilla“ í valmynd færslunnar sem er fyrir til að bæta USB við þar. Haltu aðeins áfram ef þú vilt setja upp annan DAC. Tengdu DX5 II með USB-snúru við tölvuna sem keyrir Home Assistant og kveiktu á því. Ekkert annað DX5 II má vera tengt við þessa tölvu. Home Assistant les aðeins stöðu tækisins þar til þú kveikir á stýringu tækis í valkostunum."
             },
             "add_usb": {
                 "title": "Bæta USB við þetta DX5 II",
@@ -112,7 +126,7 @@
                     "media_button": "Margmiðlunarstýring"
                 },
                 "data_description": {
-                    "monitoring_enabled": "Ef slökkt er á þessu er Bluetooth-tengingin laus, til dæmis fyrir TOPPING-forritið, og engar einingar eru tiltækar.",
+                    "monitoring_enabled": "Ef slökkt er á þessu er tengingin við tækið laus, til dæmis fyrir TOPPING-forritið, og engar einingar eru tiltækar.",
                     "connection": "„Sjálfvirkt“ notar helst USB, en notar Bluetooth meðan USB er ekki tiltækt. „Sjálfvirkt“ og „Aðeins USB“ krefjast tengihamsins „Viðvarandi tenging“. Með „Ný tenging í hvert sinn“ notar „Sjálfvirkt“ aðeins Bluetooth.",
                     "connection_mode": "„Viðvarandi tenging“ sýnir flestar breytingar strax og bregst hraðar við, en TOPPING-forritið gæti þá ekki náð að tengjast. „Ný tenging í hvert sinn“ tengist aðeins til að lesa stöðuna eða gera breytingu.",
                     "polling_mode": "Hversu oft Home Assistant les heildarstöðu tækisins.",
@@ -956,7 +970,7 @@
         "active_control": {"message": "Önnur stýring er í gangi ({code})"},
         "active_request": {"message": "Önnur stöðubeiðni er í gangi ({code})"},
         "active_route_disabled": {"message": "Virka merkjaleiðin er óvirk: {field}"},
-        "active_transaction": {"message": "Önnur færsla er í gangi ({code})"},
+        "active_transaction": {"message": "Önnur samskiptafærsla er í gangi ({code})"},
         "also_cleanup_failed": {"message": "{error}; auk þess tókst ekki að loka tengingunni rétt (resolved={resolved})"},
         "ambiguous_characteristics": {"message": "Stýrieigindir vantar eða þær eru tvíræðar ({code})"},
         "authorisation_ended": {"message": "Heimild til stýringar er fallin úr gildi ({code})"},
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "{entity_id} er ekki með neina kosti til að virkja; veldu einn af skynjurunum fyrir virk inntök, virk úttök, virkar PCM-síur, virk PEQ-hólf eða virkar crossfeed-forstillingar"},
         "no_peq": {"message": "{entity_id} hefur engan PEQ til að breyta; veldu skynjarann „Mesta PEQ-hækkun“"},
         "no_session": {"message": "Engin lota er tilbúin ({code})"},
-        "operation_cancelled": {"message": "Hætt var við Bluetooth-aðgerðina ({code})"},
+        "operation_cancelled": {"message": "Hætt var við aðgerðina ({code})"},
         "peq_boost_exceeded": {"message": "Þessi breyting myndi auka PEQ-hækkunina í {boost} dB. Valkostir samþættingarinnar leyfa mest {maximum} dB, svo engu var breytt"},
         "peq_boost_unknown": {"message": "PEQ-hækkunin eftir þessa breytingu yrði óþekkt, svo engu var breytt"},
         "peq_channels_differ": {"message": "Vinstri og hægri rásin eru ólíkar, svo breyttu aðeins annarri þeirra í einu"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "S-forstillingarnar eru ekki virkar"},
         "safety_status_expired": {"message": "Öryggisstaða stýringar er útrunnin ({code})"},
         "session_changed": {"message": "Lotan hefur breyst ({code})"},
-        "session_ended": {"message": "Bluetooth-lotunni lauk ({code})"},
+        "session_ended": {"message": "Lotunni lauk ({code})"},
         "session_lost": {"message": "Fyrsta lotan rofnaði ({code})"},
         "setting_under_mute": {"message": "Breyting á þessari stillingu meðan tækið er þaggað hefur ekki verið sannreynd"},
         "standby_requested": {"message": "Ekki sent, því beðið var um biðstöðu"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "Enn er verið að sækja stöðuna"},
         "stays_muted": {"message": "Tækið helst þaggað: {error}"},
         "too_many_waiting": {"message": "Of margar breytingar bíða"},
-        "transaction_failed": {"message": "Bluetooth-færslan mistókst ({code})"},
+        "transaction_failed": {"message": "Samskiptafærslan mistókst ({code})"},
         "transition_not_confirmed": {"message": "Ekki var staðfest að kveikt hefði verið á tækinu eða það sett í biðstöðu ({code})"},
         "unexpected_model": {"message": "Óvænt gerð tækis ({code})"},
         "unexpected_setting": {"message": "Óvænt stilling fyrir stýringu: {field} (vænt gildi: {expected}, tilkynnt gildi: {reported})"},

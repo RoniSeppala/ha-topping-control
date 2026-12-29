@@ -24,6 +24,16 @@
                     "address": "Minden DX5 II, amelyet a Home Assistant most elér Bluetoothon keresztül, a Bluetooth-címével együtt."
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "Válasszon egy TOPPING DX5 II eszközt",
+                "description": "Egy DX5 II már be van állítva USB-n. Ha ez ugyanaz a DAC, ne adja hozzá újra: a második bejegyzésnek saját hangerőkorlátai lennének. Ehelyett a Bluetooth hozzáadásához válassza az „Újrakonfigurálás” lehetőséget a meglévő bejegyzés menüjében. Csak akkor folytassa, ha egy másik DAC-ot választ ki. Előbb zárja be a TOPPING alkalmazást. A Home Assistant csak olvassa az eszköz állapotát, amíg nem engedélyezi az eszközvezérlést az opciókban.",
+                "data": {
+                    "address": "Eszköz"
+                },
+                "data_description": {
+                    "address": "Minden DX5 II, amelyet a Home Assistant most elér Bluetoothon keresztül, a Bluetooth-címével együtt."
+                }
+            },
             "bluetooth_confirm": {
                 "title": "TOPPING DX5 II megerősítése",
                 "description": "Hozzáadja a következő Bluetooth-című DX5 II eszközt: {address}? Előbb zárja be a TOPPING alkalmazást. A Home Assistant csak olvassa az eszköz állapotát, amíg nem engedélyezi az eszközvezérlést az opciókban."
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "A DX5 II beállítása USB-n keresztül",
                 "description": "Csatlakoztassa a DX5 II eszközt USB-kábellel a Home Assistantot futtató számítógéphez, és kapcsolja be. Ehhez a számítógéphez nem lehet másik DX5 II csatlakoztatva. A Home Assistant csak olvassa az eszköz állapotát, amíg nem engedélyezi az eszközvezérlést az opciókban."
+            },
+            "usb_device_bluetooth": {
+                "title": "A DX5 II beállítása USB-n keresztül",
+                "description": "Egy DX5 II már be van állítva Bluetooth-on. Ha ez ugyanaz a DAC, ne adja hozzá újra: a második bejegyzésnek saját hangerőkorlátai lennének. Ehelyett az USB hozzáadásához válassza az „Újrakonfigurálás” lehetőséget a meglévő bejegyzés menüjében. Csak akkor folytassa, ha egy másik DAC-ot szeretne beállítani. Csatlakoztassa a DX5 II eszközt USB-kábellel a Home Assistantot futtató számítógéphez, és kapcsolja be. Ehhez a számítógéphez nem lehet másik DX5 II csatlakoztatva. A Home Assistant csak olvassa az eszköz állapotát, amíg nem engedélyezi az eszközvezérlést az opciókban."
             },
             "add_usb": {
                 "title": "USB hozzáadása ehhez a DX5 II eszközhöz",
@@ -112,7 +126,7 @@
                     "media_button": "Médiavezérlés"
                 },
                 "data_description": {
-                    "monitoring_enabled": "Ha ez a beállítás ki van kapcsolva, a Bluetooth-kapcsolat szabad, például a TOPPING alkalmazás számára, és egyik entitás sem elérhető.",
+                    "monitoring_enabled": "Ha ez a beállítás ki van kapcsolva, az eszközzel való kapcsolat szabad, például a TOPPING alkalmazás számára, és egyik entitás sem elérhető.",
                     "connection": "Az „Automatikus” az USB-t részesíti előnyben, és Bluetooth-t használ, amíg az USB nem érhető el. Az „Automatikus” és a „Csak USB” az „Állandó kapcsolat” csatlakozási módot igényli. „Új kapcsolat” módban az „Automatikus” csak Bluetooth-t használ.",
                     "connection_mode": "Az „Állandó kapcsolat” a legtöbb módosítást azonnal megjeleníti, és gyorsabban reagál, de előfordulhat, hogy a TOPPING alkalmazás nem tud csatlakozni. Az „Új kapcsolat” csak az állapot olvasásához vagy egy módosítás elvégzéséhez csatlakozik.",
                     "polling_mode": "Milyen gyakran olvassa be a Home Assistant az eszköz teljes állapotát.",
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "Nincs engedélyezhető lehetőség: {entity_id}; válassza az engedélyezett bemenetek, kimenetek, PCM-szűrők, PEQ-tárhelyek vagy crossfeed-előbeállítások egyik érzékelőjét"},
         "no_peq": {"message": "{entity_id}: nincs módosítható PEQ; válassza a „Legnagyobb PEQ-kiemelés” érzékelőt"},
         "no_session": {"message": "Nincs kész munkamenet ({code})"},
-        "operation_cancelled": {"message": "A Bluetooth-művelet megszakítva ({code})"},
+        "operation_cancelled": {"message": "A művelet megszakítva ({code})"},
         "peq_boost_exceeded": {"message": "Ez a módosítás {boost} dB-re emelné a PEQ-kiemelést. Az integráció beállításai legfeljebb {maximum} dB-t engednek meg, ezért semmi sem változott"},
         "peq_boost_unknown": {"message": "A PEQ-kiemelés a módosítás után ismeretlen lenne, ezért semmi sem változott"},
         "peq_channels_differ": {"message": "A bal és a jobb csatorna eltér, ezért egyszerre csak az egyiket módosítsa"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "Az S előbeállítások nem aktívak"},
         "safety_status_expired": {"message": "A vezérlés biztonsági állapota lejárt ({code})"},
         "session_changed": {"message": "A munkamenet megváltozott ({code})"},
-        "session_ended": {"message": "A Bluetooth-munkamenet véget ért ({code})"},
+        "session_ended": {"message": "A munkamenet véget ért ({code})"},
         "session_lost": {"message": "A kezdeti munkamenet megszakadt ({code})"},
         "setting_under_mute": {"message": "Ennek a beállításnak a módosítása némított állapotban nincs ellenőrizve"},
         "standby_requested": {"message": "Nem lett elküldve, mert készenlétet kértek"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "Az állapot lekérdezése még folyamatban van"},
         "stays_muted": {"message": "Az eszköz némítva marad: {error}"},
         "too_many_waiting": {"message": "Túl sok módosítás várakozik"},
-        "transaction_failed": {"message": "A Bluetooth-tranzakció nem sikerült ({code})"},
+        "transaction_failed": {"message": "A tranzakció nem sikerült ({code})"},
         "transition_not_confirmed": {"message": "A be- vagy kikapcsolás nincs megerősítve ({code})"},
         "unexpected_model": {"message": "Váratlan eszközmodell ({code})"},
         "unexpected_setting": {"message": "Váratlan vezérlési beállítás: {field} (várt: {expected}, jelentett: {reported})"},

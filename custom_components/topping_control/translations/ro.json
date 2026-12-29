@@ -24,6 +24,16 @@
                     "address": "Fiecare DX5 II pe care Home Assistant îl poate accesa acum prin Bluetooth, cu adresa sa Bluetooth."
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "Selectați un TOPPING DX5 II",
+                "description": "Un DX5 II este deja configurat prin USB. Dacă acesta este același DAC, nu îl adăugați din nou: a doua intrare de configurare ar avea propriile limite de volum. În schimb, selectați „Reconfigurare” în meniul intrării de configurare existente, pentru a adăuga acolo Bluetooth. Continuați numai dacă selectați un alt DAC. Închideți mai întâi aplicația TOPPING. Home Assistant doar citește starea dispozitivului, până când activați controlul dispozitivului în opțiuni.",
+                "data": {
+                    "address": "Dispozitiv"
+                },
+                "data_description": {
+                    "address": "Fiecare DX5 II pe care Home Assistant îl poate accesa acum prin Bluetooth, cu adresa sa Bluetooth."
+                }
+            },
             "bluetooth_confirm": {
                 "title": "Confirmați TOPPING DX5 II",
                 "description": "Adăugați DX5 II cu adresa Bluetooth {address}? Închideți mai întâi aplicația TOPPING. Home Assistant doar citește starea dispozitivului, până când activați controlul dispozitivului în opțiuni."
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "Configurați DX5 II prin USB",
                 "description": "Conectați DX5 II cu un cablu USB la computerul pe care rulează Home Assistant și porniți-l. La acest computer nu trebuie să fie conectat niciun alt DX5 II. Home Assistant doar citește starea dispozitivului, până când activați controlul dispozitivului în opțiuni."
+            },
+            "usb_device_bluetooth": {
+                "title": "Configurați DX5 II prin USB",
+                "description": "Un DX5 II este deja configurat prin Bluetooth. Dacă acesta este același DAC, nu îl adăugați din nou: a doua intrare de configurare ar avea propriile limite de volum. În schimb, selectați „Reconfigurare” în meniul intrării de configurare existente, pentru a adăuga acolo USB. Continuați numai dacă doriți să configurați un alt DAC. Conectați DX5 II cu un cablu USB la computerul pe care rulează Home Assistant și porniți-l. La acest computer nu trebuie să fie conectat niciun alt DX5 II. Home Assistant doar citește starea dispozitivului, până când activați controlul dispozitivului în opțiuni."
             },
             "add_usb": {
                 "title": "Adăugați USB la acest DX5 II",
@@ -112,7 +126,7 @@
                     "media_button": "Control media"
                 },
                 "data_description": {
-                    "monitoring_enabled": "Dacă această opțiune este dezactivată, conexiunea Bluetooth este liberă, de exemplu pentru aplicația TOPPING, și toate entitățile sunt indisponibile.",
+                    "monitoring_enabled": "Dacă această opțiune este dezactivată, conexiunea cu dispozitivul este liberă, de exemplu pentru aplicația TOPPING, și toate entitățile sunt indisponibile.",
                     "connection": "„Automat” preferă USB și folosește Bluetooth cât timp USB nu este disponibil. „Automat” și „Numai USB” necesită modul de conectare „Conexiune persistentă”. Cu „Conexiune nouă”, „Automat” folosește numai Bluetooth.",
                     "connection_mode": "„Conexiune persistentă” afișează imediat majoritatea modificărilor și reacționează mai repede, dar este posibil ca aplicația TOPPING să nu se poată conecta. „Conexiune nouă” se conectează numai pentru a citi starea sau pentru a face o modificare.",
                     "polling_mode": "Cât de des citește Home Assistant starea completă a dispozitivului.",
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "{entity_id} nu are variante de activat; selectați unul dintre senzorii pentru intrări, ieșiri, filtre PCM, sloturi PEQ sau presetări crossfeed activate"},
         "no_peq": {"message": "{entity_id} nu are niciun PEQ de modificat; selectați senzorul „Accentuare maximă PEQ”"},
         "no_session": {"message": "Nicio sesiune pregătită ({code})"},
-        "operation_cancelled": {"message": "Operațiunea Bluetooth a fost anulată ({code})"},
+        "operation_cancelled": {"message": "Operațiunea a fost anulată ({code})"},
         "peq_boost_exceeded": {"message": "Această modificare ar ridica accentuarea PEQ la {boost} dB. Opțiunile integrării permit cel mult {maximum} dB, așa că nu s-a modificat nimic"},
         "peq_boost_unknown": {"message": "Accentuarea PEQ după această modificare ar fi necunoscută, așa că nu s-a modificat nimic"},
         "peq_channels_differ": {"message": "Canalul stâng și cel drept diferă, așa că modificați doar unul dintre ele o dată"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "Presetările S nu sunt active"},
         "safety_status_expired": {"message": "Starea de siguranță pentru control a expirat ({code})"},
         "session_changed": {"message": "Sesiunea s-a schimbat ({code})"},
-        "session_ended": {"message": "Sesiunea Bluetooth s-a încheiat ({code})"},
+        "session_ended": {"message": "Sesiunea s-a încheiat ({code})"},
         "session_lost": {"message": "Sesiunea inițială s-a pierdut ({code})"},
         "setting_under_mute": {"message": "Modificarea acestei setări cu sunetul dezactivat nu a fost verificată"},
         "standby_requested": {"message": "Nu s-a trimis, deoarece s-a solicitat starea de așteptare"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "Citirea stării este încă în curs"},
         "stays_muted": {"message": "Sunetul dispozitivului rămâne dezactivat: {error}"},
         "too_many_waiting": {"message": "Prea multe modificări sunt în așteptare"},
-        "transaction_failed": {"message": "Tranzacția Bluetooth a eșuat ({code})"},
+        "transaction_failed": {"message": "Tranzacția a eșuat ({code})"},
         "transition_not_confirmed": {"message": "Schimbarea stării de pornire nu a fost confirmată ({code})"},
         "unexpected_model": {"message": "Model de dispozitiv neașteptat ({code})"},
         "unexpected_setting": {"message": "Setare de control neașteptată: {field} (așteptat: {expected}, raportat: {reported})"},

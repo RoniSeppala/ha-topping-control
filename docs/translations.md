@@ -62,7 +62,7 @@ A wrong word here can make somebody's headphones much louder than expected. Comp
 | --- | --- |
 | Volume limits (`max_volume_…`, the description of the options, `noLimit`) | It is the highest permitted level. The limits apply **only** to changes made from Home Assistant, not to the knob or the remote control. *High gain* has its own limits |
 | `add_usb`, `add_bluetooth` | Continue **only** if it is the same DAC. Otherwise, the volume of the **wrong** DAC **could** be changed |
-| `bluetooth_confirm_usb` | The same DAC (the same unit) must **not** be added again, because a second entry has its own volume limits. Continue **only** if it is another DAC |
+| `bluetooth_confirm_usb`, `bluetooth_device_usb`, `usb_device_bluetooth` | The same DAC (the same unit) must **not** be added again, because a second entry has its own volume limits. Continue **only** if it is another DAC |
 | `settings_differ`, `usb_other_entry`, `bluetooth_other_entry` | Nothing was added. *Can be two different DACs* is possible, not certain. The user deletes the **other** entry, and its options are lost |
 | `loud_changes`, its description and its choices | Which changes can recall a louder level, and what protects the user. *Only while muted*, *within the volume limits* and *without protection* must not sound alike. *Without protection* must sound like a warning |
 | `-12.5 dB instead of -90 dB` | Both numbers with their minus signs. -12.5 dB is the **louder** one. Use the decimal separator of your language |

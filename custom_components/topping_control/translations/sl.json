@@ -24,6 +24,16 @@
                     "address": "Vse naprave DX5 II, ki jih Home Assistant trenutno lahko doseže prek povezave Bluetooth, z njihovimi naslovi Bluetooth."
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "Izberite TOPPING DX5 II",
+                "description": "DX5 II je že nastavljen prek USB. Če je to isti DAC, ga ne dodajajte znova: drugi vnos bi imel svoje omejitve glasnosti. Namesto tega v meniju obstoječega vnosa izberite »Rekonfiguriraj« in tam dodajte Bluetooth. Nadaljujte samo, če izberete drug DAC. Najprej zaprite aplikacijo TOPPING. Home Assistant samo bere stanje naprave, dokler v možnostih ne omogočite upravljanja naprave.",
+                "data": {
+                    "address": "Naprava"
+                },
+                "data_description": {
+                    "address": "Vse naprave DX5 II, ki jih Home Assistant trenutno lahko doseže prek povezave Bluetooth, z njihovimi naslovi Bluetooth."
+                }
+            },
             "bluetooth_confirm": {
                 "title": "Potrdite TOPPING DX5 II",
                 "description": "Želite dodati DX5 II z naslovom Bluetooth {address}? Najprej zaprite aplikacijo TOPPING. Home Assistant samo bere stanje naprave, dokler v možnostih ne omogočite upravljanja naprave."
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "Nastavite DX5 II prek USB",
                 "description": "DX5 II s kablom USB povežite z računalnikom, na katerem teče Home Assistant, in ga vklopite. Na ta računalnik ne sme biti priključen noben drug DX5 II. Home Assistant samo bere stanje naprave, dokler v možnostih ne omogočite upravljanja naprave."
+            },
+            "usb_device_bluetooth": {
+                "title": "Nastavite DX5 II prek USB",
+                "description": "DX5 II je že nastavljen prek povezave Bluetooth. Če je to isti DAC, ga ne dodajajte znova: drugi vnos bi imel svoje omejitve glasnosti. Namesto tega v meniju obstoječega vnosa izberite »Rekonfiguriraj« in tam dodajte USB. Nadaljujte samo, če želite nastaviti drug DAC. DX5 II s kablom USB povežite z računalnikom, na katerem teče Home Assistant, in ga vklopite. Na ta računalnik ne sme biti priključen noben drug DX5 II. Home Assistant samo bere stanje naprave, dokler v možnostih ne omogočite upravljanja naprave."
             },
             "add_usb": {
                 "title": "Dodajte USB temu DX5 II",
@@ -112,7 +126,7 @@
                     "media_button": "Upravljanje predstavnosti"
                 },
                 "data_description": {
-                    "monitoring_enabled": "Če je to izklopljeno, je povezava Bluetooth prosta, na primer za aplikacijo TOPPING, vse entitete pa niso na voljo.",
+                    "monitoring_enabled": "Če je to izklopljeno, je povezava z napravo prosta, na primer za aplikacijo TOPPING, vse entitete pa niso na voljo.",
                     "connection": "»Samodejno« da prednost USB in uporablja Bluetooth, kadar USB ni na voljo. »Samodejno« in »Samo USB« potrebujeta način povezave »Trajna povezava«. Pri načinu »Vsakič nova povezava« možnost »Samodejno« uporablja samo Bluetooth.",
                     "connection_mode": "»Trajna povezava« večino sprememb pokaže takoj in se hitreje odziva, vendar se aplikacija TOPPING morda ne bo mogla povezati. »Vsakič nova povezava« se poveže samo za branje stanja ali izvedbo spremembe.",
                     "polling_mode": "Kako pogosto Home Assistant prebere celotno stanje naprave.",
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "{entity_id} nima izbir, ki bi jih bilo mogoče omogočiti; izberite enega od senzorjev omogočenih vhodov, izhodov, filtrov PCM, mest PEQ ali prednastavitev crossfeed"},
         "no_peq": {"message": "{entity_id} nima PEQ, ki bi ga bilo mogoče spremeniti; izberite senzor »Največje ojačenje PEQ«"},
         "no_session": {"message": "Ni pripravljene seje ({code})"},
-        "operation_cancelled": {"message": "Operacija Bluetooth je preklicana ({code})"},
+        "operation_cancelled": {"message": "Operacija je preklicana ({code})"},
         "peq_boost_exceeded": {"message": "Ta sprememba bi ojačenje PEQ zvišala na {boost} dB. Možnosti integracije dovoljujejo največ {maximum} dB, zato ni bilo nič spremenjeno"},
         "peq_boost_unknown": {"message": "Ojačenje PEQ po tej spremembi bi bilo neznano, zato ni bilo nič spremenjeno"},
         "peq_channels_differ": {"message": "Levi in desni kanal se razlikujeta, zato spreminjajte le enega naenkrat"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "Prednastavitve S niso aktivne"},
         "safety_status_expired": {"message": "Varnostno stanje za upravljanje je poteklo ({code})"},
         "session_changed": {"message": "Seja se je spremenila ({code})"},
-        "session_ended": {"message": "Seja Bluetooth se je končala ({code})"},
+        "session_ended": {"message": "Seja se je končala ({code})"},
         "session_lost": {"message": "Začetna seja je bila izgubljena ({code})"},
         "setting_under_mute": {"message": "Spreminjanje te nastavitve, ko je naprava utišana, ni preverjeno"},
         "standby_requested": {"message": "Ni poslano, ker je bilo zahtevano stanje pripravljenosti"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "Pridobivanje stanja je še vedno aktivno"},
         "stays_muted": {"message": "Naprava ostaja utišana: {error}"},
         "too_many_waiting": {"message": "Preveč sprememb čaka"},
-        "transaction_failed": {"message": "Transakcija Bluetooth ni uspela ({code})"},
+        "transaction_failed": {"message": "Transakcija ni uspela ({code})"},
         "transition_not_confirmed": {"message": "Sprememba napajanja ni potrjena ({code})"},
         "unexpected_model": {"message": "Nepričakovan model naprave ({code})"},
         "unexpected_setting": {"message": "Nepričakovana nastavitev upravljanja: {field} (pričakovano: {expected}, sporočeno: {reported})"},

@@ -24,6 +24,16 @@
                     "address": "Home Assistant 目前可透過藍牙連線的所有 DX5 II 及其藍牙位址。"
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "選擇 TOPPING DX5 II",
+                "description": "已經有一台 DX5 II 透過 USB 設定好了。如果這是同一台 DAC，請不要再次新增：第二個條目會有自己獨立的音量限制。請改為在現有條目的選單中選擇「重新設定」，在那裡新增藍牙。僅當您選擇的是另一台 DAC 時才繼續。請先關閉 TOPPING App。在您於選項中啟用裝置控制之前，Home Assistant 只會讀取裝置的狀態。",
+                "data": {
+                    "address": "裝置"
+                },
+                "data_description": {
+                    "address": "Home Assistant 目前可透過藍牙連線的所有 DX5 II 及其藍牙位址。"
+                }
+            },
             "bluetooth_confirm": {
                 "title": "確認 TOPPING DX5 II",
                 "description": "要新增藍牙位址為 {address} 的 DX5 II 嗎？請先關閉 TOPPING App。在您於選項中啟用裝置控制之前，Home Assistant 只會讀取裝置的狀態。"
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "透過 USB 設定 DX5 II",
                 "description": "用 USB 線將 DX5 II 連接到執行 Home Assistant 的電腦，然後開機。這台電腦上不可連接其他 DX5 II。在您於選項中啟用裝置控制之前，Home Assistant 只會讀取裝置的狀態。"
+            },
+            "usb_device_bluetooth": {
+                "title": "透過 USB 設定 DX5 II",
+                "description": "已經有一台 DX5 II 透過藍牙設定好了。如果這是同一台 DAC，請不要再次新增：第二個條目會有自己獨立的音量限制。請改為在現有條目的選單中選擇「重新設定」，在那裡新增 USB。僅當您要設定另一台 DAC 時才繼續。用 USB 線將 DX5 II 連接到執行 Home Assistant 的電腦，然後開機。這台電腦上不可連接其他 DX5 II。在您於選項中啟用裝置控制之前，Home Assistant 只會讀取裝置的狀態。"
             },
             "add_usb": {
                 "title": "為此 DX5 II 新增 USB",
@@ -112,7 +126,7 @@
                     "media_button": "媒體控制"
                 },
                 "data_description": {
-                    "monitoring_enabled": "關閉此選項後，藍牙連線會空出來，例如供 TOPPING App 使用，同時所有實體都不可用。",
+                    "monitoring_enabled": "關閉此選項後，與裝置的連線會空出來，例如供 TOPPING App 使用，同時所有實體都不可用。",
                     "connection": "「自動」優先使用 USB，在 USB 不可用時使用藍牙。「自動」和「僅 USB」需要連線方式「持續連線」。在「每次建立新連線」下，「自動」僅使用藍牙。",
                     "connection_mode": "「持續連線」會立即顯示大多數變更，反應也更快，但 TOPPING App 可能無法連線。「每次建立新連線」僅在讀取狀態或進行變更時連線。",
                     "polling_mode": "Home Assistant 讀取裝置完整狀態的頻率。",
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "{entity_id} 沒有可啟用的可選項目；請選擇已啟用的輸入、輸出、PCM 濾波器、PEQ 儲位或交叉饋送預置的其中一個感測器"},
         "no_peq": {"message": "{entity_id} 沒有可變更的 PEQ；請選擇感測器「PEQ 最大增幅」"},
         "no_session": {"message": "沒有就緒的工作階段（{code}）"},
-        "operation_cancelled": {"message": "藍牙操作已取消（{code}）"},
+        "operation_cancelled": {"message": "操作已取消（{code}）"},
         "peq_boost_exceeded": {"message": "此變更會將 PEQ 增幅提高到 {boost} dB。整合選項最多允許 {maximum} dB，因此未進行任何變更"},
         "peq_boost_unknown": {"message": "此變更之後的 PEQ 增幅將無法得知，因此未進行任何變更"},
         "peq_channels_differ": {"message": "左右聲道不同，請一次只變更其中一個"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "目前未使用 S 預置"},
         "safety_status_expired": {"message": "控制所需的安全狀態已過期（{code}）"},
         "session_changed": {"message": "工作階段已變更（{code}）"},
-        "session_ended": {"message": "藍牙工作階段已結束（{code}）"},
+        "session_ended": {"message": "工作階段已結束（{code}）"},
         "session_lost": {"message": "初始工作階段已中斷（{code}）"},
         "setting_under_mute": {"message": "靜音時變更此設定未經驗證"},
         "standby_requested": {"message": "未傳送，因為已請求待命"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "仍在取得狀態"},
         "stays_muted": {"message": "裝置保持靜音：{error}"},
         "too_many_waiting": {"message": "等待中的變更過多"},
-        "transaction_failed": {"message": "藍牙傳輸交易失敗（{code}）"},
+        "transaction_failed": {"message": "傳輸交易失敗（{code}）"},
         "transition_not_confirmed": {"message": "電源狀態切換未獲確認（{code}）"},
         "unexpected_model": {"message": "非預期的裝置型號（{code}）"},
         "unexpected_setting": {"message": "非預期的控制設定：{field}（預期為 {expected}，回報為 {reported}）"},

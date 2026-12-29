@@ -24,6 +24,16 @@
                     "address": "Tất cả DX5 II mà Home Assistant hiện có thể kết nối qua Bluetooth, kèm theo địa chỉ Bluetooth của từng thiết bị."
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "Chọn một TOPPING DX5 II",
+                "description": "Đã có một DX5 II được thiết lập qua USB. Nếu đây là cùng một DAC, đừng thêm lại: mục cấu hình thứ hai sẽ có giới hạn âm lượng riêng. Thay vào đó, hãy chọn “Cấu hình lại” trong menu của mục cấu hình hiện có để thêm Bluetooth tại đó. Chỉ tiếp tục nếu bạn chọn một DAC khác. Trước tiên, hãy đóng ứng dụng TOPPING. Home Assistant chỉ đọc trạng thái của thiết bị cho đến khi bạn bật tính năng điều khiển thiết bị trong phần tùy chọn.",
+                "data": {
+                    "address": "Thiết bị"
+                },
+                "data_description": {
+                    "address": "Tất cả DX5 II mà Home Assistant hiện có thể kết nối qua Bluetooth, kèm theo địa chỉ Bluetooth của từng thiết bị."
+                }
+            },
             "bluetooth_confirm": {
                 "title": "Xác nhận TOPPING DX5 II",
                 "description": "Thêm DX5 II có địa chỉ Bluetooth {address}? Trước tiên, hãy đóng ứng dụng TOPPING. Home Assistant chỉ đọc trạng thái của thiết bị cho đến khi bạn bật tính năng điều khiển thiết bị trong phần tùy chọn."
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "Thiết lập DX5 II qua USB",
                 "description": "Kết nối DX5 II bằng cáp USB với máy tính chạy Home Assistant, rồi bật thiết bị. Không được có DX5 II nào khác kết nối với máy tính này. Home Assistant chỉ đọc trạng thái của thiết bị cho đến khi bạn bật tính năng điều khiển thiết bị trong phần tùy chọn."
+            },
+            "usb_device_bluetooth": {
+                "title": "Thiết lập DX5 II qua USB",
+                "description": "Đã có một DX5 II được thiết lập qua Bluetooth. Nếu đây là cùng một DAC, đừng thêm lại: mục cấu hình thứ hai sẽ có giới hạn âm lượng riêng. Thay vào đó, hãy chọn “Cấu hình lại” trong menu của mục cấu hình hiện có để thêm USB tại đó. Chỉ tiếp tục nếu bạn muốn thiết lập một DAC khác. Kết nối DX5 II bằng cáp USB với máy tính chạy Home Assistant, rồi bật thiết bị. Không được có DX5 II nào khác kết nối với máy tính này. Home Assistant chỉ đọc trạng thái của thiết bị cho đến khi bạn bật tính năng điều khiển thiết bị trong phần tùy chọn."
             },
             "add_usb": {
                 "title": "Thêm USB cho DX5 II này",
@@ -112,7 +126,7 @@
                     "media_button": "Điều khiển phương tiện"
                 },
                 "data_description": {
-                    "monitoring_enabled": "Nếu tắt tùy chọn này, kết nối Bluetooth sẽ trống, ví dụ để ứng dụng TOPPING sử dụng, và tất cả thực thể sẽ không khả dụng.",
+                    "monitoring_enabled": "Nếu tắt tùy chọn này, kết nối với thiết bị sẽ trống, ví dụ để ứng dụng TOPPING sử dụng, và tất cả thực thể sẽ không khả dụng.",
                     "connection": "“Tự động” ưu tiên USB và dùng Bluetooth khi USB không khả dụng. “Tự động” và “Chỉ USB” cần chế độ kết nối “Kết nối liên tục”. Với “Kết nối mới mỗi lần”, “Tự động” chỉ dùng Bluetooth.",
                     "connection_mode": "“Kết nối liên tục” hiển thị hầu hết các thay đổi ngay lập tức và phản hồi nhanh hơn, nhưng ứng dụng TOPPING có thể không kết nối được. “Kết nối mới mỗi lần” chỉ kết nối để đọc trạng thái hoặc thực hiện thay đổi.",
                     "polling_mode": "Tần suất Home Assistant đọc toàn bộ trạng thái của thiết bị.",
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "{entity_id} không có lựa chọn nào để bật; hãy chọn một trong các cảm biến về đầu vào, đầu ra, bộ lọc PCM, khe PEQ hoặc cài sẵn crossfeed được bật"},
         "no_peq": {"message": "{entity_id} không có PEQ để thay đổi; hãy chọn cảm biến “Mức tăng tối đa của PEQ”"},
         "no_session": {"message": "Không có phiên nào sẵn sàng ({code})"},
-        "operation_cancelled": {"message": "Thao tác Bluetooth đã bị hủy ({code})"},
+        "operation_cancelled": {"message": "Thao tác đã bị hủy ({code})"},
         "peq_boost_exceeded": {"message": "Thay đổi này sẽ làm mức tăng của PEQ lên đến {boost} dB. Tùy chọn của tích hợp cho phép tối đa {maximum} dB, nên không có gì bị thay đổi"},
         "peq_boost_unknown": {"message": "Mức tăng của PEQ sau thay đổi này sẽ không xác định được, nên không có gì bị thay đổi"},
         "peq_channels_differ": {"message": "Kênh trái và kênh phải khác nhau, nên mỗi lần chỉ thay đổi một kênh"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "Cài sẵn S hiện không được sử dụng"},
         "safety_status_expired": {"message": "Trạng thái dùng để kiểm tra an toàn điều khiển đã hết hạn ({code})"},
         "session_changed": {"message": "Phiên đã thay đổi ({code})"},
-        "session_ended": {"message": "Phiên Bluetooth đã kết thúc ({code})"},
+        "session_ended": {"message": "Phiên đã kết thúc ({code})"},
         "session_lost": {"message": "Phiên ban đầu đã bị mất ({code})"},
         "setting_under_mute": {"message": "Việc thay đổi cài đặt này khi đang tắt tiếng chưa được kiểm chứng"},
         "standby_requested": {"message": "Không được gửi vì đã có yêu cầu chuyển sang chế độ chờ"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "Vẫn đang lấy trạng thái"},
         "stays_muted": {"message": "Thiết bị vẫn tắt tiếng: {error}"},
         "too_many_waiting": {"message": "Có quá nhiều thay đổi đang chờ"},
-        "transaction_failed": {"message": "Giao dịch Bluetooth không thành công ({code})"},
+        "transaction_failed": {"message": "Giao dịch không thành công ({code})"},
         "transition_not_confirmed": {"message": "Việc chuyển trạng thái nguồn chưa được xác nhận ({code})"},
         "unexpected_model": {"message": "Mẫu thiết bị không như mong đợi ({code})"},
         "unexpected_setting": {"message": "Cài đặt điều khiển không như mong đợi: {field} (mong đợi {expected}, thiết bị báo {reported})"},

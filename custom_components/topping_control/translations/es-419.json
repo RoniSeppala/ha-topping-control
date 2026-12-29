@@ -24,6 +24,16 @@
                     "address": "Cada DX5 II que Home Assistant tiene ahora a su alcance por Bluetooth, con su dirección Bluetooth."
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "Selecciona un TOPPING DX5 II",
+                "description": "Ya hay un DX5 II configurado por USB. Si este es el mismo DAC, no lo agregues otra vez: la segunda entrada de configuración tendría sus propios límites de volumen. En su lugar, selecciona “Reconfigurar” en el menú de la entrada de configuración existente para agregar allí el Bluetooth. Continúa solo si seleccionas otro DAC. Cierra antes la aplicación TOPPING. Home Assistant solo lee el estado del dispositivo hasta que actives el control del dispositivo en las opciones.",
+                "data": {
+                    "address": "Dispositivo"
+                },
+                "data_description": {
+                    "address": "Cada DX5 II que Home Assistant tiene ahora a su alcance por Bluetooth, con su dirección Bluetooth."
+                }
+            },
             "bluetooth_confirm": {
                 "title": "Confirmar TOPPING DX5 II",
                 "description": "¿Agregar el DX5 II con la dirección Bluetooth {address}? Cierra antes la aplicación TOPPING. Home Assistant solo lee el estado del dispositivo hasta que actives el control del dispositivo en las opciones."
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "Configurar el DX5 II por USB",
                 "description": "Conecta el DX5 II con un cable USB a la computadora que ejecuta Home Assistant y enciéndelo. No puede haber ningún otro DX5 II conectado a esta computadora. Home Assistant solo lee el estado del dispositivo hasta que actives el control del dispositivo en las opciones."
+            },
+            "usb_device_bluetooth": {
+                "title": "Configurar el DX5 II por USB",
+                "description": "Ya hay un DX5 II configurado por Bluetooth. Si este es el mismo DAC, no lo agregues otra vez: la segunda entrada de configuración tendría sus propios límites de volumen. En su lugar, selecciona “Reconfigurar” en el menú de la entrada de configuración existente para agregar allí el USB. Continúa solo si quieres configurar otro DAC. Conecta el DX5 II con un cable USB a la computadora que ejecuta Home Assistant y enciéndelo. No puede haber ningún otro DX5 II conectado a esta computadora. Home Assistant solo lee el estado del dispositivo hasta que actives el control del dispositivo en las opciones."
             },
             "add_usb": {
                 "title": "Agregar USB a este DX5 II",
@@ -112,7 +126,7 @@
                     "media_button": "Control multimedia"
                 },
                 "data_description": {
-                    "monitoring_enabled": "Si esta opción está desactivada, la conexión Bluetooth queda libre, por ejemplo para la aplicación TOPPING, y todas las entidades están no disponibles.",
+                    "monitoring_enabled": "Si esta opción está desactivada, la conexión con el dispositivo queda libre, por ejemplo para la aplicación TOPPING, y ninguna entidad está disponible.",
                     "connection": "“Automático” prefiere USB y usa Bluetooth mientras USB no está disponible. “Automático” y “Solo USB” necesitan el modo de conexión “Conexión permanente”. Con “Conexión nueva cada vez”, “Automático” usa solo Bluetooth.",
                     "connection_mode": "“Conexión permanente” muestra la mayoría de los cambios al instante y reacciona más rápido, pero es posible que la aplicación TOPPING no pueda conectarse. “Conexión nueva cada vez” solo se conecta para leer el estado o para hacer un cambio.",
                     "polling_mode": "Con qué frecuencia lee Home Assistant el estado completo del dispositivo.",
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "{entity_id} no tiene opciones que habilitar; selecciona uno de los sensores de entradas, salidas, filtros PCM, ranuras de PEQ o preajustes de crossfeed habilitados"},
         "no_peq": {"message": "{entity_id} no tiene ningún PEQ que cambiar; selecciona el sensor “Refuerzo máximo del PEQ”"},
         "no_session": {"message": "No hay ninguna sesión lista ({code})"},
-        "operation_cancelled": {"message": "Operación Bluetooth cancelada ({code})"},
+        "operation_cancelled": {"message": "Operación cancelada ({code})"},
         "peq_boost_exceeded": {"message": "Este cambio subiría el refuerzo del PEQ a {boost} dB. Las opciones de la integración permiten como máximo {maximum} dB, así que no se cambió nada"},
         "peq_boost_unknown": {"message": "El refuerzo del PEQ después de este cambio sería desconocido, así que no se cambió nada"},
         "peq_channels_differ": {"message": "El canal izquierdo y el derecho son distintos, así que cambia solo uno de ellos cada vez"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "Los preajustes S no están activos"},
         "safety_status_expired": {"message": "El estado de seguridad del control expiró ({code})"},
         "session_changed": {"message": "La sesión cambió ({code})"},
-        "session_ended": {"message": "La sesión Bluetooth terminó ({code})"},
+        "session_ended": {"message": "La sesión terminó ({code})"},
         "session_lost": {"message": "Se perdió la sesión inicial ({code})"},
         "setting_under_mute": {"message": "Cambiar este ajuste en silencio no está verificado"},
         "standby_requested": {"message": "No se envió, porque se solicitó poner el dispositivo en espera"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "La lectura del estado sigue activa"},
         "stays_muted": {"message": "El dispositivo permanece silenciado: {error}"},
         "too_many_waiting": {"message": "Hay demasiados cambios en espera"},
-        "transaction_failed": {"message": "La transacción Bluetooth falló ({code})"},
+        "transaction_failed": {"message": "La transacción falló ({code})"},
         "transition_not_confirmed": {"message": "El cambio de encendido no se confirmó ({code})"},
         "unexpected_model": {"message": "Modelo de dispositivo inesperado ({code})"},
         "unexpected_setting": {"message": "Ajuste de control inesperado: {field} (esperado: {expected}, recibido: {reported})"},
