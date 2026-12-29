@@ -24,6 +24,16 @@
                     "address": "Pob DX5 II y gall Home Assistant ei gyrraedd dros Bluetooth nawr, gyda’i gyfeiriad Bluetooth."
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "Dewis TOPPING DX5 II",
+                "description": "Mae DX5 II eisoes wedi’i osod dros USB. Os yr un DAC yw hwn, peidiwch â’i ychwanegu eto: byddai gan yr ail gofnod ei derfynau uchder sain ei hun. Yn hytrach, dewiswch “Reconfigure” yn newislen y cofnod presennol, i ychwanegu Bluetooth yno. Parhewch dim ond os dewiswch DAC arall. Caewch yr ap TOPPING yn gyntaf. Dim ond statws y ddyfais y mae Home Assistant yn ei ddarllen, nes i chi alluogi “Rheoli’r ddyfais” yn y dewisiadau.",
+                "data": {
+                    "address": "Dyfais"
+                },
+                "data_description": {
+                    "address": "Pob DX5 II y gall Home Assistant ei gyrraedd dros Bluetooth nawr, gyda’i gyfeiriad Bluetooth."
+                }
+            },
             "bluetooth_confirm": {
                 "title": "Cadarnhau TOPPING DX5 II",
                 "description": "Ychwanegu’r DX5 II gyda’r cyfeiriad Bluetooth {address}? Caewch yr ap TOPPING yn gyntaf. Dim ond statws y ddyfais y mae Home Assistant yn ei ddarllen, nes i chi alluogi “Rheoli’r ddyfais” yn y dewisiadau."
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "Gosod y DX5 II dros USB",
                 "description": "Cysylltwch y DX5 II â chebl USB i’r cyfrifiadur sy’n rhedeg Home Assistant, a’i droi ymlaen. Ni chaiff unrhyw DX5 II arall fod wedi’i gysylltu â’r cyfrifiadur hwn. Dim ond statws y ddyfais y mae Home Assistant yn ei ddarllen, nes i chi alluogi rheoli’r ddyfais yn y dewisiadau."
+            },
+            "usb_device_bluetooth": {
+                "title": "Gosod y DX5 II dros USB",
+                "description": "Mae DX5 II eisoes wedi’i osod dros Bluetooth. Os yr un DAC yw hwn, peidiwch â’i ychwanegu eto: byddai gan yr ail gofnod ei derfynau uchder sain ei hun. Yn hytrach, dewiswch “Reconfigure” yn newislen y cofnod presennol, i ychwanegu USB yno. Parhewch dim ond os ydych am osod DAC arall. Cysylltwch y DX5 II â chebl USB i’r cyfrifiadur sy’n rhedeg Home Assistant, a’i droi ymlaen. Ni chaiff unrhyw DX5 II arall fod wedi’i gysylltu â’r cyfrifiadur hwn. Dim ond statws y ddyfais y mae Home Assistant yn ei ddarllen, nes i chi alluogi rheoli’r ddyfais yn y dewisiadau."
             },
             "add_usb": {
                 "title": "Ychwanegu USB at y DX5 II hwn",
@@ -112,7 +126,7 @@
                     "media_button": "Rheoli cyfryngau"
                 },
                 "data_description": {
-                    "monitoring_enabled": "Os yw’r dewis hwn i ffwrdd, mae’r cysylltiad Bluetooth yn rhydd, er enghraifft i’r ap TOPPING, ac nid oes unrhyw endid ar gael.",
+                    "monitoring_enabled": "Os yw’r dewis hwn i ffwrdd, mae’r cysylltiad â’r ddyfais yn rhydd, er enghraifft i’r ap TOPPING, ac nid oes unrhyw endid ar gael.",
                     "connection": "Mae “Awtomatig” yn ffafrio USB, ac yn defnyddio Bluetooth tra nad yw USB ar gael. Mae angen y modd cysylltu “Cysylltiad parhaus” ar “Awtomatig” ac “USB yn unig”. Gyda “Cysylltiad newydd”, dim ond Bluetooth y mae “Awtomatig” yn ei ddefnyddio.",
                     "connection_mode": "Mae “Cysylltiad parhaus” yn dangos y rhan fwyaf o newidiadau ar unwaith ac yn ymateb yn gyflymach, ond efallai na fydd yr ap TOPPING yn gallu cysylltu. Dim ond i ddarllen y statws neu i wneud newid y mae “Cysylltiad newydd” yn cysylltu.",
                     "polling_mode": "Pa mor aml y mae Home Assistant yn darllen statws llawn y ddyfais.",
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "Nid oes gan {entity_id} ddewisiadau i’w galluogi; dewiswch un o’r synwyryddion ar gyfer y mewnbynnau, allbynnau, hidlyddion PCM, slotiau PEQ neu ragosodiadau crossfeed sydd wedi’u galluogi"},
         "no_peq": {"message": "Nid oes gan {entity_id} PEQ i’w newid; dewiswch y synhwyrydd “Hwb mwyaf y PEQ”"},
         "no_session": {"message": "Dim sesiwn barod ({code})"},
-        "operation_cancelled": {"message": "Canslwyd y gweithrediad Bluetooth ({code})"},
+        "operation_cancelled": {"message": "Canslwyd y gweithrediad ({code})"},
         "peq_boost_exceeded": {"message": "Byddai’r newid hwn yn codi hwb y PEQ i {boost} dB. Mae dewisiadau’r integreiddiad yn caniatáu {maximum} dB ar y mwyaf, felly ni newidiwyd dim"},
         "peq_boost_unknown": {"message": "Byddai hwb y PEQ ar ôl y newid hwn yn anhysbys, felly ni newidiwyd dim"},
         "peq_channels_differ": {"message": "Mae’r sianel chwith a’r sianel dde yn wahanol, felly newidiwch un ohonynt yn unig ar y tro"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "Nid yw’r rhagosodiadau S yn weithredol"},
         "safety_status_expired": {"message": "Mae’r statws diogelwch ar gyfer rheoli wedi dod i ben ({code})"},
         "session_changed": {"message": "Mae’r sesiwn wedi newid ({code})"},
-        "session_ended": {"message": "Daeth y sesiwn Bluetooth i ben ({code})"},
+        "session_ended": {"message": "Daeth y sesiwn i ben ({code})"},
         "session_lost": {"message": "Collwyd y sesiwn gychwynnol ({code})"},
         "setting_under_mute": {"message": "Nid yw newid y gosodiad hwn tra bod y ddyfais wedi’i thewi wedi’i wirio"},
         "standby_requested": {"message": "Heb ei anfon, gan y gofynnwyd am y modd segur"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "Mae’r statws yn dal i gael ei nôl"},
         "stays_muted": {"message": "Mae’r ddyfais yn aros wedi’i thewi: {error}"},
         "too_many_waiting": {"message": "Mae gormod o newidiadau’n aros"},
-        "transaction_failed": {"message": "Methodd y trafodiad Bluetooth ({code})"},
+        "transaction_failed": {"message": "Methodd y trafodiad ({code})"},
         "transition_not_confirmed": {"message": "Ni chadarnhawyd y newid pŵer ({code})"},
         "unexpected_model": {"message": "Model dyfais annisgwyl ({code})"},
         "unexpected_setting": {"message": "Gosodiad rheoli annisgwyl: {field} (gwerth disgwyliedig: {expected}, gwerth a adroddwyd: {reported})"},

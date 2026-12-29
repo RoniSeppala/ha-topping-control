@@ -134,9 +134,11 @@ const DEVICE = [
 for (const [step, schema] of Object.entries({
     user: null,
     bluetooth_device: DEVICE,
+    bluetooth_device_usb: DEVICE,
     bluetooth_confirm: [],
     bluetooth_confirm_usb: [],
     usb_device: [],
+    usb_device_bluetooth: [],
     add_usb: [],
     add_bluetooth: DEVICE,
     remove_usb: [],

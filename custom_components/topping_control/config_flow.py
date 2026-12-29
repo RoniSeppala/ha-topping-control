@@ -339,10 +339,13 @@ class ToppingControlConfigFlow(ConfigFlow, domain=DOMAIN):
         """Confirm it although it can be the DAC that is already set up over USB."""
         return await self._confirm_discovery(user_input, warned=True)
 
-    def _may_be_known(self) -> bool:
-        """Whether a DAC is set up only over USB, so that its address is unknown."""
+    def _may_be_known(self, key: str) -> bool:
+        """Whether a DAC is set up without this connection, so that it can be the same.
+
+        Nothing that both connections report identifies the DAC.
+        """
         return any(
-            CONF_USB in entry.data and CONF_ADDRESS not in entry.data
+            key not in entry.data
             for entry in self._async_current_entries(include_ignore=False)
         )
 
@@ -357,7 +360,7 @@ class ToppingControlConfigFlow(ConfigFlow, domain=DOMAIN):
         elif user_input is not None:
             self._abort_if_unique_id_configured()
             self._refuse_known(CONF_ADDRESS, address, "already_configured")
-            if self._may_be_known() and not warned:
+            if self._may_be_known(CONF_ADDRESS) and not warned:
                 _LOGGER.debug("A device was set up over USB meanwhile")
             elif not self._is_connectable(address):
                 _LOGGER.debug("Confirmed discovery no longer connectable")
@@ -366,10 +369,14 @@ class ToppingControlConfigFlow(ConfigFlow, domain=DOMAIN):
                 errors["base"] = result
             else:
                 self._refuse_known(CONF_ADDRESS, address, "already_configured")
-                if warned or not self._may_be_known():
+                if warned or not self._may_be_known(CONF_ADDRESS):
                     return self._create_entry({CONF_ADDRESS: address})
         self._set_confirm_only()
-        step = "bluetooth_confirm_usb" if self._may_be_known() else "bluetooth_confirm"
+        step = (
+            "bluetooth_confirm_usb"
+            if self._may_be_known(CONF_ADDRESS)
+            else "bluetooth_confirm"
+        )
         return self.async_show_form(
             step_id=step,
             description_placeholders={"address": address},
@@ -412,45 +419,82 @@ class ToppingControlConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Select and validate a device with a read-only status transaction."""
-        step = "bluetooth_device"
+        return await self._set_up_bluetooth(user_input, warned=False)
+
+    async def async_step_bluetooth_device_usb(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Select it although it can be the DAC that is already set up over USB."""
+        return await self._set_up_bluetooth(user_input, warned=True)
+
+    async def _set_up_bluetooth(
+        self, user_input: dict[str, Any] | None, *, warned: bool
+    ) -> ConfigFlowResult:
+        def step() -> str:
+            known = self._may_be_known(CONF_ADDRESS)
+            return "bluetooth_device_usb" if known else "bluetooth_device"
+
         if self._validation is not None:
-            return self._show_selection(step, {"base": "validation_in_progress"})
+            return self._show_selection(step(), {"base": "validation_in_progress"})
         errors: dict[str, str] = {}
         if user_input is not None:
-            if (address := self._selected_address(user_input)) is None:
+            if self._may_be_known(CONF_ADDRESS) and not warned:
+                _LOGGER.debug("A device was set up over USB meanwhile")
+            elif (address := self._selected_address(user_input)) is None:
                 errors["base"] = "device_unavailable"
             else:
                 await self.async_set_unique_id(address)
                 self._abort_if_unique_id_configured()
                 self._refuse_known(CONF_ADDRESS, address, "already_configured")
-                if not isinstance(
-                    result := await self._track(self._validate(address)), str
-                ):
+                result = await self._track(self._validate(address))
+                if isinstance(result, str):
+                    errors["base"] = result
+                else:
                     self._refuse_known(CONF_ADDRESS, address, "already_configured")
-                    return self._create_entry({CONF_ADDRESS: address})
-                errors["base"] = result
+                    if warned or not self._may_be_known(CONF_ADDRESS):
+                        return self._create_entry({CONF_ADDRESS: address})
                 await self.async_set_unique_id(None)
         self._find_candidates()
-        return self._show_selection(step, errors)
+        return self._show_selection(step(), errors)
 
     async def async_step_usb_device(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Set up the only device on USB, which needs no selection."""
+        return await self._set_up_usb(user_input, warned=False)
+
+    async def async_step_usb_device_bluetooth(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Set it up although it can be the DAC that is set up over Bluetooth."""
+        return await self._set_up_usb(user_input, warned=True)
+
+    async def _set_up_usb(
+        self, user_input: dict[str, Any] | None, *, warned: bool
+    ) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if self._validation is not None:
             errors["base"] = "validation_in_progress"
         elif user_input is not None:
-            found = await self._track(self._attempt(async_identify(self.hass), USB))
-            if isinstance(found, str):
+            if self._may_be_known(CONF_USB) and not warned:
+                _LOGGER.debug("A device was set up over Bluetooth meanwhile")
+            elif isinstance(
+                found := await self._track(
+                    self._attempt(async_identify(self.hass), USB)
+                ),
+                str,
+            ):
                 errors["base"] = found
             else:
                 fingerprint, _ = found
                 await self.async_set_unique_id(f"{USB}:{fingerprint}")
                 self._abort_if_unique_id_configured()
                 self._refuse_known(CONF_USB, fingerprint, "already_configured")
-                return self._create_entry({CONF_USB: fingerprint})
-        return self.async_show_form(step_id="usb_device", errors=errors)
+                if warned or not self._may_be_known(CONF_USB):
+                    return self._create_entry({CONF_USB: fingerprint})
+                await self.async_set_unique_id(None)
+        step = "usb_device_bluetooth" if self._may_be_known(CONF_USB) else "usb_device"
+        return self.async_show_form(step_id=step, errors=errors)
 
     def _own_entry(self) -> ConfigEntry:
         """Return the entry, which can be deleted while its dialog is open."""

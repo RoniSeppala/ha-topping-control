@@ -24,6 +24,16 @@
                     "address": "Gach DX5 II ar féidir le Home Assistant teacht air trí Bluetooth anois, lena sheoladh Bluetooth."
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "Roghnaigh TOPPING DX5 II",
+                "description": "Tá DX5 II socraithe thar USB cheana. Más é seo an DAC céanna, ná cuir leis arís é: bheadh a teorainneacha toirte féin ag an dara hiontráil. Ina ionad sin, roghnaigh “Athchumrú” i roghchlár na hiontrála atá ann cheana, chun Bluetooth a chur léi. Ná lean ar aghaidh ach amháin má roghnaíonn tú DAC eile. Dún an aip TOPPING ar dtús. Ní léann Home Assistant ach stádas an ghléis, go dtí go gcumasaíonn tú “Rialú gléis” sna roghanna.",
+                "data": {
+                    "address": "Gléas"
+                },
+                "data_description": {
+                    "address": "Gach DX5 II ar féidir le Home Assistant teacht air trí Bluetooth anois, lena sheoladh Bluetooth."
+                }
+            },
             "bluetooth_confirm": {
                 "title": "Deimhnigh TOPPING DX5 II",
                 "description": "Ar mhaith leat an DX5 II leis an seoladh Bluetooth {address} a chur leis? Dún an aip TOPPING ar dtús. Ní léann Home Assistant ach stádas an ghléis, go dtí go gcumasaíonn tú “Rialú gléis” sna roghanna."
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "Socraigh an DX5 II thar USB",
                 "description": "Ceangail an DX5 II le cábla USB leis an ríomhaire a ritheann Home Assistant, agus cuir ar siúl é. Ní mór gan aon DX5 II eile a bheith ceangailte leis an ríomhaire seo. Ní léann Home Assistant ach stádas an ghléis, go dtí go gcumasaíonn tú rialú gléis sna roghanna."
+            },
+            "usb_device_bluetooth": {
+                "title": "Socraigh an DX5 II thar USB",
+                "description": "Tá DX5 II socraithe thar Bluetooth cheana. Más é seo an DAC céanna, ná cuir leis arís é: bheadh a teorainneacha toirte féin ag an dara hiontráil. Ina ionad sin, roghnaigh “Athchumrú” i roghchlár na hiontrála atá ann cheana, chun USB a chur léi. Ná lean ar aghaidh ach amháin más mian leat DAC eile a shocrú. Ceangail an DX5 II le cábla USB leis an ríomhaire a ritheann Home Assistant, agus cuir ar siúl é. Ní mór gan aon DX5 II eile a bheith ceangailte leis an ríomhaire seo. Ní léann Home Assistant ach stádas an ghléis, go dtí go gcumasaíonn tú rialú gléis sna roghanna."
             },
             "add_usb": {
                 "title": "Cuir USB leis an DX5 II seo",
@@ -112,7 +126,7 @@
                     "media_button": "Rialú meán"
                 },
                 "data_description": {
-                    "monitoring_enabled": "Má tá an rogha seo múchta, tá an nasc Bluetooth saor, mar shampla don aip TOPPING, agus níl aon eintiteas ar fáil.",
+                    "monitoring_enabled": "Má tá an rogha seo múchta, tá an nasc leis an ngléas saor, mar shampla don aip TOPPING, agus níl aon eintiteas ar fáil.",
                     "connection": "Tugann “Uathoibríoch” tús áite do USB, agus úsáideann sé Bluetooth fad nach bhfuil USB ar fáil. Teastaíonn an mód nasctha “Nasc buan” le haghaidh “Uathoibríoch” agus “USB amháin”. Le “Nasc nua”, ní úsáideann “Uathoibríoch” ach Bluetooth.",
                     "connection_mode": "Taispeánann “Nasc buan” formhór na n-athruithe láithreach agus freagraíonn sé níos tapúla, ach b’fhéidir nach mbeidh an aip TOPPING in ann nascadh. Ní nascann “Nasc nua” ach chun an stádas a léamh nó chun athrú a dhéanamh.",
                     "polling_mode": "Cé chomh minic is a léann Home Assistant stádas iomlán an ghléis.",
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "Níl roghanna ar bith le cumasú ag {entity_id}; roghnaigh ceann de na braiteoirí do na hionchuir, na haschuir, na scagairí PCM, na sliotáin PEQ nó na réamhshocruithe crossfeed atá cumasaithe"},
         "no_peq": {"message": "Níl aon PEQ le hathrú ag {entity_id}; roghnaigh an braiteoir “Treisiú uasta PEQ”"},
         "no_session": {"message": "Níl aon seisiún réidh ann ({code})"},
-        "operation_cancelled": {"message": "Cealaíodh an oibríocht Bluetooth ({code})"},
+        "operation_cancelled": {"message": "Cealaíodh an oibríocht ({code})"},
         "peq_boost_exceeded": {"message": "D’ardódh an t-athrú seo treisiú PEQ go {boost} dB. Ceadaíonn roghanna an chomhtháthaithe {maximum} dB ar a mhéad, mar sin níor athraíodh aon rud"},
         "peq_boost_unknown": {"message": "Ní bheadh an treisiú PEQ tar éis an athraithe seo ar eolas, mar sin níor athraíodh aon rud"},
         "peq_channels_differ": {"message": "Tá difear idir an cainéal clé agus an cainéal deas, mar sin ná hathraigh ach ceann amháin díobh ag an am"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "Níl na réamhshocruithe S gníomhach"},
         "safety_status_expired": {"message": "Chuaigh stádas sábháilteachta an rialaithe in éag ({code})"},
         "session_changed": {"message": "D’athraigh an seisiún ({code})"},
-        "session_ended": {"message": "Tháinig deireadh leis an seisiún Bluetooth ({code})"},
+        "session_ended": {"message": "Tháinig deireadh leis an seisiún ({code})"},
         "session_lost": {"message": "Cailleadh an seisiún tosaigh ({code})"},
         "setting_under_mute": {"message": "Níor fíoraíodh athrú an tsocraithe seo agus an gléas balbhaithe"},
         "standby_requested": {"message": "Níor seoladh é, toisc gur iarradh fuireachas"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "Tá an stádas fós á fháil"},
         "stays_muted": {"message": "Fanann an gléas balbhaithe: {error}"},
         "too_many_waiting": {"message": "Tá an iomarca athruithe ag fanacht"},
-        "transaction_failed": {"message": "Theip ar an idirbheart Bluetooth ({code})"},
+        "transaction_failed": {"message": "Theip ar an idirbheart ({code})"},
         "transition_not_confirmed": {"message": "Níor deimhníodh an t-athrú cumhachta ({code})"},
         "unexpected_model": {"message": "Samhail ghléis gan choinne ({code})"},
         "unexpected_setting": {"message": "Socrú rialaithe gan choinne: {field} (luach ionchais: {expected}, luach tuairiscithe: {reported})"},

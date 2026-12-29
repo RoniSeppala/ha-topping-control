@@ -24,6 +24,16 @@
                     "address": "Home Assistant’ın şu anda Bluetooth üzerinden ulaşabildiği tüm DX5 II cihazları, Bluetooth adresleriyle birlikte."
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "Bir TOPPING DX5 II seçin",
+                "description": "USB üzerinden zaten bir DX5 II kurulu. Bu aynı DAC ise tekrar eklemeyin: ikinci yapılandırma girişinin kendi ses seviyesi sınırları olurdu. Bunun yerine, Bluetooth’u oraya eklemek için mevcut yapılandırma girişinin menüsünden “Yeniden Yapılandır” seçeneğini seçin. Yalnızca başka bir DAC seçiyorsanız devam edin. Önce TOPPING uygulamasını kapatın. Seçeneklerde cihaz kontrolünü etkinleştirene kadar Home Assistant yalnızca cihazın durumunu okur.",
+                "data": {
+                    "address": "Cihaz"
+                },
+                "data_description": {
+                    "address": "Home Assistant’ın şu anda Bluetooth üzerinden ulaşabildiği tüm DX5 II cihazları, Bluetooth adresleriyle birlikte."
+                }
+            },
             "bluetooth_confirm": {
                 "title": "TOPPING DX5 II cihazını onaylayın",
                 "description": "Bluetooth adresi {address} olan DX5 II eklensin mi? Önce TOPPING uygulamasını kapatın. Seçeneklerde cihaz kontrolünü etkinleştirene kadar Home Assistant yalnızca cihazın durumunu okur."
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "DX5 II’yi USB üzerinden kurun",
                 "description": "DX5 II’yi bir USB kablosuyla Home Assistant’ı çalıştıran bilgisayara bağlayın ve açın. Bu bilgisayara başka bir DX5 II bağlı olmamalıdır. Siz seçeneklerde cihaz kontrolünü etkinleştirene kadar Home Assistant yalnızca cihazın durumunu okur."
+            },
+            "usb_device_bluetooth": {
+                "title": "DX5 II’yi USB üzerinden kurun",
+                "description": "Bluetooth üzerinden zaten bir DX5 II kurulu. Bu aynı DAC ise tekrar eklemeyin: ikinci yapılandırma girişinin kendi ses seviyesi sınırları olurdu. Bunun yerine, USB’yi oraya eklemek için mevcut yapılandırma girişinin menüsünden “Yeniden Yapılandır” seçeneğini seçin. Yalnızca başka bir DAC kurmak istiyorsanız devam edin. DX5 II’yi bir USB kablosuyla Home Assistant’ı çalıştıran bilgisayara bağlayın ve açın. Bu bilgisayara başka bir DX5 II bağlı olmamalıdır. Siz seçeneklerde cihaz kontrolünü etkinleştirene kadar Home Assistant yalnızca cihazın durumunu okur."
             },
             "add_usb": {
                 "title": "Bu DX5 II’ye USB ekle",
@@ -112,7 +126,7 @@
                     "media_button": "Medya kontrolü"
                 },
                 "data_description": {
-                    "monitoring_enabled": "Bu seçenek kapalıysa Bluetooth bağlantısı örneğin TOPPING uygulaması için boşta olur ve tüm varlıklar kullanım dışı kalır.",
+                    "monitoring_enabled": "Bu seçenek kapalıysa cihazla bağlantı örneğin TOPPING uygulaması için boşta olur ve tüm varlıklar kullanım dışı kalır.",
                     "connection": "“Otomatik” USB’yi tercih eder, USB kullanılamadığı sürece Bluetooth kullanır. “Otomatik” ve “Yalnızca USB” için “Kalıcı bağlantı” bağlantı modu gerekir. “Her seferinde yeni bağlantı” ile “Otomatik” yalnızca Bluetooth kullanır.",
                     "connection_mode": "“Kalıcı bağlantı” çoğu değişikliği hemen gösterir ve daha hızlı tepki verir, ancak TOPPING uygulaması bağlanamayabilir. “Her seferinde yeni bağlantı” yalnızca durumu okumak veya bir değişiklik yapmak için bağlanır.",
                     "polling_mode": "Home Assistant’ın cihazın tam durumunu ne sıklıkta okuduğu.",
@@ -956,7 +970,7 @@
         "active_control": {"message": "Başka bir kontrol işlemi sürüyor ({code})"},
         "active_request": {"message": "Başka bir durum isteği sürüyor ({code})"},
         "active_route_disabled": {"message": "Kullanımdaki ses yolu devre dışı: {field}"},
-        "active_transaction": {"message": "Başka bir Bluetooth işlemi sürüyor ({code})"},
+        "active_transaction": {"message": "Başka bir iletişim işlemi sürüyor ({code})"},
         "also_cleanup_failed": {"message": "{error}; bağlantı düzgün kapatılamadı (resolved={resolved})"},
         "ambiguous_characteristics": {"message": "Kontrol karakteristikleri eksik veya belirsiz ({code})"},
         "authorisation_ended": {"message": "Kontrol yetkisi sona erdi ({code})"},
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "{entity_id} varlığında etkinleştirilecek seçenek yok; etkin girişler, çıkışlar, PCM filtreleri, PEQ yuvaları veya crossfeed ön ayarları sensörlerinden birini seçin"},
         "no_peq": {"message": "{entity_id} için değiştirilecek bir PEQ yok; “PEQ maksimum yükseltmesi” sensörünü seçin"},
         "no_session": {"message": "Hazır oturum yok ({code})"},
-        "operation_cancelled": {"message": "Bluetooth işlemi iptal edildi ({code})"},
+        "operation_cancelled": {"message": "İşlem iptal edildi ({code})"},
         "peq_boost_exceeded": {"message": "Bu değişiklik PEQ yükseltmesini {boost} dB’ye çıkaracaktı. Entegrasyon seçenekleri en fazla {maximum} dB’ye izin veriyor, bu yüzden hiçbir şey değiştirilmedi"},
         "peq_boost_unknown": {"message": "Bu değişiklikten sonraki PEQ yükseltmesi bilinmeyecekti, bu yüzden hiçbir şey değiştirilmedi"},
         "peq_channels_differ": {"message": "Sol ve sağ kanal farklı, bu yüzden her seferinde yalnızca birini değiştirin"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "S ön ayarları kullanımda değil"},
         "safety_status_expired": {"message": "Kontrol için güvenlik durumunun süresi doldu ({code})"},
         "session_changed": {"message": "Oturum değişti ({code})"},
-        "session_ended": {"message": "Bluetooth oturumu sona erdi ({code})"},
+        "session_ended": {"message": "Oturum sona erdi ({code})"},
         "session_lost": {"message": "İlk oturum kesildi ({code})"},
         "setting_under_mute": {"message": "Sessizdeyken bu ayarı değiştirmenin güvenli olduğu doğrulanmadı"},
         "standby_requested": {"message": "Bekleme modu istendiği için gönderilmedi"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "Durum alma işlemi hâlâ sürüyor"},
         "stays_muted": {"message": "Cihaz sessizde kalıyor: {error}"},
         "too_many_waiting": {"message": "Bekleyen çok fazla değişiklik var"},
-        "transaction_failed": {"message": "Bluetooth işlemi başarısız oldu ({code})"},
+        "transaction_failed": {"message": "İletişim işlemi başarısız oldu ({code})"},
         "transition_not_confirmed": {"message": "Güç durumu değişikliği onaylanmadı ({code})"},
         "unexpected_model": {"message": "Beklenmeyen cihaz modeli ({code})"},
         "unexpected_setting": {"message": "Beklenmeyen kontrol ayarı: {field} (beklenen: {expected}, bildirilen: {reported})"},

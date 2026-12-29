@@ -24,6 +24,16 @@
                     "address": "كل أجهزة DX5 II التي يمكن لـ Home Assistant الوصول إليها الآن عبر بلوتوث، مع عنوان بلوتوث لكل منها."
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "اختر جهاز TOPPING DX5 II",
+                "description": "يوجد DX5 II مُعد بالفعل عبر USB. إذا كان هذا هو نفس الـ DAC، فلا تضفه مرة أخرى: سيكون للإدخال الثاني حدود مستوى صوت خاصة به. بدلًا من ذلك، اختر «إعادة التكوين» في قائمة الإدخال الموجود، لإضافة بلوتوث هناك. لا تتابع إلا إذا اخترت DAC آخر. أغلق تطبيق TOPPING أولًا. يقرأ Home Assistant حالة الجهاز فقط، إلى أن تفعّل التحكم بالجهاز في الخيارات.",
+                "data": {
+                    "address": "الجهاز"
+                },
+                "data_description": {
+                    "address": "كل أجهزة DX5 II التي يمكن لـ Home Assistant الوصول إليها الآن عبر بلوتوث، مع عنوان بلوتوث لكل منها."
+                }
+            },
             "bluetooth_confirm": {
                 "title": "تأكيد TOPPING DX5 II",
                 "description": "هل تريد إضافة DX5 II بعنوان بلوتوث {address}؟ أغلق تطبيق TOPPING أولًا. يقرأ Home Assistant حالة الجهاز فقط، إلى أن تفعّل التحكم بالجهاز في الخيارات."
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "إعداد DX5 II عبر USB",
                 "description": "وصّل DX5 II بكابل USB بالحاسوب الذي يعمل عليه Home Assistant، ثم شغّله. يجب ألا يكون أي DX5 II آخر موصولًا بهذا الحاسوب. يقرأ Home Assistant حالة الجهاز فقط، إلى أن تفعّل التحكم بالجهاز في الخيارات."
+            },
+            "usb_device_bluetooth": {
+                "title": "إعداد DX5 II عبر USB",
+                "description": "يوجد DX5 II مُعد بالفعل عبر بلوتوث. إذا كان هذا هو نفس الـ DAC، فلا تضفه مرة أخرى: سيكون للإدخال الثاني حدود مستوى صوت خاصة به. بدلًا من ذلك، اختر «إعادة التكوين» في قائمة الإدخال الموجود، لإضافة USB هناك. لا تتابع إلا إذا كنت تريد إعداد DAC آخر. وصّل DX5 II بكابل USB بالحاسوب الذي يعمل عليه Home Assistant، ثم شغّله. يجب ألا يكون أي DX5 II آخر موصولًا بهذا الحاسوب. يقرأ Home Assistant حالة الجهاز فقط، إلى أن تفعّل التحكم بالجهاز في الخيارات."
             },
             "add_usb": {
                 "title": "إضافة USB إلى DX5 II هذا",
@@ -112,7 +126,7 @@
                     "media_button": "التحكم بالوسائط"
                 },
                 "data_description": {
-                    "monitoring_enabled": "إذا كان هذا الخيار معطّلًا، يكون اتصال بلوتوث شاغرًا، مثلًا لتطبيق TOPPING، وتكون كل الكيانات غير متوفرة.",
+                    "monitoring_enabled": "إذا كان هذا الخيار معطّلًا، يكون الاتصال بالجهاز شاغرًا، مثلًا لتطبيق TOPPING، وتكون كل الكيانات غير متوفرة.",
                     "connection": "يفضّل «تلقائي» اتصال USB، ويستخدم بلوتوث عندما لا يكون USB متوفرًا. يتطلب «تلقائي» و«USB فقط» وضع الاتصال «اتصال دائم». مع «اتصال جديد كل مرة»، يستخدم «تلقائي» بلوتوث فقط.",
                     "connection_mode": "يعرض «اتصال دائم» معظم التغييرات فورًا ويستجيب أسرع، لكن قد لا يتمكن تطبيق TOPPING من الاتصال. أما «اتصال جديد كل مرة» فلا يتصل إلا لقراءة الحالة أو لإجراء تغيير.",
                     "polling_mode": "كم مرة يقرأ Home Assistant الحالة الكاملة للجهاز.",
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "ليس لدى {entity_id} اختيارات يمكن تفعيلها؛ حدّد أحد مستشعرات المدخلات أو المخرجات أو مرشحات PCM أو خانات PEQ أو إعدادات Crossfeed المسبقة المفعّلة"},
         "no_peq": {"message": "لا يوجد في {entity_id} أي PEQ لتغييره؛ اختر المستشعر «أقصى تعزيز لـ PEQ»"},
         "no_session": {"message": "لا توجد جلسة جاهزة ({code})"},
-        "operation_cancelled": {"message": "أُلغيت عملية بلوتوث ({code})"},
+        "operation_cancelled": {"message": "أُلغيت العملية ({code})"},
         "peq_boost_exceeded": {"message": "من شأن هذا التغيير أن يرفع تعزيز PEQ إلى {boost} dB. تسمح خيارات التكامل بـ {maximum} dB على الأكثر، لذا لم يتغيّر أي شيء"},
         "peq_boost_unknown": {"message": "سيكون تعزيز PEQ بعد هذا التغيير غير معروف، لذا لم يتغيّر أي شيء"},
         "peq_channels_differ": {"message": "القناتان اليسرى واليمنى مختلفتان، لذا غيّر واحدة منهما فقط في كل مرة"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "إعدادات S المسبقة غير نشطة"},
         "safety_status_expired": {"message": "انتهت صلاحية حالة أمان التحكم ({code})"},
         "session_changed": {"message": "تغيّرت الجلسة ({code})"},
-        "session_ended": {"message": "انتهت جلسة بلوتوث ({code})"},
+        "session_ended": {"message": "انتهت الجلسة ({code})"},
         "session_lost": {"message": "فُقدت الجلسة الأولية ({code})"},
         "setting_under_mute": {"message": "لم يُتحقق من أمان تغيير هذا الإعداد أثناء كتم الصوت"},
         "standby_requested": {"message": "لم يُرسل، لأنه طُلب وضع الاستعداد"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "لا يزال جلب الحالة نشطًا"},
         "stays_muted": {"message": "يبقى صوت الجهاز مكتومًا: {error}"},
         "too_many_waiting": {"message": "عدد التغييرات المنتظرة كبير جدًا"},
-        "transaction_failed": {"message": "فشلت معاملة بلوتوث ({code})"},
+        "transaction_failed": {"message": "فشلت المعاملة ({code})"},
         "transition_not_confirmed": {"message": "لم يتأكد تغيير حالة التشغيل ({code})"},
         "unexpected_model": {"message": "طراز جهاز غير متوقع ({code})"},
         "unexpected_setting": {"message": "إعداد تحكم غير متوقع: {field} (المتوقع {expected}، المُبلّغ عنه {reported})"},

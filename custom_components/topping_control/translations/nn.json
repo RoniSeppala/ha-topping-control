@@ -24,6 +24,16 @@
                     "address": "Alle DX5 II som Home Assistant kan nå via Bluetooth no, med Bluetooth-adressa til kvar av dei."
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "Vel ein TOPPING DX5 II",
+                "description": "Ein DX5 II er allereie sett opp over USB. Dersom dette er den same DAC-en, må du ikkje leggje han til på nytt: Den andre oppføringa ville få sine eigne volumgrenser. Vel heller «Reconfigure» i menyen til den eksisterande oppføringa for å leggje til Bluetooth der. Hald fram berre dersom du vel ein annan DAC. Lukk TOPPING-appen først. Home Assistant les berre statusen til eininga, heilt til du slår på «Styring av eininga» i innstillingane.",
+                "data": {
+                    "address": "Eining"
+                },
+                "data_description": {
+                    "address": "Alle DX5 II som Home Assistant kan nå via Bluetooth no, med Bluetooth-adressa til kvar av dei."
+                }
+            },
             "bluetooth_confirm": {
                 "title": "Stadfest TOPPING DX5 II",
                 "description": "Vil du leggje til DX5 II med Bluetooth-adressa {address}? Lukk TOPPING-appen først. Home Assistant les berre statusen til eininga, heilt til du slår på «Styring av eininga» i innstillingane."
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "Set opp DX5 II over USB",
                 "description": "Kople DX5 II med ein USB-kabel til datamaskina som køyrer Home Assistant, og slå han på. Ingen annan DX5 II kan vere kopla til denne datamaskina. Home Assistant les berre statusen til eininga, heilt til du slår på styring av eininga i innstillingane."
+            },
+            "usb_device_bluetooth": {
+                "title": "Set opp DX5 II over USB",
+                "description": "Ein DX5 II er allereie sett opp over Bluetooth. Dersom dette er den same DAC-en, må du ikkje leggje han til på nytt: Den andre oppføringa ville få sine eigne volumgrenser. Vel heller «Reconfigure» i menyen til den eksisterande oppføringa for å leggje til USB der. Hald fram berre dersom du vil setje opp ein annan DAC. Kople DX5 II med ein USB-kabel til datamaskina som køyrer Home Assistant, og slå han på. Ingen annan DX5 II kan vere kopla til denne datamaskina. Home Assistant les berre statusen til eininga, heilt til du slår på styring av eininga i innstillingane."
             },
             "add_usb": {
                 "title": "Legg til USB på denne DX5 II",
@@ -112,7 +126,7 @@
                     "media_button": "Mediestyring"
                 },
                 "data_description": {
-                    "monitoring_enabled": "Dersom dette er slått av, er Bluetooth-tilkoplinga ledig, til dømes for TOPPING-appen, og alle entitetar er utilgjengelege.",
+                    "monitoring_enabled": "Dersom dette er slått av, er tilkoplinga til eininga ledig, til dømes for TOPPING-appen, og alle entitetar er utilgjengelege.",
                     "connection": "«Automatisk» føretrekkjer USB, og brukar Bluetooth medan USB ikkje er tilgjengeleg. «Automatisk» og «Berre USB» krev tilkoplingsmodusen «Vedvarande tilkopling». Med «Ny tilkopling kvar gong» brukar «Automatisk» berre Bluetooth.",
                     "connection_mode": "«Vedvarande tilkopling» viser dei fleste endringane med ein gong og reagerer raskare, men TOPPING-appen kan kanskje ikkje kople til. «Ny tilkopling kvar gong» koplar berre til for å lese statusen eller gjere ei endring.",
                     "polling_mode": "Kor ofte Home Assistant les heile statusen til eininga.",
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "{entity_id} har ingen val som kan aktiverast; vel ein av sensorane for aktiverte inngangar, utgangar, PCM-filter, PEQ-plassar eller førehandsinnstillingar for crossfeed"},
         "no_peq": {"message": "{entity_id} har ingen PEQ som kan endrast; vel sensoren «Maksimal PEQ-boost»"},
         "no_session": {"message": "Inga økt er klar ({code})"},
-        "operation_cancelled": {"message": "Bluetooth-handlinga vart avbroten ({code})"},
+        "operation_cancelled": {"message": "Handlinga vart avbroten ({code})"},
         "peq_boost_exceeded": {"message": "Denne endringa ville ha heva PEQ-boosten til {boost} dB. Alternativa for integrasjonen tillèt høgst {maximum} dB, så ingenting vart endra"},
         "peq_boost_unknown": {"message": "PEQ-boosten etter denne endringa ville vore ukjend, så ingenting vart endra"},
         "peq_channels_differ": {"message": "Venstre og høgre kanal er ulike, så endre berre éin av dei om gongen"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "S-førehandsinnstillingane er ikkje aktive"},
         "safety_status_expired": {"message": "Tryggleiksstatusen for styring har gått ut ({code})"},
         "session_changed": {"message": "Økta er endra ({code})"},
-        "session_ended": {"message": "Bluetooth-økta er avslutta ({code})"},
+        "session_ended": {"message": "Økta er avslutta ({code})"},
         "session_lost": {"message": "Den første økta gjekk tapt ({code})"},
         "setting_under_mute": {"message": "Endring av denne innstillinga medan eininga er på lydlaus, er ikkje verifisert"},
         "standby_requested": {"message": "Ikkje sendt, fordi det er bede om kvilemodus"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "Henting av status er framleis aktiv"},
         "stays_muted": {"message": "Eininga blir verande på lydlaus: {error}"},
         "too_many_waiting": {"message": "For mange endringar ventar"},
-        "transaction_failed": {"message": "Bluetooth-transaksjonen er mislukka ({code})"},
+        "transaction_failed": {"message": "Transaksjonen er mislukka ({code})"},
         "transition_not_confirmed": {"message": "Byte mellom på og kvilemodus vart ikkje stadfesta ({code})"},
         "unexpected_model": {"message": "Uventa einingsmodell ({code})"},
         "unexpected_setting": {"message": "Uventa styringsinnstilling: {field} (venta: {expected}, rapportert: {reported})"},

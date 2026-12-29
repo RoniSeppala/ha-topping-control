@@ -24,6 +24,16 @@
                     "address": "همه دستگاه‌های DX5 II که Home Assistant اکنون از طریق Bluetooth به آن‌ها دسترسی دارد، همراه با نشانی Bluetooth آن‌ها."
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "یک TOPPING DX5 II انتخاب کنید",
+                "description": "یک DX5 II از قبل از طریق USB راه‌اندازی شده است. اگر این همان DAC است، آن را دوباره اضافه نکنید: مدخل دوم محدودیت‌های بلندی صدای جداگانه خودش را خواهد داشت. به‌جای آن، برای افزودن Bluetooth به مدخل موجود، «Reconfigure» را در منوی همان مدخل انتخاب کنید. فقط در صورتی ادامه دهید که DAC دیگری را انتخاب کنید. ابتدا برنامه TOPPING را ببندید. تا وقتی کنترل دستگاه را در تنظیمات فعال نکنید، Home Assistant فقط وضعیت دستگاه را می‌خواند.",
+                "data": {
+                    "address": "دستگاه"
+                },
+                "data_description": {
+                    "address": "همه دستگاه‌های DX5 II که Home Assistant اکنون از طریق Bluetooth به آن‌ها دسترسی دارد، همراه با نشانی Bluetooth آن‌ها."
+                }
+            },
             "bluetooth_confirm": {
                 "title": "تأیید TOPPING DX5 II",
                 "description": "دستگاه DX5 II با نشانی Bluetooth {address} اضافه شود؟ ابتدا برنامه TOPPING را ببندید. تا وقتی کنترل دستگاه را در تنظیمات فعال نکنید، Home Assistant فقط وضعیت دستگاه را می‌خواند."
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "راه‌اندازی DX5 II از طریق USB",
                 "description": "DX5 II را با کابل USB به رایانه‌ای که Home Assistant را اجرا می‌کند وصل و آن را روشن کنید. هیچ DX5 II دیگری نباید به این رایانه وصل باشد. تا وقتی کنترل دستگاه را در تنظیمات فعال نکنید، Home Assistant فقط وضعیت دستگاه را می‌خواند."
+            },
+            "usb_device_bluetooth": {
+                "title": "راه‌اندازی DX5 II از طریق USB",
+                "description": "یک DX5 II از قبل از طریق Bluetooth راه‌اندازی شده است. اگر این همان DAC است، آن را دوباره اضافه نکنید: مدخل دوم محدودیت‌های بلندی صدای جداگانه خودش را خواهد داشت. به‌جای آن، برای افزودن USB به مدخل موجود، «Reconfigure» را در منوی همان مدخل انتخاب کنید. فقط در صورتی ادامه دهید که می‌خواهید DAC دیگری را راه‌اندازی کنید. DX5 II را با کابل USB به رایانه‌ای که Home Assistant را اجرا می‌کند وصل و آن را روشن کنید. هیچ DX5 II دیگری نباید به این رایانه وصل باشد. تا وقتی کنترل دستگاه را در تنظیمات فعال نکنید، Home Assistant فقط وضعیت دستگاه را می‌خواند."
             },
             "add_usb": {
                 "title": "افزودن USB به این DX5 II",
@@ -112,7 +126,7 @@
                     "media_button": "کنترل رسانه"
                 },
                 "data_description": {
-                    "monitoring_enabled": "اگر این گزینه خاموش باشد، اتصال Bluetooth آزاد است، مثلاً برای برنامه TOPPING، و همه موجودیت‌ها غیرقابل دسترس هستند.",
+                    "monitoring_enabled": "اگر این گزینه خاموش باشد، اتصال به دستگاه آزاد است، مثلاً برای برنامه TOPPING، و همه موجودیت‌ها غیرقابل دسترس هستند.",
                     "connection": "«خودکار» اتصال USB را ترجیح می‌دهد و وقتی USB در دسترس نیست از Bluetooth استفاده می‌کند. «خودکار» و «فقط USB» به حالت اتصال «اتصال پایدار» نیاز دارند. با «هر بار اتصال جدید»، «خودکار» فقط از Bluetooth استفاده می‌کند.",
                     "connection_mode": "«اتصال پایدار» بیشتر تغییرات را بلافاصله نشان می‌دهد و سریع‌تر پاسخ می‌دهد، اما ممکن است برنامه TOPPING نتواند متصل شود. «هر بار اتصال جدید» فقط برای خواندن وضعیت یا انجام یک تغییر متصل می‌شود.",
                     "polling_mode": "Home Assistant هر چند وقت یک‌بار وضعیت کامل دستگاه را می‌خواند.",
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "{entity_id} گزینه‌ای برای فعال کردن ندارد؛ یکی از حسگرهای ورودی‌ها، خروجی‌ها، فیلترهای PCM، اسلات‌های PEQ یا پیش‌تنظیم‌های Crossfeed فعال را انتخاب کنید"},
         "no_peq": {"message": "{entity_id} هیچ PEQ برای تغییر ندارد؛ حسگر «حداکثر تقویت PEQ» را انتخاب کنید"},
         "no_session": {"message": "هیچ نشست آماده‌ای وجود ندارد ({code})"},
-        "operation_cancelled": {"message": "عملیات Bluetooth لغو شد ({code})"},
+        "operation_cancelled": {"message": "عملیات لغو شد ({code})"},
         "peq_boost_exceeded": {"message": "این تغییر تقویت PEQ را به {boost} dB می‌رساند. گزینه‌های یکپارچه‌سازی حداکثر {maximum} dB را اجازه می‌دهند، بنابراین هیچ چیزی تغییر نکرد"},
         "peq_boost_unknown": {"message": "تقویت PEQ پس از این تغییر نامشخص خواهد بود، بنابراین هیچ چیزی تغییر نکرد"},
         "peq_channels_differ": {"message": "کانال چپ و راست با هم فرق دارند، پس هر بار فقط یکی از آن‌ها را تغییر دهید"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "پیش‌تنظیم‌های S در حال استفاده نیستند"},
         "safety_status_expired": {"message": "وضعیت ایمنی کنترل منقضی شد ({code})"},
         "session_changed": {"message": "نشست تغییر کرد ({code})"},
-        "session_ended": {"message": "نشست Bluetooth پایان یافت ({code})"},
+        "session_ended": {"message": "نشست پایان یافت ({code})"},
         "session_lost": {"message": "نشست اولیه از دست رفت ({code})"},
         "setting_under_mute": {"message": "ایمن بودن تغییر این تنظیم هنگام بی‌صدا بودن بررسی نشده است"},
         "standby_requested": {"message": "ارسال نشد، چون آماده‌به‌کار درخواست شده است"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "دریافت وضعیت هنوز در حال انجام است"},
         "stays_muted": {"message": "دستگاه بی‌صدا می‌ماند: {error}"},
         "too_many_waiting": {"message": "تعداد تغییرات در انتظار بیش از حد زیاد است"},
-        "transaction_failed": {"message": "تراکنش Bluetooth ناموفق بود ({code})"},
+        "transaction_failed": {"message": "تراکنش ناموفق بود ({code})"},
         "transition_not_confirmed": {"message": "تغییر روشن/خاموش تأیید نشد ({code})"},
         "unexpected_model": {"message": "مدل دستگاه غیرمنتظره است ({code})"},
         "unexpected_setting": {"message": "تنظیم کنترل غیرمنتظره: {field} (مورد انتظار {expected}، گزارش‌شده {reported})"},

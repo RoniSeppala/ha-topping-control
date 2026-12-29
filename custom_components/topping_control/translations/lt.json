@@ -24,6 +24,16 @@
                     "address": "Visi DX5 II, kuriuos Home Assistant dabar gali pasiekti per Bluetooth, su jų Bluetooth adresais."
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "Pasirinkite TOPPING DX5 II",
+                "description": "Vienas DX5 II jau nustatytas per USB. Jei tai tas pats DAC, nepridėkite jo dar kartą: antrasis įrašas turėtų savo garsumo ribas. Vietoj to esamo įrašo meniu pasirinkite „Perkonfigūruoti“ ir ten pridėkite Bluetooth. Tęskite tik tada, jei pasirinksite kitą DAC. Pirmiausia uždarykite TOPPING programėlę. Home Assistant tik skaito prietaiso būseną, kol parinktyse neįjungsite prietaiso valdymo.",
+                "data": {
+                    "address": "Prietaisas"
+                },
+                "data_description": {
+                    "address": "Visi DX5 II, kuriuos Home Assistant dabar gali pasiekti per Bluetooth, su jų Bluetooth adresais."
+                }
+            },
             "bluetooth_confirm": {
                 "title": "Patvirtinkite TOPPING DX5 II",
                 "description": "Pridėti DX5 II, kurio Bluetooth adresas yra {address}? Pirmiausia uždarykite TOPPING programėlę. Home Assistant tik skaito prietaiso būseną, kol parinktyse neįjungsite prietaiso valdymo."
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "DX5 II nustatymas per USB",
                 "description": "Prijunkite DX5 II USB kabeliu prie kompiuterio, kuriame veikia Home Assistant, ir įjunkite jį. Prie šio kompiuterio negali būti prijungtas joks kitas DX5 II. Home Assistant tik skaito prietaiso būseną, kol parinktyse neįjungsite prietaiso valdymo."
+            },
+            "usb_device_bluetooth": {
+                "title": "DX5 II nustatymas per USB",
+                "description": "Vienas DX5 II jau nustatytas per Bluetooth. Jei tai tas pats DAC, nepridėkite jo dar kartą: antrasis įrašas turėtų savo garsumo ribas. Vietoj to esamo įrašo meniu pasirinkite „Perkonfigūruoti“ ir ten pridėkite USB. Tęskite tik tada, jei norite nustatyti kitą DAC. Prijunkite DX5 II USB kabeliu prie kompiuterio, kuriame veikia Home Assistant, ir įjunkite jį. Prie šio kompiuterio negali būti prijungtas joks kitas DX5 II. Home Assistant tik skaito prietaiso būseną, kol parinktyse neįjungsite prietaiso valdymo."
             },
             "add_usb": {
                 "title": "Pridėti USB šiam DX5 II",
@@ -112,7 +126,7 @@
                     "media_button": "Medijos valdymas"
                 },
                 "data_description": {
-                    "monitoring_enabled": "Jei ši parinktis išjungta, Bluetooth ryšys yra laisvas, pavyzdžiui, TOPPING programėlei, o visi subjektai yra nepasiekiami.",
+                    "monitoring_enabled": "Jei ši parinktis išjungta, ryšys su prietaisu yra laisvas, pavyzdžiui, TOPPING programėlei, o visi subjektai yra nepasiekiami.",
                     "connection": "„Automatinis“ pirmenybę teikia USB ir naudoja Bluetooth, kol USB nepasiekiamas. Parinktims „Automatinis“ ir „Tik USB“ reikia ryšio režimo „Nuolatinis ryšys“. Pasirinkus „Kaskart naujas ryšys“, „Automatinis“ naudoja tik Bluetooth.",
                     "connection_mode": "Pasirinkus „Nuolatinis ryšys“, dauguma pakeitimų rodomi iš karto ir reaguojama greičiau, tačiau TOPPING programėlei gali nepavykti prisijungti. Pasirinkus „Kaskart naujas ryšys“, prisijungiama tik būsenai nuskaityti arba pakeitimui atlikti.",
                     "polling_mode": "Kaip dažnai Home Assistant nuskaito visą prietaiso būseną.",
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "{entity_id} neturi pasirinkimų, kuriuos būtų galima įjungti; pasirinkite vieną iš įjungtų įvesčių, išvesčių, PCM filtrų, PEQ vietų arba crossfeed išankstinių nustatymų jutiklių"},
         "no_peq": {"message": "{entity_id} neturi keičiamo PEQ; pasirinkite jutiklį „Didžiausias PEQ pakėlimas“"},
         "no_session": {"message": "Nėra parengto seanso ({code})"},
-        "operation_cancelled": {"message": "Bluetooth operacija atšaukta ({code})"},
+        "operation_cancelled": {"message": "Operacija atšaukta ({code})"},
         "peq_boost_exceeded": {"message": "Šis pakeitimas padidintų PEQ pakėlimą iki {boost} dB. Integracijos parinktys leidžia daugiausia {maximum} dB, todėl niekas nebuvo pakeista"},
         "peq_boost_unknown": {"message": "PEQ pakėlimas po šio pakeitimo būtų nežinomas, todėl niekas nebuvo pakeista"},
         "peq_channels_differ": {"message": "Kairysis ir dešinysis kanalai skiriasi, todėl vienu metu keiskite tik vieną iš jų"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "S išankstiniai nustatymai neaktyvūs"},
         "safety_status_expired": {"message": "Valdymo saugos būsena nebegalioja ({code})"},
         "session_changed": {"message": "Seansas pasikeitė ({code})"},
-        "session_ended": {"message": "Bluetooth seansas baigėsi ({code})"},
+        "session_ended": {"message": "Seansas baigėsi ({code})"},
         "session_lost": {"message": "Pradinis seansas nutrūko ({code})"},
         "setting_under_mute": {"message": "Šio nustatymo keitimas, kai prietaisas nutildytas, nepatikrintas"},
         "standby_requested": {"message": "Neišsiųsta, nes buvo paprašyta perjungti į budėjimo režimą"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "Būsena vis dar gaunama"},
         "stays_muted": {"message": "Prietaisas lieka nutildytas: {error}"},
         "too_many_waiting": {"message": "Laukia per daug pakeitimų"},
-        "transaction_failed": {"message": "Bluetooth transakcija nepavyko ({code})"},
+        "transaction_failed": {"message": "Transakcija nepavyko ({code})"},
         "transition_not_confirmed": {"message": "Maitinimo būsenos pakeitimas nepatvirtintas ({code})"},
         "unexpected_model": {"message": "Netikėtas prietaiso modelis ({code})"},
         "unexpected_setting": {"message": "Netikėtas valdymo nustatymas: {field} (tikėtasi {expected}, gauta {reported})"},

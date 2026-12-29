@@ -24,6 +24,16 @@
                     "address": "Every DX5 II that Home Assistant can reach over Bluetooth now, with its Bluetooth address."
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "Select a TOPPING DX5 II",
+                "description": "A DX5 II is already set up over USB. If this is the same DAC, do not add it again: the second entry would have its own volume limits. Instead, select “Reconfigure” in the menu of the existing entry to add Bluetooth there. Continue only if you select another DAC. Close the TOPPING app first. Home Assistant only reads the status of the device, until you enable device control in the options.",
+                "data": {
+                    "address": "Device"
+                },
+                "data_description": {
+                    "address": "Every DX5 II that Home Assistant can reach over Bluetooth now, with its Bluetooth address."
+                }
+            },
             "bluetooth_confirm": {
                 "title": "Confirm TOPPING DX5 II",
                 "description": "Add the DX5 II with Bluetooth address {address}? Close the TOPPING app first. Home Assistant only reads the status of the device, until you enable device control in the options."
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "Set up the DX5 II over USB",
                 "description": "Connect the DX5 II with a USB cable to the computer that runs Home Assistant, and turn it on. No other DX5 II may be connected to this computer. Home Assistant only reads the status of the device, until you enable device control in the options."
+            },
+            "usb_device_bluetooth": {
+                "title": "Set up the DX5 II over USB",
+                "description": "A DX5 II is already set up over Bluetooth. If this is the same DAC, do not add it again: the second entry would have its own volume limits. Instead, select “Reconfigure” in the menu of the existing entry to add USB there. Continue only if you want to set up another DAC. Connect the DX5 II with a USB cable to the computer that runs Home Assistant, and turn it on. No other DX5 II may be connected to this computer. Home Assistant only reads the status of the device, until you enable device control in the options."
             },
             "add_usb": {
                 "title": "Add USB to this DX5 II",
@@ -112,7 +126,7 @@
                     "media_button": "Media control"
                 },
                 "data_description": {
-                    "monitoring_enabled": "If this is off, the Bluetooth connection is free, for example for the TOPPING app, and all entities are unavailable.",
+                    "monitoring_enabled": "If this is off, the connection to the device is free, for example for the TOPPING app, and all entities are unavailable.",
                     "connection": "“Automatic” prefers USB, and uses Bluetooth while USB is not available. “Automatic” and “Only USB” need the connection mode “Persistent connection”. With “Fresh connection”, “Automatic” uses only Bluetooth.",
                     "connection_mode": "“Persistent connection” shows most changes at once and reacts faster, but the TOPPING app may not be able to connect. “Fresh connection” connects only to read the status or to make a change.",
                     "polling_mode": "How often Home Assistant reads the full status of the device.",
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "{entity_id} has no choices to enable; select one of the sensors for enabled inputs, outputs, PCM filters, PEQ slots or crossfeed presets"},
         "no_peq": {"message": "{entity_id} has no PEQ to change; select the sensor “PEQ maximum boost”"},
         "no_session": {"message": "No ready session ({code})"},
-        "operation_cancelled": {"message": "Bluetooth operation cancelled ({code})"},
+        "operation_cancelled": {"message": "Operation cancelled ({code})"},
         "peq_boost_exceeded": {"message": "This change would raise the PEQ boost to {boost} dB. The integration options allow at most {maximum} dB, so nothing was changed"},
         "peq_boost_unknown": {"message": "The PEQ boost after this change would be unknown, so nothing was changed"},
         "peq_channels_differ": {"message": "The left and the right channel differ, so change only one of them at a time"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "The S presets are not active"},
         "safety_status_expired": {"message": "Control safety status expired ({code})"},
         "session_changed": {"message": "Session changed ({code})"},
-        "session_ended": {"message": "Bluetooth session ended ({code})"},
+        "session_ended": {"message": "Session ended ({code})"},
         "session_lost": {"message": "Initial session lost ({code})"},
         "setting_under_mute": {"message": "Changing this setting under mute is unverified"},
         "standby_requested": {"message": "Not sent, because standby was requested"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "Status retrieval is still active"},
         "stays_muted": {"message": "The device stays muted: {error}"},
         "too_many_waiting": {"message": "Too many changes are waiting"},
-        "transaction_failed": {"message": "Bluetooth transaction failed ({code})"},
+        "transaction_failed": {"message": "Transaction failed ({code})"},
         "transition_not_confirmed": {"message": "Power transition not confirmed ({code})"},
         "unexpected_model": {"message": "Unexpected device model ({code})"},
         "unexpected_setting": {"message": "Unexpected control setting: {field} (expected {expected}, reported {reported})"},

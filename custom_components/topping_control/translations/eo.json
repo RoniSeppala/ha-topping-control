@@ -24,6 +24,16 @@
                     "address": "Ĉiu DX5 II, kiun Home Assistant nun povas atingi per Bluetooth, kun ĝia Bluetooth-adreso."
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "Elektu TOPPING DX5 II",
+                "description": "Iu DX5 II jam estas agordita per USB. Se ĉi tiu estas la sama DAC, ne aldonu ĝin denove: la dua agorda enskribo havus proprajn laŭtecajn limojn. Anstataŭe elektu “Reconfigure” en la menuo de la ekzistanta agorda enskribo por aldoni Bluetooth tie. Daŭrigu nur se vi elektas alian DAC. Unue fermu la aplikaĵon TOPPING. Home Assistant nur legas la staton de la aparato, ĝis vi ŝaltas la regadon de la aparato en la opcioj.",
+                "data": {
+                    "address": "Aparato"
+                },
+                "data_description": {
+                    "address": "Ĉiu DX5 II, kiun Home Assistant nun povas atingi per Bluetooth, kun ĝia Bluetooth-adreso."
+                }
+            },
             "bluetooth_confirm": {
                 "title": "Konfirmi TOPPING DX5 II",
                 "description": "Ĉu aldoni la DX5 II kun la Bluetooth-adreso {address}? Unue fermu la aplikaĵon TOPPING. Home Assistant nur legas la staton de la aparato, ĝis vi ŝaltas la regadon de la aparato en la opcioj."
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "Agordi la DX5 II per USB",
                 "description": "Konektu la DX5 II per USB-kablo al la komputilo, sur kiu funkcias Home Assistant, kaj ŝaltu ĝin. Neniu alia DX5 II rajtas esti konektita al ĉi tiu komputilo. Home Assistant nur legas la staton de la aparato, ĝis vi ŝaltas la regadon de la aparato en la opcioj."
+            },
+            "usb_device_bluetooth": {
+                "title": "Agordi la DX5 II per USB",
+                "description": "Iu DX5 II jam estas agordita per Bluetooth. Se ĉi tiu estas la sama DAC, ne aldonu ĝin denove: la dua agorda enskribo havus proprajn laŭtecajn limojn. Anstataŭe elektu “Reconfigure” en la menuo de la ekzistanta agorda enskribo por aldoni USB tie. Daŭrigu nur se vi volas agordi alian DAC. Konektu la DX5 II per USB-kablo al la komputilo, sur kiu funkcias Home Assistant, kaj ŝaltu ĝin. Neniu alia DX5 II rajtas esti konektita al ĉi tiu komputilo. Home Assistant nur legas la staton de la aparato, ĝis vi ŝaltas la regadon de la aparato en la opcioj."
             },
             "add_usb": {
                 "title": "Aldoni USB al ĉi tiu DX5 II",
@@ -112,7 +126,7 @@
                     "media_button": "Regado de aŭdvidaĵoj"
                 },
                 "data_description": {
-                    "monitoring_enabled": "Se ĉi tiu opcio estas malŝaltita, la Bluetooth-konekto estas libera, ekzemple por la aplikaĵo TOPPING, kaj ĉiuj entoj estas nedisponeblaj.",
+                    "monitoring_enabled": "Se ĉi tiu opcio estas malŝaltita, la konekto al la aparato estas libera, ekzemple por la aplikaĵo TOPPING, kaj ĉiuj entoj estas nedisponeblaj.",
                     "connection": "“Aŭtomata” preferas USB, kaj uzas Bluetooth dum USB ne disponeblas. “Aŭtomata” kaj “Nur USB” bezonas la konektan reĝimon “Daŭra konekto”. Kun “Nova konekto ĉiufoje”, “Aŭtomata” uzas nur Bluetooth.",
                     "connection_mode": "“Daŭra konekto” tuj montras la plej multajn ŝanĝojn kaj reagas pli rapide, sed la aplikaĵo TOPPING eble ne povos konektiĝi. “Nova konekto ĉiufoje” konektiĝas nur por legi la staton aŭ por fari ŝanĝon.",
                     "polling_mode": "Kiom ofte Home Assistant legas la plenan staton de la aparato.",
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "{entity_id} ne havas elektojn por ebligi; elektu unu el la sensiloj pri ebligitaj enigoj, eligoj, PCM-filtriloj, PEQ-lokoj aŭ antaŭagordoj de crossfeed"},
         "no_peq": {"message": "{entity_id} ne havas ŝanĝeblan PEQ; elektu la sensilon “Maksimuma pliigo de PEQ”"},
         "no_session": {"message": "Neniu preta seanco ({code})"},
-        "operation_cancelled": {"message": "Bluetooth-operacio nuligita ({code})"},
+        "operation_cancelled": {"message": "Operacio nuligita ({code})"},
         "peq_boost_exceeded": {"message": "Ĉi tiu ŝanĝo altigus la pliigon de PEQ al {boost} dB. La opcioj de la integraĵo permesas maksimume {maximum} dB, do nenio estis ŝanĝita"},
         "peq_boost_unknown": {"message": "La pliigo de PEQ post ĉi tiu ŝanĝo estus nekonata, do nenio estis ŝanĝita"},
         "peq_channels_differ": {"message": "La maldekstra kaj la dekstra kanaloj malsamas, do ŝanĝu nur unu el ili samtempe"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "La antaŭagordoj S ne estas aktivaj"},
         "safety_status_expired": {"message": "La sekureca stato de la regado eksvalidiĝis ({code})"},
         "session_changed": {"message": "La seanco ŝanĝiĝis ({code})"},
-        "session_ended": {"message": "La Bluetooth-seanco finiĝis ({code})"},
+        "session_ended": {"message": "La seanco finiĝis ({code})"},
         "session_lost": {"message": "La komenca seanco perdiĝis ({code})"},
         "setting_under_mute": {"message": "Ŝanĝo de ĉi tiu agordo dum silentigo ne estas kontrolita"},
         "standby_requested": {"message": "Ne sendita, ĉar atendoreĝimo estis petita"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "La legado de la stato ankoraŭ estas aktiva"},
         "stays_muted": {"message": "La aparato restas silentigita: {error}"},
         "too_many_waiting": {"message": "Tro da ŝanĝoj atendas"},
-        "transaction_failed": {"message": "La Bluetooth-transakcio malsukcesis ({code})"},
+        "transaction_failed": {"message": "La transakcio malsukcesis ({code})"},
         "transition_not_confirmed": {"message": "Ŝaltado aŭ atendoreĝimo ne konfirmita ({code})"},
         "unexpected_model": {"message": "Neatendita aparata modelo ({code})"},
         "unexpected_setting": {"message": "Neatendita rega agordo: {field} (atendita: {expected}, ricevita: {reported})"},

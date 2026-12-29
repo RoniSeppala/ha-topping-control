@@ -24,6 +24,16 @@
                     "address": "Home Assistant এখন Bluetooth-এর মাধ্যমে যেসব DX5 II-এর নাগাল পায়, Bluetooth ঠিকানাসহ তার সবগুলো।"
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "একটি TOPPING DX5 II বেছে নিন",
+                "description": "একটি DX5 II আগে থেকেই USB দিয়ে সেট আপ করা আছে। এটি যদি সেই একই DAC হয়, তবে এটি আবার যোগ করবেন না: দ্বিতীয় এন্ট্রিটির নিজস্ব আলাদা ভলিউম সীমা থাকবে। বরং বিদ্যমান এন্ট্রির মেনু থেকে “Reconfigure” বেছে নিয়ে সেখানে Bluetooth যোগ করুন। আপনি অন্য একটি DAC বেছে নিলে তবেই চালিয়ে যান। আগে TOPPING অ্যাপ বন্ধ করুন। আপনি অপশনে ডিভাইস নিয়ন্ত্রণ চালু না করা পর্যন্ত Home Assistant শুধু ডিভাইসের অবস্থা পড়ে।",
+                "data": {
+                    "address": "ডিভাইস"
+                },
+                "data_description": {
+                    "address": "Home Assistant এখন Bluetooth-এর মাধ্যমে যেসব DX5 II-এর নাগাল পায়, Bluetooth ঠিকানাসহ তার সবগুলো।"
+                }
+            },
             "bluetooth_confirm": {
                 "title": "TOPPING DX5 II নিশ্চিত করুন",
                 "description": "Bluetooth ঠিকানা {address} সহ DX5 II যোগ করবেন? আগে TOPPING অ্যাপ বন্ধ করুন। আপনি অপশনে ডিভাইস নিয়ন্ত্রণ চালু না করা পর্যন্ত Home Assistant শুধু ডিভাইসের অবস্থা পড়ে।"
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "USB দিয়ে DX5 II সেট আপ করুন",
                 "description": "যে কম্পিউটারে Home Assistant চলে তার সঙ্গে USB কেবল দিয়ে DX5 II যুক্ত করুন এবং চালু করুন। এই কম্পিউটারে অন্য কোনো DX5 II যুক্ত থাকা চলবে না। আপনি অপশনে ডিভাইস নিয়ন্ত্রণ চালু না করা পর্যন্ত Home Assistant শুধু ডিভাইসের অবস্থা পড়ে।"
+            },
+            "usb_device_bluetooth": {
+                "title": "USB দিয়ে DX5 II সেট আপ করুন",
+                "description": "একটি DX5 II আগে থেকেই Bluetooth দিয়ে সেট আপ করা আছে। এটি যদি সেই একই DAC হয়, তবে এটি আবার যোগ করবেন না: দ্বিতীয় এন্ট্রিটির নিজস্ব আলাদা ভলিউম সীমা থাকবে। বরং বিদ্যমান এন্ট্রির মেনু থেকে “Reconfigure” বেছে নিয়ে সেখানে USB যোগ করুন। আপনি অন্য একটি DAC সেট আপ করতে চাইলে তবেই চালিয়ে যান। যে কম্পিউটারে Home Assistant চলে তার সঙ্গে USB কেবল দিয়ে DX5 II যুক্ত করুন এবং চালু করুন। এই কম্পিউটারে অন্য কোনো DX5 II যুক্ত থাকা চলবে না। আপনি অপশনে ডিভাইস নিয়ন্ত্রণ চালু না করা পর্যন্ত Home Assistant শুধু ডিভাইসের অবস্থা পড়ে।"
             },
             "add_usb": {
                 "title": "এই DX5 II-তে USB যোগ করুন",
@@ -112,7 +126,7 @@
                     "media_button": "মিডিয়া নিয়ন্ত্রণ"
                 },
                 "data_description": {
-                    "monitoring_enabled": "এটি বন্ধ থাকলে Bluetooth সংযোগ খালি থাকে, যেমন TOPPING অ্যাপের জন্য, আর সব এনটিটি অনুপলব্ধ থাকে।",
+                    "monitoring_enabled": "এটি বন্ধ থাকলে ডিভাইসের সঙ্গে সংযোগ খালি থাকে, যেমন TOPPING অ্যাপের জন্য, আর সব এনটিটি অনুপলব্ধ থাকে।",
                     "connection": "“স্বয়ংক্রিয়” USB-কে অগ্রাধিকার দেয়, এবং USB না পাওয়া গেলে Bluetooth ব্যবহার করে। “স্বয়ংক্রিয়” ও “শুধু USB”-এর জন্য সংযোগ মোড “স্থায়ী সংযোগ” প্রয়োজন। “প্রতিবার নতুন সংযোগ” থাকলে “স্বয়ংক্রিয়” শুধু Bluetooth ব্যবহার করে।",
                     "connection_mode": "“স্থায়ী সংযোগ” বেশিরভাগ পরিবর্তন সঙ্গে সঙ্গে দেখায় এবং দ্রুত সাড়া দেয়, তবে TOPPING অ্যাপ হয়তো সংযোগ করতে পারবে না। “প্রতিবার নতুন সংযোগ” শুধু অবস্থা পড়তে বা কোনো পরিবর্তন করতে সংযোগ করে।",
                     "polling_mode": "Home Assistant কত ঘন ঘন ডিভাইসের সম্পূর্ণ অবস্থা পড়ে।",
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "{entity_id}-এ সক্রিয় করার মতো কোনো বিকল্প নেই; সক্রিয় ইনপুট, আউটপুট, PCM ফিল্টার, PEQ স্লট বা ক্রসফিড প্রিসেটের কোনো একটি সেন্সর বেছে নিন"},
         "no_peq": {"message": "{entity_id}-এ পরিবর্তন করার মতো কোনো PEQ নেই; “PEQ-এর সর্বোচ্চ বুস্ট” সেন্সরটি বেছে নিন"},
         "no_session": {"message": "কোনো সেশন প্রস্তুত নেই ({code})"},
-        "operation_cancelled": {"message": "Bluetooth অপারেশন বাতিল হয়েছে ({code})"},
+        "operation_cancelled": {"message": "অপারেশন বাতিল হয়েছে ({code})"},
         "peq_boost_exceeded": {"message": "এই পরিবর্তন PEQ বুস্টকে {boost} dB-তে তুলে দিত। ইন্টিগ্রেশনের অপশনে সর্বোচ্চ {maximum} dB অনুমোদিত, তাই কিছুই পরিবর্তন করা হয়নি"},
         "peq_boost_unknown": {"message": "এই পরিবর্তনের পরে PEQ বুস্ট অজানা থাকত, তাই কিছুই পরিবর্তন করা হয়নি"},
         "peq_channels_differ": {"message": "বাম ও ডান চ্যানেল আলাদা, তাই একবারে শুধু একটি পরিবর্তন করুন"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "S প্রিসেট এখন ব্যবহৃত হচ্ছে না"},
         "safety_status_expired": {"message": "নিয়ন্ত্রণের সুরক্ষা অবস্থার মেয়াদ শেষ হয়ে গেছে ({code})"},
         "session_changed": {"message": "সেশন বদলে গেছে ({code})"},
-        "session_ended": {"message": "Bluetooth সেশন শেষ হয়ে গেছে ({code})"},
+        "session_ended": {"message": "সেশন শেষ হয়ে গেছে ({code})"},
         "session_lost": {"message": "প্রাথমিক সেশন বিচ্ছিন্ন হয়ে গেছে ({code})"},
         "setting_under_mute": {"message": "মিউট অবস্থায় এই সেটিং বদলানো যাচাই করা হয়নি"},
         "standby_requested": {"message": "পাঠানো হয়নি, কারণ স্ট্যান্ডবাইয়ের অনুরোধ করা হয়েছিল"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "অবস্থা জানার কাজ এখনও চলছে"},
         "stays_muted": {"message": "ডিভাইসটি মিউটই থাকছে: {error}"},
         "too_many_waiting": {"message": "খুব বেশি পরিবর্তন অপেক্ষায় আছে"},
-        "transaction_failed": {"message": "Bluetooth ট্রানজ্যাকশন ব্যর্থ হয়েছে ({code})"},
+        "transaction_failed": {"message": "ট্রানজ্যাকশন ব্যর্থ হয়েছে ({code})"},
         "transition_not_confirmed": {"message": "পাওয়ার পরিবর্তন নিশ্চিত হয়নি ({code})"},
         "unexpected_model": {"message": "অপ্রত্যাশিত ডিভাইস মডেল ({code})"},
         "unexpected_setting": {"message": "অপ্রত্যাশিত নিয়ন্ত্রণ সেটিং: {field} (প্রত্যাশিত {expected}, পাওয়া গেছে {reported})"},

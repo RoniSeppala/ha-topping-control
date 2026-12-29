@@ -24,6 +24,16 @@
                     "address": "Home Assistantが現在Bluetoothで接続できるすべてのDX5 IIと、そのBluetoothアドレスです。"
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "TOPPING DX5 IIを選択",
+                "description": "DX5 IIがすでにUSBでセットアップされています。これが同じDACの場合は、もう一度追加しないでください。2つ目のエントリーには、独自の音量の上限が設定されることになります。代わりに、既存のエントリーのメニューで「再設定」を選択して、そこにBluetoothを追加してください。別のDACを選択する場合にのみ、続行してください。先にTOPPINGアプリを閉じてください。オプションでデバイス制御を有効にするまで、Home Assistantはデバイスの状態を読み取るだけです。",
+                "data": {
+                    "address": "デバイス"
+                },
+                "data_description": {
+                    "address": "Home Assistantが現在Bluetoothで接続できるすべてのDX5 IIと、そのBluetoothアドレスです。"
+                }
+            },
             "bluetooth_confirm": {
                 "title": "TOPPING DX5 IIの確認",
                 "description": "Bluetoothアドレスが{address}のDX5 IIを追加しますか？先にTOPPINGアプリを閉じてください。オプションでデバイス制御を有効にするまで、Home Assistantはデバイスの状態を読み取るだけです。"
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "USBでDX5 IIをセットアップ",
                 "description": "DX5 IIをUSBケーブルでHome Assistantを実行しているコンピューターに接続し、電源を入れてください。このコンピューターには、ほかのDX5 IIを接続しないでください。オプションでデバイス制御を有効にするまで、Home Assistantはデバイスの状態を読み取るだけです。"
+            },
+            "usb_device_bluetooth": {
+                "title": "USBでDX5 IIをセットアップ",
+                "description": "DX5 IIがすでにBluetoothでセットアップされています。これが同じDACの場合は、もう一度追加しないでください。2つ目のエントリーには、独自の音量の上限が設定されることになります。代わりに、既存のエントリーのメニューで「再設定」を選択して、そこにUSBを追加してください。別のDACをセットアップする場合にのみ、続行してください。DX5 IIをUSBケーブルでHome Assistantを実行しているコンピューターに接続し、電源を入れてください。このコンピューターには、ほかのDX5 IIを接続しないでください。オプションでデバイス制御を有効にするまで、Home Assistantはデバイスの状態を読み取るだけです。"
             },
             "add_usb": {
                 "title": "このDX5 IIにUSBを追加",
@@ -112,7 +126,7 @@
                     "media_button": "メディア操作"
                 },
                 "data_description": {
-                    "monitoring_enabled": "オフの場合、Bluetooth接続が空くため、TOPPINGアプリなどで使用できますが、すべてのエンティティが利用不可になります。",
+                    "monitoring_enabled": "オフの場合、デバイスとの接続が空くため、TOPPINGアプリなどで使用できますが、すべてのエンティティが利用不可になります。",
                     "connection": "「自動」はUSBを優先し、USBが利用できない間はBluetoothを使用します。「自動」と「USBのみ」には、接続モード「常時接続」が必要です。「毎回新しく接続」の場合、「自動」はBluetoothのみを使用します。",
                     "connection_mode": "「常時接続」では、ほとんどの変更がすぐに表示され、反応も速くなりますが、TOPPINGアプリが接続できない場合があります。「毎回新しく接続」では、状態の読み取りや変更を行うときにのみ接続します。",
                     "polling_mode": "Home Assistantがデバイスのすべての状態を読み取る間隔です。",
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "{entity_id}には有効にできる選択肢がありません。有効な入力、出力、PCMフィルター、PEQスロット、またはクロスフィードプリセットのセンサーのいずれかを選択してください"},
         "no_peq": {"message": "{entity_id}には変更できるPEQがありません。センサー「PEQの最大ブースト」を選択してください"},
         "no_session": {"message": "準備ができたセッションがありません（{code}）"},
-        "operation_cancelled": {"message": "Bluetooth操作がキャンセルされました（{code}）"},
+        "operation_cancelled": {"message": "操作がキャンセルされました（{code}）"},
         "peq_boost_exceeded": {"message": "この変更を行うと、PEQのブーストが{boost} dBに上がります。統合のオプションで許可されているのは最大{maximum} dBのため、何も変更されていません"},
         "peq_boost_unknown": {"message": "この変更後のPEQのブーストが不明になるため、何も変更されていません"},
         "peq_channels_differ": {"message": "左右のチャンネルが異なるため、一度に片方だけを変更してください"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "Sプリセットは使用されていません"},
         "safety_status_expired": {"message": "制御の安全確認に使う状態の有効期限が切れました（{code}）"},
         "session_changed": {"message": "セッションが変わりました（{code}）"},
-        "session_ended": {"message": "Bluetoothセッションが終了しました（{code}）"},
+        "session_ended": {"message": "セッションが終了しました（{code}）"},
         "session_lost": {"message": "最初のセッションが失われました（{code}）"},
         "setting_under_mute": {"message": "ミュート中のこの設定の変更は未検証です"},
         "standby_requested": {"message": "スタンバイがリクエストされたため、送信されませんでした"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "状態の取得がまだ実行中です"},
         "stays_muted": {"message": "デバイスはミュートのままです: {error}"},
         "too_many_waiting": {"message": "待機中の変更が多すぎます"},
-        "transaction_failed": {"message": "Bluetoothトランザクションに失敗しました（{code}）"},
+        "transaction_failed": {"message": "トランザクションに失敗しました（{code}）"},
         "transition_not_confirmed": {"message": "電源の切り替えが確認されませんでした（{code}）"},
         "unexpected_model": {"message": "予期しないデバイスのモデルです（{code}）"},
         "unexpected_setting": {"message": "予期しない制御設定です: {field}（想定値: {expected}、報告値: {reported}）"},

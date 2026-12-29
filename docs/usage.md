@@ -84,7 +84,7 @@ The connection over USB was tested with a real DX5 II (V2.63) in a test installa
 1. Connect the DAC to the computer that runs Home Assistant, and turn it on. No other DX5 II may be connected to that computer.
 2. Open **Settings > Devices & services**, select **Add integration**, search for **TOPPING Control** and select **USB**.
 
-**A DAC that is already in Home Assistant:** do not add it again. Two entries for one DAC would each have their own volume limits. If Home Assistant offers the DAC as discovered over Bluetooth although you have set it up over USB, it warns you about this. Ignore that offer then, and add Bluetooth like this:
+**A DAC that is already in Home Assistant:** do not add it again. Two entries for one DAC would each have their own volume limits. Home Assistant cannot see whether a DAC on the new connection is the one that you already have, so it warns you about this when you add a DAC or when it discovers one. If it is the same DAC, close that dialog, and add the other connection like this:
 
 1. Open **Settings > Devices & services > TOPPING Control**, open the menu of the entry and select **Reconfigure**.
 2. Confirm that it is the same DAC. Home Assistant reads all settings over both connections, and adds the new one only if they are equal. This cannot tell two DACs with exactly the same settings apart, so check it yourself.

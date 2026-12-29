@@ -24,6 +24,16 @@
                     "address": "כל מכשירי DX5 II ש-Home Assistant יכול להגיע אליהם כעת דרך Bluetooth, עם כתובת ה-Bluetooth שלהם."
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "בחירת TOPPING DX5 II",
+                "description": "כבר מוגדר DX5 II דרך USB. אם זה אותו DAC, אין להוסיף אותו שוב: לרשומה השנייה יהיו מגבלות עוצמת קול משלה. במקום זאת, יש לבחור ״קביעת תצורה מחדש״ בתפריט של הרשומה הקיימת, כדי להוסיף בה את Bluetooth. יש להמשיך רק אם בחרת DAC אחר. יש לסגור קודם את אפליקציית TOPPING. Home Assistant רק קורא את מצב המכשיר, עד להפעלת השליטה במכשיר באפשרויות.",
+                "data": {
+                    "address": "מכשיר"
+                },
+                "data_description": {
+                    "address": "כל מכשירי DX5 II ש-Home Assistant יכול להגיע אליהם כעת דרך Bluetooth, עם כתובת ה-Bluetooth שלהם."
+                }
+            },
             "bluetooth_confirm": {
                 "title": "אישור TOPPING DX5 II",
                 "description": "להוסיף את ה-DX5 II עם כתובת ה-Bluetooth {address}? יש לסגור קודם את אפליקציית TOPPING. Home Assistant רק קורא את מצב המכשיר, עד להפעלת השליטה במכשיר באפשרויות."
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "הגדרת ה-DX5 II דרך USB",
                 "description": "יש לחבר את ה-DX5 II בכבל USB אל המחשב שמריץ את Home Assistant, ולהפעיל אותו. אסור שיהיה מחובר למחשב הזה DX5 II נוסף. Home Assistant רק קורא את מצב המכשיר, עד להפעלת השליטה במכשיר באפשרויות."
+            },
+            "usb_device_bluetooth": {
+                "title": "הגדרת ה-DX5 II דרך USB",
+                "description": "כבר מוגדר DX5 II דרך Bluetooth. אם זה אותו DAC, אין להוסיף אותו שוב: לרשומה השנייה יהיו מגבלות עוצמת קול משלה. במקום זאת, יש לבחור ״קביעת תצורה מחדש״ בתפריט של הרשומה הקיימת, כדי להוסיף בה את USB. יש להמשיך רק אם ברצונך להגדיר DAC אחר. יש לחבר את ה-DX5 II בכבל USB אל המחשב שמריץ את Home Assistant, ולהפעיל אותו. אסור שיהיה מחובר למחשב הזה DX5 II נוסף. Home Assistant רק קורא את מצב המכשיר, עד להפעלת השליטה במכשיר באפשרויות."
             },
             "add_usb": {
                 "title": "הוספת USB ל-DX5 II הזה",
@@ -112,7 +126,7 @@
                     "media_button": "שליטה במדיה"
                 },
                 "data_description": {
-                    "monitoring_enabled": "אם האפשרות הזאת כבויה, חיבור ה-Bluetooth פנוי, למשל לאפליקציית TOPPING, וכל הישויות לא זמינות.",
+                    "monitoring_enabled": "אם האפשרות הזאת כבויה, החיבור למכשיר פנוי, למשל לאפליקציית TOPPING, וכל הישויות לא זמינות.",
                     "connection": "״אוטומטי״ מעדיף USB, ומשתמש ב-Bluetooth כל עוד USB לא זמין. ״אוטומטי״ ו״USB בלבד״ דורשים את סוג החיבור ״חיבור קבוע״. עם ״חיבור חדש בכל פעם״, ״אוטומטי״ משתמש רק ב-Bluetooth.",
                     "connection_mode": "״חיבור קבוע״ מציג את רוב השינויים מיד ומגיב מהר יותר, אבל ייתכן שאפליקציית TOPPING לא תוכל להתחבר. ״חיבור חדש בכל פעם״ מתחבר רק כדי לקרוא את המצב או לבצע שינוי.",
                     "polling_mode": "באיזו תדירות Home Assistant קורא את המצב המלא של המכשיר.",
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "אין ל-{entity_id} בחירות להפעלה; יש לבחור אחד מחיישני הבחירות המופעלות: כניסות, יציאות, מסנני PCM, משבצות PEQ או פריסטים של Crossfeed"},
         "no_peq": {"message": "ל-{entity_id} אין PEQ לשינוי; יש לבחור את החיישן ״חיזוק מרבי של PEQ״"},
         "no_session": {"message": "אין session מוכן ({code})"},
-        "operation_cancelled": {"message": "פעולת ה-Bluetooth בוטלה ({code})"},
+        "operation_cancelled": {"message": "הפעולה בוטלה ({code})"},
         "peq_boost_exceeded": {"message": "השינוי הזה היה מעלה את חיזוק ה-PEQ ל-{boost} dB. אפשרויות האינטגרציה מתירות לכל היותר {maximum} dB, ולכן שום דבר לא השתנה"},
         "peq_boost_unknown": {"message": "חיזוק ה-PEQ לאחר השינוי הזה לא היה ידוע, ולכן שום דבר לא השתנה"},
         "peq_channels_differ": {"message": "הערוץ השמאלי והימני שונים זה מזה, ולכן יש לשנות רק אחד מהם בכל פעם"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "פריסטי S אינם פעילים"},
         "safety_status_expired": {"message": "פג תוקף מצב הבטיחות של השליטה ({code})"},
         "session_changed": {"message": "ה-session השתנה ({code})"},
-        "session_ended": {"message": "ה-session של Bluetooth הסתיים ({code})"},
+        "session_ended": {"message": "ה-session הסתיים ({code})"},
         "session_lost": {"message": "ה-session הראשוני אבד ({code})"},
         "setting_under_mute": {"message": "לא אומת שבטוח לשנות את ההגדרה הזו כשהמכשיר מושתק"},
         "standby_requested": {"message": "לא נשלח, כי התבקש מעבר למצב המתנה"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "קריאת המצב עדיין פעילה"},
         "stays_muted": {"message": "המכשיר נשאר מושתק: {error}"},
         "too_many_waiting": {"message": "יותר מדי שינויים ממתינים"},
-        "transaction_failed": {"message": "טרנזקציית ה-Bluetooth נכשלה ({code})"},
+        "transaction_failed": {"message": "הטרנזקציה נכשלה ({code})"},
         "transition_not_confirmed": {"message": "שינוי מצב ההפעלה לא אושר ({code})"},
         "unexpected_model": {"message": "דגם מכשיר לא צפוי ({code})"},
         "unexpected_setting": {"message": "הגדרת שליטה לא צפויה: {field} (צפוי {expected}, דווח {reported})"},

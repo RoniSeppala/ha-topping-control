@@ -10,6 +10,7 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
+from bleak.exc import BleakError
 from homeassistant import config_entries
 from homeassistant.components import bluetooth
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState, ConfigFlowResult
@@ -108,18 +109,25 @@ async def fingerprint(hass: HomeAssistant, serial: bytes = SERIAL) -> str:
     return hmac.new(key, serial, hashlib.sha256).hexdigest()
 
 
-async def start_usb(hass: HomeAssistant) -> ConfigFlowResult:
+async def start(
+    hass: HomeAssistant, choice: str, step: str | None = None
+) -> ConfigFlowResult:
+    """Choose a connection in the menu, and expect the step with this name."""
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
     assert result["type"] is FlowResultType.MENU
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"next_step_id": "usb_device"}
+        result["flow_id"], {"next_step_id": choice}
     )
     assert result["type"] is FlowResultType.FORM
-    assert result["step_id"] == "usb_device"
+    assert result["step_id"] == (step or choice)
     assert not result["errors"]
     return result
+
+
+async def start_usb(hass: HomeAssistant) -> ConfigFlowResult:
+    return await start(hass, "usb_device")
 
 
 async def reconfigure(
@@ -305,6 +313,131 @@ async def test_a_discovery_needs_no_warning_if_the_address_is_known(
     await usb_entry(hass, address=SECOND)
     result = await discover(hass)
     assert result["step_id"] == "bluetooth_confirm"
+
+
+@pytest.mark.parametrize("moment", ["before", "open", "validating"])
+@pytest.mark.parametrize("new", [BLUETOOTH, USB])
+async def test_the_setup_warns_of_a_second_entry_for_one_dac(
+    hass: HomeAssistant, simulation: Simulation, dac: UsbDac, new: str, moment: str
+) -> None:
+    """The DAC that is set up over the other connection can be the same one."""
+    advertise(hass)
+    if new == USB:
+        step, warned, values = "usb_device", "usb_device_bluetooth", {}
+        check = patch.object(config_flow, "async_identify")
+        answer: object = (await fingerprint(hass), None)
+        data = {CONF_USB: await fingerprint(hass)}
+    else:
+        step, warned = "bluetooth_device", "bluetooth_device_usb"
+        values = data = {CONF_ADDRESS: ADDRESS}
+        check = patch.object(config_flow.ToppingControlConfigFlow, "_validate")
+        answer = None
+
+    async def other_entry() -> None:
+        if new == USB:
+            create_entry(hass, SECOND)
+        else:
+            await usb_entry(hass)
+
+    if moment == "before":
+        await other_entry()
+        result = await start(hass, step, warned)
+    elif moment == "open":
+        result = await start(hass, step)
+        await other_entry()
+        # This was confirmed without the warning.
+        result = await submit(hass, result, **values)
+    else:
+        result = await start(hass, step)
+        entered, go_on = asyncio.Event(), asyncio.Event()
+
+        async def validate(*_: Any) -> object:
+            entered.set()
+            await go_on.wait()
+            return answer
+
+        with check as checked:
+            checked.side_effect = validate
+            task = asyncio.create_task(
+                hass.config_entries.flow.async_configure(result["flow_id"], values)
+            )
+            await reached(entered)
+            await other_entry()
+            go_on.set()
+            result = await task
+        # An open dialog must not block another one for the same device.
+        flow = hass.config_entries.flow.async_get(result["flow_id"])
+        assert flow["context"].get("unique_id") is None
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == warned
+    assert not result["errors"]
+    assert len(hass.config_entries.async_entries(DOMAIN)) == 1
+    assert not dac.opened
+    simulation.connect.assert_not_called()
+
+    # A failed attempt keeps the warning.
+    dac.open_error = errno.EACCES
+    simulation.connect.side_effect = BleakError("synthetic")
+    result = await submit(hass, result, **values)
+    refused(hass, result, "usb_no_access" if new == USB else "cannot_connect")
+    assert result["step_id"] == warned
+
+    # It is another DAC, or the user wants two entries.
+    dac.open_error = None
+    simulation.connect.side_effect = simulation.establish
+    result = await submit(hass, result, **values)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["result"].data == data
+    for entry in hass.config_entries.async_loaded_entries(DOMAIN):
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize(
+    ("other", "warned"), [("complete", True), ("disabled", True), ("ignored", False)]
+)
+@pytest.mark.parametrize("new", [BLUETOOTH, USB])
+async def test_which_entries_cause_the_warning(
+    hass: HomeAssistant, simulation: Simulation, new: str, other: str, warned: bool
+) -> None:
+    """One entry without the new connection is enough, if it can be used again."""
+    advertise(hass)
+    if other == "complete":
+        await linked_entry(hass)
+    if other == "ignored":
+        entry = MockConfigEntry(domain=DOMAIN, source=config_entries.SOURCE_IGNORE)
+    else:
+        data = {CONF_ADDRESS: SECOND} if new == USB else {CONF_USB: UNKNOWN}
+        disabled = config_entries.ConfigEntryDisabler.USER
+        entry = MockConfigEntry(
+            domain=DOMAIN,
+            data=data,
+            disabled_by=disabled if other == "disabled" else None,
+        )
+    entry.add_to_hass(hass)
+    if new == USB:
+        await start(hass, "usb_device", "usb_device_bluetooth" if warned else None)
+    else:
+        await start(
+            hass, "bluetooth_device", "bluetooth_device_usb" if warned else None
+        )
+
+
+async def test_the_setup_needs_no_warning_if_both_connections_are_known(
+    hass: HomeAssistant, usb_ports: UsbPorts, simulation: Simulation
+) -> None:
+    """The DAC of such an entry is recognised over both, so this is another one."""
+    await linked_entry(hass)
+    usb_ports.add(OTHER_SERIAL)
+    result = await submit(hass, await start(hass, "usb_device"))
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert await hass.config_entries.async_unload(result["result"].entry_id)
+
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        if CONF_ADDRESS not in entry.data:
+            await hass.config_entries.async_remove(entry.entry_id)
+    advertise(hass)
+    advertise(hass, SECOND)
+    await start(hass, "bluetooth_device")
 
 
 async def test_setup_problems_can_be_solved_in_the_same_dialog(

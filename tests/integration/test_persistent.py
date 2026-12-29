@@ -471,9 +471,7 @@ async def test_lost_and_recovered_connections_are_logged_once(
             if record.name.startswith("custom_components.topping_control")
         ]
 
-    lost = (
-        "TOPPING Control is unavailable: Bluetooth session ended (session/disconnected)"
-    )
+    lost = "TOPPING Control is unavailable: Session ended (session/disconnected)"
     recovered = "Fetching TOPPING Control data recovered"
     with patch.object(persistent, "BACKOFF", (0.01,)):
         entry = await setup_persistent(hass, simulation)

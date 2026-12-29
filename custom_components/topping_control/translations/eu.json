@@ -24,6 +24,16 @@
                     "address": "Home Assistant-ek orain Bluetooth bidez atzi ditzakeen DX5 II guztiak, bakoitza bere Bluetooth helbidearekin."
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "Hautatu TOPPING DX5 II bat",
+                "description": "DX5 II bat dagoeneko konfiguratuta dago USB bidez. DAC bera bada, ez gehitu berriro: bigarren konfigurazio-sarrerak bere bolumen-mugak izango lituzke. Horren ordez, hautatu «Berkonfiguratu» lehendik dagoen konfigurazio-sarreraren menuan, Bluetooth hor gehitzeko. Jarraitu soilik beste DAC bat hautatzen baduzu. Itxi lehenik TOPPING aplikazioa. Home Assistant-ek gailuaren egoera irakurri baino ez du egiten, aukeretan gailuaren kontrola gaitu arte.",
+                "data": {
+                    "address": "Gailua"
+                },
+                "data_description": {
+                    "address": "Home Assistant-ek orain Bluetooth bidez atzi ditzakeen DX5 II guztiak, bakoitza bere Bluetooth helbidearekin."
+                }
+            },
             "bluetooth_confirm": {
                 "title": "Berretsi TOPPING DX5 II",
                 "description": "Gehitu nahi duzu {address} Bluetooth helbidea duen DX5 II gailua? Itxi lehenik TOPPING aplikazioa. Home Assistant-ek gailuaren egoera irakurri baino ez du egiten, aukeretan gailuaren kontrola gaitu arte."
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "Konfiguratu DX5 II USB bidez",
                 "description": "Konektatu DX5 II USB kable batekin Home Assistant exekutatzen duen ordenagailura, eta piztu. Ez da beste DX5 II gailurik egon behar ordenagailu honetara konektatuta. Home Assistant-ek gailuaren egoera irakurri baino ez du egiten, aukeretan gailuaren kontrola gaitu arte."
+            },
+            "usb_device_bluetooth": {
+                "title": "Konfiguratu DX5 II USB bidez",
+                "description": "DX5 II bat dagoeneko konfiguratuta dago Bluetooth bidez. DAC bera bada, ez gehitu berriro: bigarren konfigurazio-sarrerak bere bolumen-mugak izango lituzke. Horren ordez, hautatu «Berkonfiguratu» lehendik dagoen konfigurazio-sarreraren menuan, USB hor gehitzeko. Jarraitu soilik beste DAC bat konfiguratu nahi baduzu. Konektatu DX5 II USB kable batekin Home Assistant exekutatzen duen ordenagailura, eta piztu. Ez da beste DX5 II gailurik egon behar ordenagailu honetara konektatuta. Home Assistant-ek gailuaren egoera irakurri baino ez du egiten, aukeretan gailuaren kontrola gaitu arte."
             },
             "add_usb": {
                 "title": "Gehitu USB DX5 II honi",
@@ -112,7 +126,7 @@
                     "media_button": "Multimediaren kontrola"
                 },
                 "data_description": {
-                    "monitoring_enabled": "Aukera hau desgaituta badago, Bluetooth konexioa libre dago, adibidez TOPPING aplikaziorako, eta entitate bat ere ez dago erabilgarri.",
+                    "monitoring_enabled": "Aukera hau desgaituta badago, gailuarekiko konexioa libre dago, adibidez TOPPING aplikaziorako, eta entitate bat ere ez dago erabilgarri.",
                     "connection": "«Automatikoa» aukerak USB hobesten du, eta Bluetooth erabiltzen du USB erabilgarri ez dagoen bitartean. «Automatikoa» eta «USB soilik» aukerek «Konexio iraunkorra» konexio modua behar dute. «Konexio berria aldi bakoitzean» moduarekin, «Automatikoa» aukerak Bluetooth bakarrik erabiltzen du.",
                     "connection_mode": "«Konexio iraunkorra» aukerak aldaketa gehienak berehala erakusten ditu eta azkarrago erantzuten du, baina baliteke TOPPING aplikazioa ezin konektatu izatea. «Konexio berria aldi bakoitzean» aukera egoera irakurtzeko edo aldaketa bat egiteko bakarrik konektatzen da.",
                     "polling_mode": "Zenbatean behin irakurtzen duen Home Assistant-ek gailuaren egoera osoa.",
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "{entity_id} entitateak ez du gaitzeko aukerarik; hautatu gaitutako sarreren, irteeren, PCM iragazkien, PEQ zirrikituen edo crossfeed aurrezarpenen sentsoreetako bat"},
         "no_peq": {"message": "{entity_id}: ez dago aldatzeko PEQrik; hautatu «PEQaren gehieneko anplifikazioa» sentsorea"},
         "no_session": {"message": "Ez dago saiorik prest ({code})"},
-        "operation_cancelled": {"message": "Bluetooth eragiketa bertan behera utzi da ({code})"},
+        "operation_cancelled": {"message": "Eragiketa bertan behera utzi da ({code})"},
         "peq_boost_exceeded": {"message": "Aldaketa honek PEQaren anplifikazioa {boost} dB-ra igoko luke. Integrazioaren aukerek gehienez {maximum} dB onartzen dituzte, beraz ez da ezer aldatu"},
         "peq_boost_unknown": {"message": "Aldaketa honen ondorengo PEQaren anplifikazioa ezezaguna litzateke, beraz ez da ezer aldatu"},
         "peq_channels_differ": {"message": "Ezkerreko eta eskuineko kanalak desberdinak dira, beraz aldatu aldi bakoitzean haietako bat bakarrik"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "S aurrezarpenak ez daude aktibo"},
         "safety_status_expired": {"message": "Kontrolaren segurtasun-egoera iraungi da ({code})"},
         "session_changed": {"message": "Saioa aldatu egin da ({code})"},
-        "session_ended": {"message": "Bluetooth saioa amaitu da ({code})"},
+        "session_ended": {"message": "Saioa amaitu da ({code})"},
         "session_lost": {"message": "Hasierako saioa galdu da ({code})"},
         "setting_under_mute": {"message": "Ezarpen hau mutututa dagoela aldatzea ez dago egiaztatuta"},
         "standby_requested": {"message": "Ez da bidali, gailua egonean jartzea eskatu delako"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "Egoeraren irakurketa aktibo dago oraindik"},
         "stays_muted": {"message": "Gailuak mutututa jarraitzen du: {error}"},
         "too_many_waiting": {"message": "Aldaketa gehiegi daude zain"},
-        "transaction_failed": {"message": "Bluetooth transakzioak huts egin du ({code})"},
+        "transaction_failed": {"message": "Transakzioak huts egin du ({code})"},
         "transition_not_confirmed": {"message": "Pizteko edo egonean jartzeko aldaketa ez da berretsi ({code})"},
         "unexpected_model": {"message": "Ustekabeko gailu-modeloa ({code})"},
         "unexpected_setting": {"message": "Ustekabeko kontrol-ezarpena: {field} (espero zena: {expected}, jasotakoa: {reported})"},

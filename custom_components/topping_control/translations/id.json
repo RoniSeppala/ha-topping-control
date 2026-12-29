@@ -24,6 +24,16 @@
                     "address": "Semua DX5 II yang saat ini dapat dijangkau Home Assistant melalui Bluetooth, beserta alamat Bluetooth-nya."
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "Pilih TOPPING DX5 II",
+                "description": "Sebuah DX5 II sudah disiapkan melalui USB. Jika ini DAC yang sama, jangan tambahkan lagi: entri kedua akan memiliki batas volume sendiri. Sebagai gantinya, pilih “Konfigurasi ulang” di menu entri yang sudah ada untuk menambahkan Bluetooth di sana. Lanjutkan hanya jika Anda memilih DAC lain. Tutup aplikasi TOPPING terlebih dahulu. Home Assistant hanya membaca status perangkat sampai Anda mengaktifkan kontrol perangkat di opsi.",
+                "data": {
+                    "address": "Perangkat"
+                },
+                "data_description": {
+                    "address": "Semua DX5 II yang saat ini dapat dijangkau Home Assistant melalui Bluetooth, beserta alamat Bluetooth-nya."
+                }
+            },
             "bluetooth_confirm": {
                 "title": "Konfirmasikan TOPPING DX5 II",
                 "description": "Tambahkan DX5 II dengan alamat Bluetooth {address}? Tutup aplikasi TOPPING terlebih dahulu. Home Assistant hanya membaca status perangkat sampai Anda mengaktifkan kontrol perangkat di opsi."
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "Siapkan DX5 II melalui USB",
                 "description": "Hubungkan DX5 II dengan kabel USB ke komputer yang menjalankan Home Assistant, lalu nyalakan. Tidak boleh ada DX5 II lain yang terhubung ke komputer ini. Home Assistant hanya membaca status perangkat sampai Anda mengaktifkan kontrol perangkat di opsi."
+            },
+            "usb_device_bluetooth": {
+                "title": "Siapkan DX5 II melalui USB",
+                "description": "Sebuah DX5 II sudah disiapkan melalui Bluetooth. Jika ini DAC yang sama, jangan tambahkan lagi: entri kedua akan memiliki batas volume sendiri. Sebagai gantinya, pilih “Konfigurasi ulang” di menu entri yang sudah ada untuk menambahkan USB di sana. Lanjutkan hanya jika Anda ingin menyiapkan DAC lain. Hubungkan DX5 II dengan kabel USB ke komputer yang menjalankan Home Assistant, lalu nyalakan. Tidak boleh ada DX5 II lain yang terhubung ke komputer ini. Home Assistant hanya membaca status perangkat sampai Anda mengaktifkan kontrol perangkat di opsi."
             },
             "add_usb": {
                 "title": "Tambahkan USB ke DX5 II ini",
@@ -112,7 +126,7 @@
                     "media_button": "Kontrol media"
                 },
                 "data_description": {
-                    "monitoring_enabled": "Jika ini dinonaktifkan, koneksi Bluetooth bebas, misalnya untuk aplikasi TOPPING, dan semua entitas tidak tersedia.",
+                    "monitoring_enabled": "Jika ini dinonaktifkan, koneksi ke perangkat bebas, misalnya untuk aplikasi TOPPING, dan semua entitas tidak tersedia.",
                     "connection": "“Otomatis” mengutamakan USB, dan memakai Bluetooth selama USB tidak tersedia. “Otomatis” dan “Hanya USB” memerlukan mode koneksi “Koneksi persisten”. Dengan “Koneksi baru setiap kali”, “Otomatis” hanya memakai Bluetooth.",
                     "connection_mode": "“Koneksi persisten” langsung menampilkan sebagian besar perubahan dan bereaksi lebih cepat, tetapi aplikasi TOPPING mungkin tidak dapat terhubung. “Koneksi baru setiap kali” hanya terhubung untuk membaca status atau melakukan perubahan.",
                     "polling_mode": "Seberapa sering Home Assistant membaca status lengkap perangkat.",
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "{entity_id} tidak memiliki pilihan untuk diaktifkan; pilih salah satu sensor untuk input, output, filter PCM, slot PEQ, atau prasetel crossfeed yang diaktifkan"},
         "no_peq": {"message": "{entity_id} tidak memiliki PEQ untuk diubah; pilih sensor “Penguatan maksimum PEQ”"},
         "no_session": {"message": "Tidak ada sesi yang siap ({code})"},
-        "operation_cancelled": {"message": "Operasi Bluetooth dibatalkan ({code})"},
+        "operation_cancelled": {"message": "Operasi dibatalkan ({code})"},
         "peq_boost_exceeded": {"message": "Perubahan ini akan menaikkan penguatan PEQ menjadi {boost} dB. Opsi integrasi mengizinkan paling banyak {maximum} dB, jadi tidak ada yang diubah"},
         "peq_boost_unknown": {"message": "Penguatan PEQ setelah perubahan ini tidak akan diketahui, jadi tidak ada yang diubah"},
         "peq_channels_differ": {"message": "Kanal kiri dan kanan berbeda, jadi ubah salah satunya saja setiap kali"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "Prasetel S tidak aktif"},
         "safety_status_expired": {"message": "Status keamanan untuk kontrol kedaluwarsa ({code})"},
         "session_changed": {"message": "Sesi berubah ({code})"},
-        "session_ended": {"message": "Sesi Bluetooth berakhir ({code})"},
+        "session_ended": {"message": "Sesi berakhir ({code})"},
         "session_lost": {"message": "Sesi awal terputus ({code})"},
         "setting_under_mute": {"message": "Mengubah pengaturan ini saat dibisukan belum diverifikasi aman"},
         "standby_requested": {"message": "Tidak dikirim karena siaga diminta"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "Pengambilan status masih aktif"},
         "stays_muted": {"message": "Perangkat tetap dibisukan: {error}"},
         "too_many_waiting": {"message": "Terlalu banyak perubahan yang menunggu"},
-        "transaction_failed": {"message": "Transaksi Bluetooth gagal ({code})"},
+        "transaction_failed": {"message": "Transaksi gagal ({code})"},
         "transition_not_confirmed": {"message": "Perubahan daya tidak dikonfirmasi ({code})"},
         "unexpected_model": {"message": "Model perangkat tidak terduga ({code})"},
         "unexpected_setting": {"message": "Pengaturan kontrol tidak terduga: {field} (diharapkan {expected}, dilaporkan {reported})"},

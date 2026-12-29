@@ -24,6 +24,16 @@
                     "address": "Kaikki DX5 II -laitteet, joihin Home Assistant saa nyt yhteyden Bluetoothilla, ja niiden Bluetooth-osoitteet."
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "Valitse TOPPING DX5 II",
+                "description": "DX5 II on jo määritetty USB-yhteydellä. Jos tämä on sama DAC, älä lisää sitä uudelleen: toisella merkinnällä olisi omat äänenvoimakkuuden rajansa. Lisää sen sijaan Bluetooth olemassa olevaan merkintään valitsemalla ”Uudelleenmääritä” sen valikosta. Jatka vain, jos valitset toisen DACin. Sulje ensin TOPPING-sovellus. Home Assistant vain lukee laitteen tilaa, kunnes otat laitteen ohjauksen käyttöön asetuksissa.",
+                "data": {
+                    "address": "Laite"
+                },
+                "data_description": {
+                    "address": "Kaikki DX5 II -laitteet, joihin Home Assistant saa nyt yhteyden Bluetoothilla, ja niiden Bluetooth-osoitteet."
+                }
+            },
             "bluetooth_confirm": {
                 "title": "Vahvista TOPPING DX5 II",
                 "description": "Lisätäänkö DX5 II, jonka Bluetooth-osoite on {address}? Sulje ensin TOPPING-sovellus. Home Assistant vain lukee laitteen tilaa, kunnes otat laitteen ohjauksen käyttöön asetuksissa."
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "Määritä DX5 II USB-yhteydellä",
                 "description": "Liitä DX5 II USB-kaapelilla tietokoneeseen, jossa Home Assistant toimii, ja kytke se päälle. Tähän tietokoneeseen ei saa olla liitettynä muita DX5 II -laitteita. Home Assistant vain lukee laitteen tilaa, kunnes otat laitteen ohjauksen käyttöön asetuksissa."
+            },
+            "usb_device_bluetooth": {
+                "title": "Määritä DX5 II USB-yhteydellä",
+                "description": "DX5 II on jo määritetty Bluetooth-yhteydellä. Jos tämä on sama DAC, älä lisää sitä uudelleen: toisella merkinnällä olisi omat äänenvoimakkuuden rajansa. Lisää sen sijaan USB olemassa olevaan merkintään valitsemalla ”Uudelleenmääritä” sen valikosta. Jatka vain, jos haluat määrittää toisen DACin. Liitä DX5 II USB-kaapelilla tietokoneeseen, jossa Home Assistant toimii, ja kytke se päälle. Tähän tietokoneeseen ei saa olla liitettynä muita DX5 II -laitteita. Home Assistant vain lukee laitteen tilaa, kunnes otat laitteen ohjauksen käyttöön asetuksissa."
             },
             "add_usb": {
                 "title": "Lisää USB tähän DX5 II -laitteeseen",
@@ -112,7 +126,7 @@
                     "media_button": "Median ohjaus"
                 },
                 "data_description": {
-                    "monitoring_enabled": "Jos tämä ei ole käytössä, Bluetooth-yhteys on vapaana esimerkiksi TOPPING-sovellukselle, eikä mikään entiteetti ole saatavilla.",
+                    "monitoring_enabled": "Jos tämä ei ole käytössä, yhteys laitteeseen on vapaana esimerkiksi TOPPING-sovellukselle, eikä mikään entiteetti ole saatavilla.",
                     "connection": "”Automaattinen” käyttää ensisijaisesti USB:tä ja käyttää Bluetoothia silloin, kun USB ei ole saatavilla. ”Automaattinen” ja ”Vain USB” vaativat yhteystavan ”Pysyvä yhteys”. Yhteystavalla ”Uusi yhteys joka kerta” ”Automaattinen” käyttää vain Bluetoothia.",
                     "connection_mode": "”Pysyvä yhteys” näyttää useimmat muutokset heti ja reagoi nopeammin, mutta TOPPING-sovellus ei ehkä saa yhteyttä. ”Uusi yhteys joka kerta” muodostaa yhteyden vain tilan lukemista tai muutoksen tekemistä varten.",
                     "polling_mode": "Kuinka usein Home Assistant lukee laitteen koko tilan.",
@@ -956,7 +970,7 @@
         "active_control": {"message": "Toinen ohjaus on käynnissä ({code})"},
         "active_request": {"message": "Toinen tilapyyntö on käynnissä ({code})"},
         "active_route_disabled": {"message": "Käytössä oleva reitti ei ole sallittu: {field}"},
-        "active_transaction": {"message": "Toinen tapahtuma on käynnissä ({code})"},
+        "active_transaction": {"message": "Toinen transaktio on käynnissä ({code})"},
         "also_cleanup_failed": {"message": "{error}; yhteyden siivous epäonnistui (resolved={resolved})"},
         "ambiguous_characteristics": {"message": "Ohjauksen ominaisuudet puuttuvat tai ovat moniselitteisiä ({code})"},
         "authorisation_ended": {"message": "Ohjauksen valtuutus päättyi ({code})"},
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "Kohteella {entity_id} ei ole käyttöön otettavia vaihtoehtoja; valitse jokin käytössä olevien tulojen, lähtöjen, PCM-suodattimien, PEQ-paikkojen tai crossfeed-esiasetusten antureista"},
         "no_peq": {"message": "{entity_id}: ei muutettavaa PEQ:ta; valitse anturi ”PEQ:n suurin korostus”"},
         "no_session": {"message": "Valmista istuntoa ei ole ({code})"},
-        "operation_cancelled": {"message": "Bluetooth-toiminto peruttiin ({code})"},
+        "operation_cancelled": {"message": "Toiminto peruttiin ({code})"},
         "peq_boost_exceeded": {"message": "Tämä muutos nostaisi PEQ:n korostuksen arvoon {boost} dB. Integraation asetukset sallivat enintään {maximum} dB, joten mitään ei muutettu"},
         "peq_boost_unknown": {"message": "PEQ:n korostus tämän muutoksen jälkeen ei olisi tiedossa, joten mitään ei muutettu"},
         "peq_channels_differ": {"message": "Vasen ja oikea kanava eroavat toisistaan, joten muuta vain toista kerrallaan"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "S-esiasetukset eivät ole käytössä"},
         "safety_status_expired": {"message": "Ohjauksen turvallisuustila vanhentui ({code})"},
         "session_changed": {"message": "Istunto vaihtui ({code})"},
-        "session_ended": {"message": "Bluetooth-istunto päättyi ({code})"},
+        "session_ended": {"message": "Istunto päättyi ({code})"},
         "session_lost": {"message": "Ensimmäinen istunto katkesi ({code})"},
         "setting_under_mute": {"message": "Tämän asetuksen muuttamista mykistettynä ei ole varmistettu"},
         "standby_requested": {"message": "Ei lähetetty, koska valmiustilaa pyydettiin"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "Tilan haku on yhä käynnissä"},
         "stays_muted": {"message": "Laite pysyy mykistettynä: {error}"},
         "too_many_waiting": {"message": "Liian monta muutosta odottaa"},
-        "transaction_failed": {"message": "Bluetooth-tapahtuma epäonnistui ({code})"},
+        "transaction_failed": {"message": "Transaktio epäonnistui ({code})"},
         "transition_not_confirmed": {"message": "Virran tilan muutosta ei vahvistettu ({code})"},
         "unexpected_model": {"message": "Odottamaton laitemalli ({code})"},
         "unexpected_setting": {"message": "Odottamaton ohjausasetus: {field} (odotettu {expected}, ilmoitettu {reported})"},

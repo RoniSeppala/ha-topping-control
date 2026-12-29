@@ -24,6 +24,16 @@
                     "address": "Kõik DX5 II seadmed, millega Home Assistant saab praegu Bluetoothi kaudu ühendust, koos Bluetoothi aadressiga."
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "Vali TOPPING DX5 II",
+                "description": "Üks DX5 II on juba USB kaudu seadistatud. Kui see on sama DAC, ära lisa seda uuesti: teisel kirjel oleksid oma helitugevuse piirangud. Selle asemel vali olemasoleva kirje menüüst „Seadista uuesti“, et lisada Bluetooth sinna. Jätka ainult siis, kui valid teise DAC-i. Sulge esmalt TOPPINGu rakendus. Home Assistant ainult loeb seadme olekut, kuni lubad seadetes seadme juhtimise.",
+                "data": {
+                    "address": "Seade"
+                },
+                "data_description": {
+                    "address": "Kõik DX5 II seadmed, millega Home Assistant saab praegu Bluetoothi kaudu ühendust, koos Bluetoothi aadressiga."
+                }
+            },
             "bluetooth_confirm": {
                 "title": "Kinnita TOPPING DX5 II",
                 "description": "Kas lisada DX5 II, mille Bluetoothi aadress on {address}? Sulge esmalt TOPPINGu rakendus. Home Assistant ainult loeb seadme olekut, kuni lubad seadetes seadme juhtimise."
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "DX5 II seadistamine USB kaudu",
                 "description": "Ühenda DX5 II USB-kaabliga arvutisse, milles töötab Home Assistant, ja lülita see sisse. Selle arvutiga ei tohi olla ühendatud ühtegi teist DX5 II seadet. Home Assistant ainult loeb seadme olekut, kuni lubad seadetes seadme juhtimise."
+            },
+            "usb_device_bluetooth": {
+                "title": "DX5 II seadistamine USB kaudu",
+                "description": "Üks DX5 II on juba Bluetoothi kaudu seadistatud. Kui see on sama DAC, ära lisa seda uuesti: teisel kirjel oleksid oma helitugevuse piirangud. Selle asemel vali olemasoleva kirje menüüst „Seadista uuesti“, et lisada USB sinna. Jätka ainult siis, kui soovid seadistada teist DAC-i. Ühenda DX5 II USB-kaabliga arvutisse, milles töötab Home Assistant, ja lülita see sisse. Selle arvutiga ei tohi olla ühendatud ühtegi teist DX5 II seadet. Home Assistant ainult loeb seadme olekut, kuni lubad seadetes seadme juhtimise."
             },
             "add_usb": {
                 "title": "USB lisamine sellele DX5 II-le",
@@ -112,7 +126,7 @@
                     "media_button": "Meedia juhtimine"
                 },
                 "data_description": {
-                    "monitoring_enabled": "Kui see valik on välja lülitatud, on Bluetoothi ühendus vaba, näiteks TOPPINGu rakenduse jaoks, ja ükski olem pole saadaval.",
+                    "monitoring_enabled": "Kui see valik on välja lülitatud, on ühendus seadmega vaba, näiteks TOPPINGu rakenduse jaoks, ja ükski olem pole saadaval.",
                     "connection": "„Automaatne“ eelistab USB-d ja kasutab Bluetoothi, kui USB pole saadaval. „Automaatne“ ja „Ainult USB“ vajavad ühenduse režiimi „Püsiühendus“. Režiimiga „Iga kord uus ühendus“ kasutab „Automaatne“ ainult Bluetoothi.",
                     "connection_mode": "„Püsiühendus“ näitab enamikku muudatusi kohe ja reageerib kiiremini, kuid TOPPINGu rakendus ei pruugi saada ühendust luua. „Iga kord uus ühendus“ loob ühenduse ainult oleku lugemiseks või muudatuse tegemiseks.",
                     "polling_mode": "Kui sageli Home Assistant loeb seadme täielikku olekut.",
@@ -956,7 +970,7 @@
         "active_control": {"message": "Teine juhtimine on pooleli ({code})"},
         "active_request": {"message": "Teine olekupäring on pooleli ({code})"},
         "active_route_disabled": {"message": "Kasutusel olev marsruut on keelatud: {field}"},
-        "active_transaction": {"message": "Teine toiming on pooleli ({code})"},
+        "active_transaction": {"message": "Teine transaktsioon on pooleli ({code})"},
         "also_cleanup_failed": {"message": "{error}; ühenduse puhastamine nurjus (resolved={resolved})"},
         "ambiguous_characteristics": {"message": "Juhtimise tunnused puuduvad või pole üheselt määratud ({code})"},
         "authorisation_ended": {"message": "Juhtimise volitus lõppes ({code})"},
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "Olemil {entity_id} pole lubatavaid valikuid; vali üks lubatud sisendite, väljundite, PCM-filtrite, PEQ pesade või crossfeedi eelseadete anduritest"},
         "no_peq": {"message": "{entity_id}: pole PEQ-d, mida muuta; vali andur „PEQ suurim tõste“"},
         "no_session": {"message": "Valmis seanss puudub ({code})"},
-        "operation_cancelled": {"message": "Bluetoothi toiming tühistati ({code})"},
+        "operation_cancelled": {"message": "Toiming tühistati ({code})"},
         "peq_boost_exceeded": {"message": "See muudatus tõstaks PEQ tõste väärtuseni {boost} dB. Integratsiooni seaded lubavad kuni {maximum} dB, seega midagi ei muudetud"},
         "peq_boost_unknown": {"message": "PEQ tõste pärast seda muudatust oleks teadmata, seega midagi ei muudetud"},
         "peq_channels_differ": {"message": "Vasak ja parem kanal erinevad, seega muuda korraga ainult üht neist"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "S-eelseaded pole kasutusel"},
         "safety_status_expired": {"message": "Juhtimise ohutusolek aegus ({code})"},
         "session_changed": {"message": "Seanss vahetus ({code})"},
-        "session_ended": {"message": "Bluetoothi seanss lõppes ({code})"},
+        "session_ended": {"message": "Seanss lõppes ({code})"},
         "session_lost": {"message": "Esimene seanss katkes ({code})"},
         "setting_under_mute": {"message": "Selle seadistuse muutmine vaigistatuna pole kontrollitud"},
         "standby_requested": {"message": "Ei saadetud, sest paluti ooterežiimi"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "Oleku hankimine on endiselt pooleli"},
         "stays_muted": {"message": "Seade jääb vaigistatuks: {error}"},
         "too_many_waiting": {"message": "Liiga palju muudatusi on ootel"},
-        "transaction_failed": {"message": "Bluetoothi toiming nurjus ({code})"},
+        "transaction_failed": {"message": "Transaktsioon nurjus ({code})"},
         "transition_not_confirmed": {"message": "Toite oleku muutust ei kinnitatud ({code})"},
         "unexpected_model": {"message": "Ootamatu seadme mudel ({code})"},
         "unexpected_setting": {"message": "Ootamatu juhtimisseadistus: {field} (oodati {expected}, teatati {reported})"},

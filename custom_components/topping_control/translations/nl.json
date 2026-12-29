@@ -24,6 +24,16 @@
                     "address": "Elke DX5 II die Home Assistant nu via Bluetooth kan bereiken, met het Bluetooth-adres."
                 }
             },
+            "bluetooth_device_usb": {
+                "title": "Selecteer een TOPPING DX5 II",
+                "description": "Er is al een DX5 II via USB ingesteld. Als dit dezelfde DAC is, voeg hem dan niet opnieuw toe: het tweede item zou zijn eigen volumelimieten hebben. Kies in plaats daarvan “Herconfigureer” in het menu van het bestaande item, om daar Bluetooth toe te voegen. Ga alleen verder als je een andere DAC selecteert. Sluit eerst de TOPPING-app. Home Assistant leest alleen de status van het apparaat, totdat je apparaatbediening inschakelt in de opties.",
+                "data": {
+                    "address": "Apparaat"
+                },
+                "data_description": {
+                    "address": "Elke DX5 II die Home Assistant nu via Bluetooth kan bereiken, met het Bluetooth-adres."
+                }
+            },
             "bluetooth_confirm": {
                 "title": "TOPPING DX5 II bevestigen",
                 "description": "De DX5 II met Bluetooth-adres {address} toevoegen? Sluit eerst de TOPPING-app. Home Assistant leest alleen de status van het apparaat, totdat je apparaatbediening inschakelt in de opties."
@@ -35,6 +45,10 @@
             "usb_device": {
                 "title": "De DX5 II via USB instellen",
                 "description": "Sluit de DX5 II met een USB-kabel aan op de computer waarop Home Assistant draait, en zet hem aan. Er mag geen andere DX5 II op deze computer zijn aangesloten. Home Assistant leest alleen de status van het apparaat, totdat je apparaatbediening inschakelt in de opties."
+            },
+            "usb_device_bluetooth": {
+                "title": "De DX5 II via USB instellen",
+                "description": "Er is al een DX5 II via Bluetooth ingesteld. Als dit dezelfde DAC is, voeg hem dan niet opnieuw toe: het tweede item zou zijn eigen volumelimieten hebben. Kies in plaats daarvan “Herconfigureer” in het menu van het bestaande item, om daar USB toe te voegen. Ga alleen verder als je een andere DAC wilt instellen. Sluit de DX5 II met een USB-kabel aan op de computer waarop Home Assistant draait, en zet hem aan. Er mag geen andere DX5 II op deze computer zijn aangesloten. Home Assistant leest alleen de status van het apparaat, totdat je apparaatbediening inschakelt in de opties."
             },
             "add_usb": {
                 "title": "USB aan deze DX5 II toevoegen",
@@ -112,7 +126,7 @@
                     "media_button": "Mediabediening"
                 },
                 "data_description": {
-                    "monitoring_enabled": "Als deze optie uitstaat, is de Bluetooth-verbinding vrij, bijvoorbeeld voor de TOPPING-app, en zijn alle entiteiten niet beschikbaar.",
+                    "monitoring_enabled": "Als deze optie uitstaat, is de verbinding met het apparaat vrij, bijvoorbeeld voor de TOPPING-app, en zijn alle entiteiten niet beschikbaar.",
                     "connection": "“Automatisch” geeft de voorkeur aan USB en gebruikt Bluetooth zolang USB niet beschikbaar is. Voor “Automatisch” en “Alleen USB” is de verbindingsmodus “Permanente verbinding” nodig. Met “Nieuwe verbinding per verzoek” gebruikt “Automatisch” alleen Bluetooth.",
                     "connection_mode": "“Permanente verbinding” toont de meeste wijzigingen meteen en reageert sneller, maar de TOPPING-app kan dan mogelijk geen verbinding maken. “Nieuwe verbinding per verzoek” maakt alleen verbinding om de status te lezen of iets te wijzigen.",
                     "polling_mode": "Hoe vaak Home Assistant de volledige status van het apparaat leest.",
@@ -1019,7 +1033,7 @@
         "no_choices": {"message": "{entity_id} heeft geen keuzes om in te schakelen; selecteer een van de sensoren voor ingeschakelde ingangen, uitgangen, PCM-filters, PEQ-slots of crossfeedpresets"},
         "no_peq": {"message": "{entity_id} heeft geen PEQ om te wijzigen; kies de sensor “Maximale PEQ-boost”"},
         "no_session": {"message": "Geen sessie gereed ({code})"},
-        "operation_cancelled": {"message": "Bluetooth-bewerking geannuleerd ({code})"},
+        "operation_cancelled": {"message": "Bewerking geannuleerd ({code})"},
         "peq_boost_exceeded": {"message": "Deze wijziging zou de PEQ-boost verhogen tot {boost} dB. De opties van de integratie staan hoogstens {maximum} dB toe, dus er is niets gewijzigd"},
         "peq_boost_unknown": {"message": "De PEQ-boost na deze wijziging zou onbekend zijn, dus er is niets gewijzigd"},
         "peq_channels_differ": {"message": "Het linker- en rechterkanaal verschillen, wijzig dus slechts één ervan tegelijk"},
@@ -1049,7 +1063,7 @@
         "s_presets_inactive": {"message": "De S-presets zijn niet actief"},
         "safety_status_expired": {"message": "Veiligheidsstatus voor bediening is verlopen ({code})"},
         "session_changed": {"message": "Sessie gewijzigd ({code})"},
-        "session_ended": {"message": "Bluetooth-sessie beëindigd ({code})"},
+        "session_ended": {"message": "Sessie beëindigd ({code})"},
         "session_lost": {"message": "Eerste sessie verbroken ({code})"},
         "setting_under_mute": {"message": "Het wijzigen van deze instelling tijdens dempen is niet geverifieerd"},
         "standby_requested": {"message": "Niet verzonden, omdat stand-by is aangevraagd"},
@@ -1057,7 +1071,7 @@
         "status_retrieval_active": {"message": "De status wordt nog opgehaald"},
         "stays_muted": {"message": "Het apparaat blijft gedempt: {error}"},
         "too_many_waiting": {"message": "Er wachten te veel wijzigingen"},
-        "transaction_failed": {"message": "Bluetooth-transactie mislukt ({code})"},
+        "transaction_failed": {"message": "Transactie mislukt ({code})"},
         "transition_not_confirmed": {"message": "In- of uitschakelen niet bevestigd ({code})"},
         "unexpected_model": {"message": "Onverwacht apparaatmodel ({code})"},
         "unexpected_setting": {"message": "Onverwachte instelling voor bediening: {field} (verwacht: {expected}, gemeld: {reported})"},
