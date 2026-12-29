@@ -122,7 +122,8 @@ SHORTEN_DELAY = 5
 # after connecting, so about this much after the request at most.
 SHORTEN_SETTLE = 5
 # So many volume changes in a row that were answered later than this mean that a local
-# adapter is as slow as without the shorter interval. Recorded: a median of 0.13 s and
+# adapter is as slow as without the shorter interval, and as many faster ones that it is
+# not any more. Recorded: a median of 0.13 s and
 # 0.18 s for 95 % with it, and mostly 0.63 s without it.
 SLOW_REPLY = 0.35
 SLOW_REPLIES = 3
@@ -1766,6 +1767,7 @@ class PersistentSession(DeviceSession):
         # Only a connection of a local adapter can get the shorter interval.
         self._shortened = False
         self._reply_times: deque[float] = deque(maxlen=SLOW_REPLIES)
+        self._slow = False
 
     def track_peq(self, peq: PeqTracker) -> None:
         """Also recognise late replies to the earlier queries of a tracker."""
@@ -1931,6 +1933,7 @@ class PersistentSession(DeviceSession):
         self._shortened = True
         # Those were answered at the interval from before.
         self._reply_times.clear()
+        self._slow = False
         if self.on_speed is not None:
             self.on_speed()
 
@@ -1941,10 +1944,7 @@ class PersistentSession(DeviceSession):
         An older kernel accepts the shorter interval without using it, and the device can
         ask for its own again. Nothing reports either of them.
         """
-        return self._shortened and not (
-            len(self._reply_times) == SLOW_REPLIES
-            and min(self._reply_times) > SLOW_REPLY
-        )
+        return self._shortened and not self._slow
 
     async def _write_volume(
         self, value: int, check: Callable[[], None], submitted: Callable[[], None]
@@ -1958,6 +1958,11 @@ class PersistentSession(DeviceSession):
 
         await super()._write_volume(value, check, note)
         self._reply_times.append(self._loop.time() - sent_at)
+        if len(self._reply_times) == SLOW_REPLIES:
+            if min(self._reply_times) > SLOW_REPLY:
+                self._slow = True
+            elif max(self._reply_times) <= SLOW_REPLY:
+                self._slow = False
 
     def _resolve(self, hass: HomeAssistant, address: str) -> BLEDevice:
         device = bluetooth.async_ble_device_from_address(

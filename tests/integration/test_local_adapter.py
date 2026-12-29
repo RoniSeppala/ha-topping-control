@@ -703,6 +703,17 @@ def test_the_device_has_time_to_ask_first() -> None:
     assert transport.SHORTEN_DELAY >= 2
 
 
+def test_a_drag_waits_for_the_shorter_interval() -> None:
+    # Recorded: in use 8 to 11 s after connecting, which itself takes a second or more.
+    assert transport.SHORTEN_DELAY + transport.SHORTEN_SETTLE >= 10
+
+
+def test_a_short_pause_does_not_end_a_drag() -> None:
+    # A step waits for less than a status takes, which was recorded as 1.3 s.
+    assert coordinator.MOVE_DEADLINE < 1.3
+    assert persistent.MOVE_DEBOUNCE >= 1.5 > persistent.EVENT_DEBOUNCE
+
+
 @pytest.mark.parametrize("ended_by", ["device", "home_assistant"])
 async def test_no_shorter_interval_after_the_connection_ended(
     hass: HomeAssistant, kernel: Kernel, ended_by: str
@@ -806,10 +817,12 @@ async def test_interval_that_cannot_be_shortened(
 #
 # Measured on 29 December 2026 through a local adapter: the reply to a volume comes after
 # 134 ms (median), and a status after 1.3 s. A turn of the knob is reported by itself, often
-# between our write and its reply. The simulated device is ten times as fast.
+# between our write and its reply. The simulated device is faster, and as in reality, a
+# status takes longer than a step may wait.
 
 REPLY = 0.013
-STATUS = 0.13
+STATUS = 0.26
+DEADLINE = 0.2
 VOLUME, MUTE, READ = 258, 260, 278
 PROXY = "AA:BB:CC:DD:00:08"
 
@@ -843,6 +856,7 @@ class KernelDac(Kernel):
         self.unanswered = 0
         # The integration would catch an assertion.
         self.hurried = False
+        self.timers: list[asyncio.TimerHandle] = []
 
     @property
     def changes(self) -> list[tuple[int, int]]:
@@ -904,8 +918,10 @@ class KernelDac(Kernel):
                     return
             self.emit(response_frame(reply))
 
-        asyncio.get_running_loop().call_later(
-            STATUS if command == READ else self.reply_after, answer
+        self.timers.append(
+            asyncio.get_running_loop().call_later(
+                STATUS if command == READ else self.reply_after, answer
+            )
         )
 
     async def create_connection(self, **kwargs: Any) -> Kernel:
@@ -932,13 +948,16 @@ async def dac(hass: HomeAssistant, mock_bluetooth: None) -> AsyncIterator[Kernel
                 RECALL_SETTLE=0.01,
             ),
             patch.multiple(
-                transport, SHORTEN_DELAY=0.01, SHORTEN_SETTLE=0.01, RESPONSE_TIMEOUT=0.4
+                transport, SHORTEN_DELAY=0.01, SHORTEN_SETTLE=0.01, RESPONSE_TIMEOUT=0.6
             ),
+            patch.object(coordinator, "MOVE_DEADLINE", DEADLINE),
         ):
             yield device
             for entry in hass.config_entries.async_entries(DOMAIN):
                 if entry.state is ConfigEntryState.LOADED:
                     assert await hass.config_entries.async_unload(entry.entry_id)
+            for timer in device.timers:
+                timer.cancel()
         # Never a change before a status, and never two requests at once.
         assert set(device.first.values()) <= {READ}
         assert not device.hurried
@@ -1218,8 +1237,7 @@ async def test_a_pause_during_a_drag(hass: HomeAssistant, dac: KernelDac) -> Non
     await runtime.async_move_volume(-92, -93)
     reads = dac.reads
     await wait_until(lambda: dac.reads > reads)
-    with patch.object(coordinator, "MOVE_DEADLINE", 0.08):
-        await failed(runtime.async_move_volume(-93, -94))
+    await failed(runtime.async_move_volume(-93, -94))
     await asyncio.sleep(STATUS)
     assert dac.settings["volume"] == 186 and dac.opened == 1
 
@@ -1262,9 +1280,82 @@ async def test_a_connection_that_becomes_slow(
         assert state_of(hass, entity).attributes["follows_drag"] is False
         await failed(runtime.async_move_volume(-93, -94))
         assert dac.changes == [(VOLUME, 182), (VOLUME, 184), (VOLUME, 186)]
-        # One quick reply, also of an ordinary change, is enough.
+        # At the longer interval, some replies are quick too. So one is not enough.
+        for delay in (REPLY, 0.06, REPLY, REPLY):
+            dac.reply_after = delay
+            volume = -96 if dac.settings["volume"] == 190 else -95
+            await runtime.async_set_volume(volume)
+            assert state_of(hass, entity).attributes["follows_drag"] is False
         dac.reply_after = REPLY
         await runtime.async_set_volume(-95)
         assert state_of(hass, entity).attributes["follows_drag"] is True
         await runtime.async_move_volume(-95, -96)
     assert dac.opened == 1
+
+
+async def test_a_drag_with_an_old_status(hass: HomeAssistant, dac: KernelDac) -> None:
+    """Without polling, a step would have to wait for a status, and be refused."""
+    entry = await connected(hass, dac)
+    runtime = entry.runtime_data
+    entity = entity_ids(hass, entry)["volume_control"]
+    hass.config_entries.async_update_entry(entry, pref_disable_polling=True)
+
+    def follows() -> bool:
+        return state_of(hass, entity).attributes["follows_drag"] is True
+
+    with patch.object(persistent.PersistentMonitor, "_baseline_max_age", 0.7):
+        # A change without any other news, so that the monitor looks at the time again.
+        await runtime.async_set_volume(-91)
+        runtime._persistent_monitor._wake.set()
+        assert follows()
+        # The entity shows it, so that the card sends one change on the release instead.
+        await wait_until(lambda: not follows())
+        await failed(runtime.async_move_volume(-91, -92))
+        assert dac.changes == [(VOLUME, 182)]
+        await runtime.async_set_volume(-92)
+        # The status after this change is new enough for the next drag.
+        assert follows()
+        await runtime.async_move_volume(-92, -93)
+        assert dac.changes == [(VOLUME, 182), (VOLUME, 184), (VOLUME, 186)]
+    assert dac.opened == 1
+
+
+async def test_a_drag_that_outlasts_the_status(
+    hass: HomeAssistant, dac: KernelDac
+) -> None:
+    """The periodic status waits for the end of a drag, and the last one gets too old."""
+    entry = await connected(hass, dac)
+    runtime = entry.runtime_data
+    entity = entity_ids(hass, entry)["volume_control"]
+    level = -90.0
+    with patch.object(persistent.PersistentMonitor, "_baseline_max_age", 0.7):
+        await runtime.async_set_volume(-91)
+        level = -91
+        dac.log.clear()
+        while state_of(hass, entity).attributes["follows_drag"]:
+            await runtime.async_move_volume(level, level - 0.5)
+            level -= 0.5
+            await asyncio.sleep(0.03)
+        assert dac.reads == 0 and len(dac.changes) > 3
+        # The release still works, and the status after the drag allows the next one.
+        await runtime.async_set_volume(-91)
+        assert dac.settings["volume"] == 182
+        assert state_of(hass, entity).attributes["follows_drag"] is True
+    assert dac.opened == 1
+
+
+async def test_a_drag_right_after_the_mute_ends(
+    hass: HomeAssistant, dac: KernelDac
+) -> None:
+    """The status that confirms the end of the mute comes first."""
+    dac.settings["is_mute"] = 1
+    entry = add_entry(hass, {CONF_ADDRESS: ADDRESS}, **{CONF_CONNECTION: BLUETOOTH})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    runtime = entry.runtime_data
+    await wait_until(lambda: runtime.follows_drag)
+    entity = entity_ids(hass, entry)["volume_control"]
+    await runtime.async_set_mute(0)
+    assert state_of(hass, entity).attributes["follows_drag"] is False
+    await wait_until(lambda: state_of(hass, entity).attributes["follows_drag"] is True)
+    await runtime.async_move_volume(-90, -91)
+    assert dac.changes == [(MUTE, 0), (VOLUME, 182)]
