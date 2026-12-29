@@ -89,7 +89,7 @@ from .conftest import (
 from .test_control import ControlDevice
 from .test_peq_edit import EditDevice, set_filter
 from .test_usb_link import fingerprint
-from .usb_dac import REQUEST, UsbDac, UsbPorts, report
+from .usb_dac import PEQ_ON, REQUEST, UsbDac, UsbPorts, report
 
 # Low, medium or high. It changes nothing else.
 CMD_DISPLAY_BRIGHTNESS = 274
@@ -2159,6 +2159,123 @@ async def test_not_over_bluetooth(hass: HomeAssistant, dac: Dac) -> None:
     await failed(entry.runtime_data.async_move_volume(level, level - 1))
     assert len(dac.log) == sent
     assert float(state_of(hass, volume).state) == level
+
+
+# The knob during an ordinary change (#303). test_control.py has more cases, also over
+# Bluetooth.
+
+
+@pytest.mark.parametrize("own", [False, True])
+async def test_the_knob_is_turned_during_an_ordinary_change(
+    hass: HomeAssistant, device: UsbDac, entry: ConfigEntry, own: bool
+) -> None:
+    """Measured: one report for both, or one for each."""
+    runtime = entry.runtime_data
+
+    def change(field: str, value: int) -> None:
+        def turned() -> None:
+            device.settings[field] = value + 1
+            reports = [report(VOLUME, value)] if own else []
+            device.send(*reports, report(VOLUME, value + 1))
+
+        device.later(0.02, turned)
+
+    device.on_change = change
+    assert "changed" in await failed(runtime.async_set_volume(-95))
+    entity = entity_ids(hass, entry)["volume_control"]
+    assert hass.states.is_state(entity, "-95.5")
+    assert device.changes == [(VOLUME, 190)]
+    await is_checked(device)
+    assert device.opened == 1 and runtime.target.kind == USB
+    device.on_change = device.change
+    await runtime.async_set_volume(-96)
+    assert device.settings["volume"] == 192
+
+
+async def test_an_ordinary_change_without_a_report(
+    device: UsbDac, entry: ConfigEntry
+) -> None:
+    """The status decides, in both directions."""
+    runtime = entry.runtime_data
+    device.on_change = lambda *_: None
+    assert "changed" in await failed(runtime.async_set_volume(-95))
+    assert runtime.data.raw["volume"] == 180
+    device.on_change = lambda field, value: device.settings.update({field: value})
+    await runtime.async_set_volume(-95)
+    assert runtime.data.raw["volume"] == 190
+    assert device.changes == [(VOLUME, 190)] * 2 and device.opened == 1
+
+
+async def test_ordinary_changes_while_the_knob_keeps_turning(
+    device: UsbDac, entry: ConfigEntry
+) -> None:
+    """Each one is refused or confirmed, but nothing is wrong with the connection."""
+    runtime = entry.runtime_data
+    turning = True
+
+    def turn() -> None:
+        if turning:
+            device.settings["volume"] = 190 if device.settings["volume"] != 190 else 191
+            device.report_setting("volume")
+            device.later(0.03, turn)
+
+    turn()
+    refused = 0
+    for level in range(-99, -92):
+        try:
+            await runtime.async_set_volume(level)
+        except HomeAssistantError as error:
+            assert error.translation_key in ("device_changed", "volume_invalidated")
+            refused += 1
+    turning = False
+    assert refused and device.opened == 1 and runtime.target.kind == USB
+    # Never repeated.
+    assert len(device.changes) <= 7
+    await wait_until(lambda: runtime.data.raw["volume"] == device.settings["volume"])
+
+
+@pytest.mark.parametrize("first", [False, True])
+async def test_the_peq_is_switched_off_together_with_the_status(
+    device: UsbDac, entry: ConfigEntry, first: bool
+) -> None:
+    """The new value is known before its event is looked at, but it is still news."""
+    runtime = entry.runtime_data
+    assert runtime.peq.reported["enable"] == device.peq_on == 1
+    session = runtime._persistent_monitor._session
+
+    def answer() -> None:
+        device.on_request = device.answer
+        switched = [report(PEQ_ON, 0)]
+        status = [] if first else device.reply()
+        device.peq_on = 0
+        status = status or device.reply()
+        reports = [*switched, *status] if first else [*status, *switched]
+        session._on_reports(session._link, reports, False)
+
+    def change(field: str, value: int) -> None:
+        device.on_request = answer
+        device.change(field, value)
+
+    device.on_change = change
+    assert "state_mismatch" in await failed(runtime.async_set_volume(-95))
+    assert device.changes == [(VOLUME, 190)]
+
+
+async def test_an_ordinary_change_without_any_answer(
+    device: UsbDac, entry: ConfigEntry
+) -> None:
+    """A status that cannot be read says nothing about the volume."""
+    runtime = entry.runtime_data
+
+    def silent(field: str, value: int) -> None:
+        device.on_request = lambda: None
+
+    device.on_change = silent
+    with patch.object(transport, "RESPONSE_TIMEOUT", 0.2):
+        await failed(runtime.async_set_volume(-95))
+    assert not runtime.last_update_success
+    assert device.changes == [(VOLUME, 190)]
+    device.on_request = device.answer
 
 
 # The command of the cards

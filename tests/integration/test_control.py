@@ -2240,12 +2240,15 @@ async def test_uncertain_volume_is_never_resent(
     simulation: Simulation,
     mode: str,
     fault: str,
+    connection: str,
     setup_control: SetupControl,
 ) -> None:
     device = ControlDevice()
+    # Only another volume in a valid status says nothing against the connection.
+    refused = fault == "wrong_volume_status"
     with (
         patch.object(coordinator, "VOLUME_COALESCE", 0),
-        patch.object(transport, "RESPONSE_TIMEOUT", 0.05),
+        patch.object(transport, "RESPONSE_TIMEOUT", 2 if refused else 0.05),
         patch.multiple(persistent, BACKOFF=(0.02,), MIN_REQUEST_INTERVAL=0),
     ):
         entry = await setup_control(device.configure, mode, max_volume_hpa_bal=151)
@@ -2260,12 +2263,15 @@ async def test_uncertain_volume_is_never_resent(
                 blocking=True,
             )
         simulation.clients[-1].expected_setters.append((258, 152))
-        assert hass.states.is_state(entity, "unavailable")
+        assert hass.states.is_state(entity, "-75.0" if refused else "unavailable")
         device.fault = ""
         # Only a fresh connection reads first, because the last status is recent.
         operation = [278, 258] if mode == "fresh" else [258]
-        if fault == "wrong_volume_status":
+        if refused:
             operation.append(278)
+            if connection == "usb":
+                # A status that contradicts a report is read again before it counts.
+                operation.append(278)
         expected = [[278], operation] if mode == "fresh" else [[278, *operation]]
         assert simulation.commands == expected
         if mode == "fresh":
@@ -2274,7 +2280,13 @@ async def test_uncertain_volume_is_never_resent(
         # Let anything queued behind the recovery run before a further read.
         await asyncio.sleep(0.02)
         await runtime.async_request_refresh()
-        expected += [[278], [278]] if mode == "fresh" else [[278, 278]]
+        if mode == "fresh":
+            expected += [[278], [278]]
+        elif refused:
+            # The same connection, on which one reading serves both reasons for it.
+            expected[-1].append(278)
+        else:
+            expected.append([278, 278])
         await wait_until(
             lambda: sum(map(len, simulation.commands)) >= sum(map(len, expected))
         )
@@ -2283,6 +2295,518 @@ async def test_uncertain_volume_is_never_resent(
         reported = 150 if fault.startswith("wrong") else 151
         assert device.settings["volume"] == reported
         assert hass.states.is_state(entity, str(-reported / 2))
+
+
+# Somebody turns the knob while we change the volume (#303)
+
+MODE = pytest.mark.parametrize("mode", ["fresh", "persistent"])
+
+
+def quick() -> Any:
+    """Let a refresh follow at once, and a lost connection come back soon."""
+    return patch.multiple(
+        persistent, BACKOFF=(0.02,), EVENT_DEBOUNCE=0.02, MIN_REQUEST_INTERVAL=0
+    )
+
+
+@MODE
+@pytest.mark.parametrize("stage", ["read", "sent", "reported", "status", "silent"])
+async def test_the_knob_is_turned_during_a_volume_change(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    mode: str,
+    stage: str,
+    setup_control: SetupControl,
+) -> None:
+    """The change is refused, and the connection and the level of the device stay."""
+    device = ControlDevice()
+
+    def configure(gatt: SimulatedGatt) -> None:
+        device.configure(gatt)
+        transmit = gatt.client.write_gatt_char.side_effect
+        written = False
+
+        def turned() -> None:
+            nonlocal written
+            written = False
+            device.settings["volume"] = 160
+            gatt.emit(event_frame(258, volume=160))
+
+        async def write(characteristic: Any, payload: bytes, *, response: bool) -> None:
+            nonlocal written
+            command = decode_request(payload)["cmd"]
+            if command == 278 and stage == "status" and written:
+                # The report overtakes a status that still has our level.
+                written = False
+                gatt.emit(event_frame(258, volume=160))
+                await transmit(characteristic, payload, response=response)
+                device.settings["volume"] = 160
+                return
+            if command == 278 and stage == "reported" and written:
+                turned()
+            if command == 258:
+                written = True
+                if stage == "silent":
+                    device.fault = "wrong_volume_status"
+            await transmit(characteristic, payload, response=response)
+
+        gatt.client.write_gatt_char.side_effect = write
+
+    with patch.object(coordinator, "VOLUME_COALESCE", 0), quick():
+        entry = await setup_control(configure, mode, max_volume_hpa_bal=140)
+        runtime = entry.runtime_data
+        entity = entity_ids(hass, entry)["volume_control"]
+        if stage == "read":
+            device.hold = asyncio.Event()
+        if stage == "sent":
+            device.ack_hold = asyncio.Event()
+        with old_status() if stage == "read" else nullcontext():
+            change = asyncio.create_task(runtime.async_set_volume(-76))
+            if stage in ("read", "sent"):
+                await reached(
+                    device.entered if stage == "read" else device.setter_entered
+                )
+                simulation.clients[-1].emit(event_frame(258, volume=160))
+                if stage == "sent":
+                    device.settings["volume"] = 160
+                    assert device.ack_hold is not None
+                    device.ack_hold.set()
+                else:
+                    assert device.hold is not None
+                    device.hold.set()
+                    # The status that is being read may still have the old level.
+                    await asyncio.sleep(0)
+                    device.settings["volume"] = 160
+            with pytest.raises(HomeAssistantError) as failure:
+                await change
+        assert failure.value.translation_key == "device_changed"
+        level = "-75.0" if stage == "silent" else "-80.0"
+        # At once, without waiting for another reading.
+        assert hass.states.is_state(entity, level)
+        sent = [258] if stage != "read" else []
+        assert [
+            command
+            for each in simulation.commands
+            for command in each
+            if command != 278
+        ] == sent
+        if sent:
+            simulation.clients[-1].expected_setters.append((258, 152))
+        await asyncio.sleep(0.1)
+        assert hass.states.is_state(entity, level)
+        assert runtime.last_update_success
+        if mode == "persistent":
+            assert len(simulation.clients) == 1
+            assert simulation.clients[0].client.is_connected
+        # The next change starts from the new level.
+        device.fault = ""
+        stage = "over"
+        await runtime.async_set_volume(-81)
+        simulation.clients[-1].expected_setters.append((258, 162))
+        assert device.settings["volume"] == 162
+        assert hass.states.is_state(entity, "-81.0")
+
+
+@MODE
+async def test_the_knob_is_turned_before_our_level_arrives(
+    hass: HomeAssistant, simulation: Simulation, mode: str, setup_control: SetupControl
+) -> None:
+    """Our change was the last one, and the status shows it."""
+    device = ControlDevice()
+    device.ack_hold = asyncio.Event()
+    entry = await setup_control(device.configure, mode, max_volume_hpa_bal=151)
+    change = asyncio.create_task(entry.runtime_data.async_set_volume(-76))
+    await reached(device.setter_entered)
+    simulation.clients[-1].emit(event_frame(258, volume=160))
+    device.ack_hold.set()
+    await change
+    simulation.clients[-1].expected_setters.append((258, 152))
+    entity = entity_ids(hass, entry)["volume_control"]
+    assert hass.states.is_state(entity, "-76.0")
+    if mode == "persistent":
+        assert simulation.commands == [[278, 258, 278]]
+
+
+async def test_the_knob_turns_as_long_as_the_status_is_read(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    connection: str,
+    setup_control: SetupControl,
+) -> None:
+    """Every status is already outdated, so the change has no confirmation."""
+    if connection == "usb":
+        pytest.skip("Requested again by the connection, see test_failover.py")
+    device = ControlDevice()
+    turning = False
+
+    def configure(gatt: SimulatedGatt) -> None:
+        device.configure(gatt)
+        transmit = gatt.client.write_gatt_char.side_effect
+
+        async def write(characteristic: Any, payload: bytes, *, response: bool) -> None:
+            nonlocal turning
+            command = decode_request(payload)["cmd"]
+            if command == 258:
+                turning = True
+            if command == 278 and turning:
+                gatt.emit(event_frame(258, volume=170))
+            await transmit(characteristic, payload, response=response)
+
+        gatt.client.write_gatt_char.side_effect = write
+
+    with quick():
+        entry = await setup_control(configure, "persistent", max_volume_hpa_bal=151)
+        with pytest.raises(HomeAssistantError) as failure:
+            await entry.runtime_data.async_set_volume(-76)
+        simulation.clients[-1].expected_setters.append((258, 152))
+        assert failure.value.translation_key == "device_changed"
+        turning = False
+        device.settings["volume"] = 171
+        entity = entity_ids(hass, entry)["volume_control"]
+        await wait_until(lambda: hass.states.is_state(entity, "-85.5"))
+        assert len(simulation.clients) == 1
+
+
+@MODE
+@pytest.mark.parametrize("reported", [False, True])
+@pytest.mark.parametrize(
+    ("command", "field", "value"),
+    [
+        (260, "is_mute", True),
+        (262, "input_type", 1),
+        (264, "output_type", 6),
+        (350, "headphone_gain", 1),
+        (260, "step", 1),
+    ],
+)
+async def test_another_setting_during_a_volume_change_is_uncertain(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    mode: str,
+    reported: bool,
+    command: int,
+    field: str,
+    value: int,
+    setup_control: SetupControl,
+) -> None:
+    """Also if the volume differs too, as when the knob ends a mute."""
+    if reported and field == "step":
+        pytest.skip("Its report is part of test_unexpected_level_setting_result")
+    device = ControlDevice()
+    device.ack_hold = asyncio.Event()
+    with quick():
+        entry = await setup_control(device.configure, mode, max_volume_hpa_bal=151)
+        runtime = entry.runtime_data
+        change = asyncio.create_task(runtime.async_set_volume(-76))
+        await reached(device.setter_entered)
+        gatt = simulation.clients[-1]
+        if field == "is_mute":
+            device.mute = int(value)
+        else:
+            device.settings[field] = value
+        device.settings["volume"] = 80 if field == "step" else 160
+        if reported:
+            gatt.emit(event_frame(command, **{field: value}))
+            gatt.emit(event_frame(258, volume=160))
+        device.ack_hold.set()
+        with pytest.raises(HomeAssistantError, match="state_mismatch") as failure:
+            await change
+        gatt.expected_setters.append((258, 152))
+        assert failure.value.translation_key == "verification_failed"
+        assert not runtime.last_update_success
+        await wait_until(lambda: not gatt.client.is_connected)
+
+
+async def test_a_mute_that_the_knob_ends_during_a_volume_change(
+    simulation: Simulation, setup_control: SetupControl
+) -> None:
+    """The status shows our settings again, but the mute was not ours to end."""
+    device = ControlDevice()
+    device.ack_hold = asyncio.Event()
+    with quick():
+        entry = await setup_control(
+            device.configure, "persistent", max_volume_hpa_bal=151
+        )
+        change = asyncio.create_task(entry.runtime_data.async_set_volume(-76))
+        await reached(device.setter_entered)
+        gatt = simulation.clients[-1]
+        gatt.emit(event_frame(260, is_mute=True))
+        gatt.emit(event_frame(260, is_mute=False))
+        device.ack_hold.set()
+        with pytest.raises(HomeAssistantError, match="state_mismatch"):
+            await change
+        gatt.expected_setters.append((258, 152))
+        await wait_until(lambda: not gatt.client.is_connected)
+
+
+@pytest.mark.parametrize("level", [151, 160])
+async def test_nothing_follows_a_refused_volume(
+    simulation: Simulation, level: int, setup_control: SetupControl
+) -> None:
+    """What was requested meanwhile relied on it, also at the level from before."""
+    device = ControlDevice()
+    device.ack_hold = asyncio.Event()
+    with patch.object(coordinator, "VOLUME_COALESCE", 0):
+        entry = await setup_control(
+            device.configure, "persistent", max_volume_hpa_bal=140
+        )
+        runtime = entry.runtime_data
+        change = asyncio.create_task(runtime.async_set_volume(-76))
+        await reached(device.setter_entered)
+        newer = asyncio.create_task(runtime.async_set_volume(-72))
+        await asyncio.sleep(0)
+        other = asyncio.create_task(runtime.async_set_setting(274, 2))
+        await asyncio.sleep(0.02)
+        device.settings["volume"] = level
+        simulation.clients[-1].emit(event_frame(258, volume=level))
+        device.ack_hold.set()
+        for request in (change, newer, other):
+            with pytest.raises(HomeAssistantError):
+                await request
+        simulation.clients[-1].expected_setters.append((258, 152))
+        await asyncio.sleep(0.05)
+    assert device.settings["volume"] == level == runtime.data.raw["volume"]
+    assert device.settings["brightness_type"] == 1
+    assert simulation.commands[0].count(258) == 1 and len(simulation.clients) == 1
+
+
+async def test_mute_follows_a_refused_volume(
+    simulation: Simulation, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    device.ack_hold = asyncio.Event()
+    entry = await setup_control(device.configure, "persistent", max_volume_hpa_bal=151)
+    runtime = entry.runtime_data
+    change = asyncio.create_task(runtime.async_set_volume(-76))
+    await reached(device.setter_entered)
+    mute = asyncio.create_task(runtime.async_set_mute(1))
+    await asyncio.sleep(0)
+    device.settings["volume"] = 160
+    device.ack_hold.set()
+    with pytest.raises(HomeAssistantError):
+        await change
+    await mute
+    simulation.clients[-1].expected_setters.extend([(258, 152), (260, 1)])
+    assert device.mute == 1 and len(simulation.clients) == 1
+
+
+# A status that another program reads over USB makes the DAC repeat over Bluetooth
+# whether the PEQ is on (recorded, V2.63)
+
+BOTH_COMMANDS = pytest.mark.parametrize("command", [258, 260, 274])
+
+
+async def change_setting(entry: ConfigEntry, command: int) -> None:
+    runtime = entry.runtime_data
+    if command == 258:
+        await runtime.async_set_volume(-76)
+    elif command == 260:
+        await runtime.async_set_mute(1)
+    else:
+        await runtime.async_set_setting(274, 2)
+
+
+@MODE
+@BOTH_COMMANDS
+@pytest.mark.parametrize("known", [False, True])
+async def test_a_message_about_the_peq_before_a_change(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    mode: str,
+    command: int,
+    known: bool,
+    connection: str,
+    setup_control: SetupControl,
+) -> None:
+    """Without a known value it can be news, but nothing was written yet."""
+    device = ControlDevice()
+    with quick(), old_status():
+        entry = await setup_control(device.configure, mode, max_volume_hpa_bal=151)
+        runtime = entry.runtime_data
+        runtime.peq.reported.pop("enable", None)
+        if known:
+            runtime.peq.report("enable", 1)
+        device.hold = asyncio.Event()
+        device.entered.clear()
+        change = asyncio.create_task(change_setting(entry, command))
+        await reached(device.entered)
+        gatt = simulation.clients[-1]
+        gatt.emit(event_frame(336, enable=True))
+        device.hold.set()
+        expected = (command, {258: 152, 260: 1, 274: 2}[command])
+        # Mute reads the status before its own check, so the message is no news to it.
+        early = command == 260 and mode == "persistent"
+        # Over USB, the status tells whether the PEQ is on, so this is no event.
+        if known or early or connection == "usb":
+            await change
+            gatt.expected_setters.append(expected)
+        else:
+            with pytest.raises(HomeAssistantError) as failure:
+                await change
+            assert failure.value.translation_key == "device_changed"
+            assert command not in gatt.commands
+        assert runtime.last_update_success
+        if mode == "persistent":
+            assert gatt.client.is_connected and len(simulation.clients) == 1
+
+
+async def test_another_output_reported_after_the_volume_before_a_change(
+    simulation: Simulation, setup_control: SetupControl
+) -> None:
+    """The first message alone would only refuse the change."""
+    device = ControlDevice()
+    with quick(), old_status():
+        entry = await setup_control(
+            device.configure, "persistent", max_volume_hpa_bal=151
+        )
+        device.hold = asyncio.Event()
+        device.entered.clear()
+        change = asyncio.create_task(entry.runtime_data.async_set_setting(274, 2))
+        await reached(device.entered)
+        gatt = simulation.clients[-1]
+        gatt.emit(event_frame(258, volume=160))
+        gatt.emit(event_frame(264, output_type=6))
+        device.hold.set()
+        with pytest.raises(HomeAssistantError):
+            await change
+        assert 274 not in gatt.commands
+        await wait_until(lambda: not gatt.client.is_connected)
+
+
+async def test_no_status_after_a_message_before_a_change(
+    simulation: Simulation, connection: str, setup_control: SetupControl
+) -> None:
+    """The change would only be refused, but then the connection does not answer."""
+    if connection == "usb":
+        pytest.skip("The status tells whether the PEQ is on, so this is no event")
+    device = ControlDevice()
+    with quick(), old_status():
+        entry = await setup_control(
+            device.configure, "persistent", max_volume_hpa_bal=151
+        )
+        runtime = entry.runtime_data
+        runtime.peq.reported.pop("enable", None)
+        device.hold = asyncio.Event()
+        device.entered.clear()
+        change = asyncio.create_task(runtime.async_set_volume(-76))
+        await reached(device.entered)
+        gatt = simulation.clients[-1]
+        gatt.emit(event_frame(336, enable=True))
+        device.entered.clear()
+        with patch.object(transport, "RESPONSE_TIMEOUT", 0.2):
+            device.hold.set()
+            device.hold = asyncio.Event()
+            with pytest.raises(HomeAssistantError):
+                await change
+        assert 258 not in gatt.commands
+        await wait_until(lambda: not gatt.client.is_connected)
+        device.hold.set()
+        await wait_until(lambda: runtime.last_update_success)
+
+
+@pytest.mark.parametrize("news", [False, True])
+async def test_a_message_about_the_peq_after_a_scene_that_switched_it_on(
+    hass: HomeAssistant,
+    connection: str,
+    setup_control: SetupControl,
+    simulation: Simulation,
+    news: bool,
+) -> None:
+    """Compared with the result of the scene, not with the state from before it."""
+    if connection == "usb":
+        pytest.skip(
+            "The status tells whether the PEQ is on, so a repetition is no event"
+        )
+    from .test_recall import LIMITS, UNMUTE, RecallDevice, press
+
+    device = RecallDevice()
+    device.held = UNMUTE
+    with quick(), patch.object(transport, "SCENE_SETTLE", 0.1):
+        entry = await setup_control(
+            device.configure, "persistent", loud_changes="limits", **LIMITS
+        )
+        # The simulated scene switches it on.
+        entry.runtime_data.peq.report("enable", 0)
+        change = asyncio.create_task(press(hass, entity_ids(hass, entry)["scene_c1"]))
+        await reached(device.reached_step)
+        gatt = simulation.clients[-1]
+        gatt.emit(event_frame(336, enable=not news))
+        device.release.set()
+        if news:
+            with pytest.raises(HomeAssistantError):
+                await change
+            await wait_until(lambda: not gatt.client.is_connected)
+        else:
+            await change
+            assert device.mute == 0 and gatt.client.is_connected
+
+
+async def test_a_change_of_the_peq_after_the_write_is_uncertain(
+    simulation: Simulation, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    device.ack_hold = asyncio.Event()
+    with quick():
+        entry = await setup_control(
+            device.configure, "persistent", max_volume_hpa_bal=151
+        )
+        entry.runtime_data.peq.report("enable", 1)
+        change = asyncio.create_task(entry.runtime_data.async_set_volume(-76))
+        await reached(device.setter_entered)
+        gatt = simulation.clients[-1]
+        # It is on again, but was off meanwhile.
+        gatt.emit(event_frame(336, enable=False))
+        gatt.emit(event_frame(336, enable=True))
+        device.ack_hold.set()
+        with pytest.raises(HomeAssistantError, match="state_mismatch"):
+            await change
+        gatt.expected_setters.append((258, 152))
+        await wait_until(lambda: not gatt.client.is_connected)
+
+
+@pytest.mark.parametrize(
+    ("event", "kept"),
+    [
+        ((330, {"peq_index": 1}), True),
+        ((390, {"unmapped": 1}), True),
+        ((258, {"volume": 160}), True),
+        ((264, {"output_type": 4}), True),
+        ((264, {"output_type": 6}), False),
+        ((260, {"is_mute": True}), False),
+    ],
+)
+async def test_a_message_while_the_basis_of_a_change_is_read_again(
+    simulation: Simulation,
+    event: tuple[int, dict[str, object]],
+    kept: bool,
+    setup_control: SetupControl,
+) -> None:
+    """The first message makes a reading necessary, and the second one comes during it."""
+    device = ControlDevice()
+    with patch.multiple(persistent, EVENT_DEBOUNCE=5, BACKOFF=(5,)):
+        entry = await setup_control(
+            device.configure, "persistent", max_volume_hpa_bal=151
+        )
+        runtime = entry.runtime_data
+        gatt = simulation.clients[-1]
+        gatt.emit(event_frame(330, peq_index=1))
+        device.entered.clear()
+        device.hold = asyncio.Event()
+        change = asyncio.create_task(runtime.async_set_volume(-76))
+        await reached(device.entered)
+        gatt.emit(event_frame(event[0], **event[1]))
+        device.hold.set()
+        with pytest.raises(HomeAssistantError) as failure:
+            await change
+        assert 258 not in gatt.commands
+        assert runtime.last_update_success is kept
+        if kept:
+            assert failure.value.translation_key == "device_changed"
+            await asyncio.sleep(0.05)
+            assert gatt.client.is_connected
+        else:
+            assert failure.value.translation_key == "reconciliation_pending"
+            await wait_until(lambda: not gatt.client.is_connected)
 
 
 @pytest.mark.parametrize("mode", ["fresh", "persistent"])

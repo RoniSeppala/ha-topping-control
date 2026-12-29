@@ -203,7 +203,11 @@ A request waits for at most 30 seconds, and a mute for at most 40. In fresh mode
 
 If a control request fails or is cancelled in fresh mode and leaves the entities unavailable, the integration reads the status once, 5 seconds later, instead of waiting for the next poll. This recovery read sends no setter and never repeats the failed request.
 
-Uncertain submitted writes invalidate the session. A backend may complete a previously submitted write after cancellation; the existing cleanup fence prevents replacement communication until that operation settles.
+**If the volume is changed at the device during a volume change,** the full status decides. If only the volume differs, the change is refused and the session stays, as [over USB](usb-connection.md#a-turn-of-the-knob-during-a-volume-change).
+
+**A report just before the write** can take away the basis of a change. If it is about the volume or the PEQ, repeats what the status shows, or is unknown to the integration, the change is refused, the status is read and the session stays, because nothing was written. A report that PEQ is on or off, with the value that is already known, is ignored, also after the write. In fresh mode, the integration does not know this value over Bluetooth, so such a report still refuses the change before the write, and makes it uncertain after it. The device sends it when a program [reads the status over USB](usb-protocol.md#together-with-bluetooth-and-audio). A conflicting report of another setting still ends the session.
+
+Other uncertain submitted writes invalidate the session. A backend may complete a previously submitted write after cancellation; the existing cleanup fence prevents replacement communication until that operation settles.
 
 A deferred power or aptX command remains fenced across entry reload within the Home Assistant process until fresh full status confirms the requested setting and unchanged safety settings, or until a full status read is taken more than 30 seconds after the command was submitted. The 30-second window is a design bound (twice the 15-second transition wait), not a measured device limit; a wake completing later than this is unverified.
 

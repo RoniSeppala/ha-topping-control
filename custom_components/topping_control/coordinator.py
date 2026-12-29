@@ -1647,7 +1647,14 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 # PEQ settings are not in the status, so only their context counts.
                 previous = request.context.raw.get(field, request.value)
                 assert type(previous) is int
-                verify_control(request.context, status, request.command, previous)
+                try:
+                    verify_control(request.context, status, request.command, previous)
+                except ProtocolError as error:
+                    if request.command == CMD_VOLUME and status.raw[field] != previous:
+                        raise ProtocolError(
+                            error.reason, ErrorText("device_changed")
+                        ) from None
+                    raise
 
         edit = request.edit
         plan: EditPlan | None = None
@@ -1802,8 +1809,12 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             self.async_set_updated_data(status)
         except ControlRejected as error:
             cleanup_failed = error.cleanup_failed
-            if error.cleanup_failed:
+            if error.cleanup_failed or (
+                request.command == CMD_VOLUME and request.submitted
+            ):
+                # A newer one relied on this change, whatever the level is now.
                 self.invalidate_pending_volume()
+            if error.cleanup_failed:
                 self.async_set_update_error(self._connection_error(error, UpdateFailed))
             elif not self._stopping and error.status is not None:
                 if self._persistent_monitor is None:
@@ -1822,6 +1833,15 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             if request.expired and not request.submitted:
                 raise translated(
                     HomeAssistantError, ErrorText("expired_before_sending")
+                ) from None
+            if (
+                request.command == CMD_VOLUME
+                and request.revoked
+                and self.reported("volume") != request.context.raw["volume"]
+            ):
+                # The report of the new level has revoked it.
+                raise translated(
+                    HomeAssistantError, ErrorText("device_changed")
                 ) from None
             raise self._connection_error(
                 error, HomeAssistantError, self._uncertain(request)
