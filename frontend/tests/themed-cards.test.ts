@@ -662,6 +662,37 @@ describe("crossfeed", () => {
         expect(find<HTMLSelectElement>(card, "#crossfeed").value).toBe("S2");
     });
 
+    it("names the list and the switch differently", async () => {
+        const card = await open(createFullHass(), LARGE);
+        expect(find(card, ".switch.crossfeed").getAttribute("aria-label")).toBe("Crossfeed");
+        expect(find(card, "#crossfeed").getAttribute("aria-label")).toBe("Crossfeed: Preset");
+    });
+
+    it("does not take a running choice along to another device", async () => {
+        const hass = createFullHass({}, {});
+        const held = holdCalls(hass);
+        const card = await open(hass, LARGE);
+        await choose(card, "crossfeed", "C1");
+        card.setConfig({ type: `custom:${LARGE}`, device_id: OTHER_DEVICE });
+        await settle(card);
+        const list = find<HTMLSelectElement>(card, "#crossfeed");
+        expect(list.value).toBe("S2");
+        expect(list.getAttribute("aria-busy")).toBe("false");
+        // The same choice for this device counts, also after the first one ends.
+        await choose(card, "crossfeed", "C1");
+        expect(hass.callService).toHaveBeenCalledTimes(2);
+        held[0]?.resolve();
+        await settle(card);
+        expect(hass.callService).toHaveBeenCalledTimes(2);
+        held[1]?.resolve();
+        await settle(card);
+        expect(hass.callService).toHaveBeenCalledTimes(3);
+        expect(hass.callService.mock.calls.slice(1).map(([, , , target]) => target)).toEqual([
+            { entity_id: entityId("select.crossfeed_type_control", OTHER_DEVICE) },
+            { entity_id: entityId("select.convolution_control", OTHER_DEVICE) },
+        ]);
+    });
+
     it("sends no preset after another choice", async () => {
         const hass = createFullHass();
         const held = holdCalls(hass);
@@ -1819,4 +1850,108 @@ describe("a review of the crossfeed", () => {
             selected("select.convolution_control", "C1: Small Room"),
         ]);
     });
+});
+
+describe.each(GENERAL)("announcements of %s", (type) => {
+    const said = (card: BaseCard) => textOf(card, ".announcement").replace(/\u00a0/g, " ");
+    const at = (level: string, attributes = {}): Changes => ({ [VOLUME]: { state: level, attributes } });
+
+    async function start(changes: Changes = {}) {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        const card = await open(createFullHass(changes), type);
+        return card;
+    }
+
+    async function wait(card: BaseCard, time: number): Promise<void> {
+        vi.advanceTimersByTime(time);
+        await card.updateComplete;
+    }
+
+    afterEach(() => vi.useRealTimers());
+
+    it("tell the volume once it has settled, and not each step", async () => {
+        const card = await start();
+        await wait(card, 2000);
+        expect(find(card, ".announcement").getAttribute("role")).toBe("status");
+        expect(find(card, ".level").closest("[aria-live], [role=status]")).toBeNull();
+        expect(said(card)).toBe("");
+        for (const level of ["-36", "-36.5", "-37"]) {
+            await update(card, at(level));
+            await wait(card, 900);
+            expect(said(card)).toBe("");
+        }
+        await wait(card, 200);
+        expect(said(card)).toBe("−37.0 dB");
+        // It is on the page already, so it does not stay.
+        await wait(card, 5000);
+        expect(said(card)).toBe("");
+    });
+
+    it("tell nothing that is not confirmed", async () => {
+        const card = await start();
+        await update(card, at("-36", { pending: true }));
+        await wait(card, 3000);
+        expect(said(card)).toBe("");
+        await update(card, at("-36", { pending: false }));
+        await wait(card, 1100);
+        expect(said(card)).toBe("−36.0 dB");
+    });
+
+    it("tell nothing when the volume comes back", async () => {
+        const card = await start();
+        await update(card, at("-36"));
+        await update(card, at("-35.5"));
+        await wait(card, 3000);
+        expect(said(card)).toBe("");
+    });
+
+    it("tell at once that the device is muted, and the level after that", async () => {
+        const card = await start();
+        await update(card, { "switch.mute_control": { state: "on" } });
+        await wait(card, 0);
+        expect(said(card)).toBe("Muted −35.5 dB");
+        await update(card, { "switch.mute_control": { state: "off" } });
+        await wait(card, 0);
+        expect(said(card)).toBe("−35.5 dB");
+    });
+
+    it("end with the card", async () => {
+        const card = await start();
+        await update(card, at("-36"));
+        card.remove();
+        await wait(card, 3000);
+        expect(said(card)).toBe("");
+        document.body.append(card);
+        await wait(card, 3000);
+        expect(said(card)).toBe("");
+    });
+
+    it("do not tell what changed while the card was not shown", async () => {
+        const card = await start();
+        card.remove();
+        await update(card, at("-36"));
+        await wait(card, 1100);
+        expect(said(card)).toBe("");
+        await update(card, { ...at("-37"), "switch.mute_control": { state: "on" } });
+        document.body.append(card);
+        await wait(card, 0);
+        await wait(card, 1100);
+        expect(said(card)).toBe("");
+        // A change after that is told again.
+        await update(card, { "switch.mute_control": { state: "off" } });
+        await wait(card, 0);
+        expect(said(card)).toBe("−37.0 dB");
+    });
+});
+
+it.each(ADD_ONS)("tells no volume on %s", async (type) => {
+    expect(has(await open(createFullHass(), type), ".announcement")).toBe(false);
+});
+
+it.each([SMALL, DIAL])("describes a slider that waits for the device: %s", async (type) => {
+    const card = await open(createFullHass(), type);
+    const slider = () => find(card, "input[type=range], [role=slider]");
+    expect(slider().hasAttribute("title")).toBe(false);
+    await update(card, { [VOLUME]: { attributes: { pending: true } } });
+    expect(slider().title).toBe("Waiting for confirmation");
 });

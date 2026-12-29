@@ -83,6 +83,7 @@ export abstract class DialCard extends ThemedCard {
                       aria-valuenow=${shown}
                       aria-valuetext=${level}
                       aria-busy=${pending ? "true" : "false"}
+                      title=${pending ? text.unconfirmed : nothing}
                       @keydown=${this._turnByKey}
                       @keyup=${this._releaseTurnKey}
                       @blur=${this._leaveDial}
@@ -93,7 +94,6 @@ export abstract class DialCard extends ThemedCard {
             <div class="readout">
                 <div
                     class="level ${muted || shown === undefined ? "words" : ""}"
-                    aria-live=${this._drag ? "off" : "polite"}
                     aria-busy=${busy ? "true" : "false"}
                     title=${busy ? text.unconfirmed : nothing}
                 >

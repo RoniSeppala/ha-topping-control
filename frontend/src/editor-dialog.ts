@@ -38,7 +38,8 @@ export abstract class EditorDialogCard extends DialCard {
         this.requestUpdate();
         await this.updateComplete;
         const dialog = this._dialog;
-        if (dialog?.isConnected && !dialog.open) {
+        // The card can have been moved in the meantime, which closes the editor.
+        if (this._editing && dialog?.isConnected && !dialog.open) {
             // The browser moves the focus into it, keeps it there, and returns it afterwards.
             dialog.showModal();
         }

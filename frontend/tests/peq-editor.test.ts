@@ -302,9 +302,12 @@ describe.each([PEQ, LARGE, WIDE])("the editor of %s", (type) => {
         expect(exact(card, "gain").getAttribute("aria-invalid")).toBe("true");
         expect(textOf(card, ".invalid")).toContain("−12.0 dB");
         expect(textOf(card, ".invalid")).toContain("12.0 dB");
+        expect(exact(card, "gain").getAttribute("aria-describedby")).toBe(find(card, ".invalid").id);
+        expect(find(card, ".invalid").id).not.toBe("");
         expect(hass.callService).not.toHaveBeenCalled();
         await confirm(card, "gain", "−2.5");
         expect(has(card, ".invalid")).toBe(false);
+        expect(exact(card, "gain").hasAttribute("aria-describedby")).toBe(false);
         expect(sent(hass)).toEqual([edit({ gain: -2.5 })]);
     });
 
@@ -864,5 +867,15 @@ describe.each([LARGE, WIDE])("a review of the dialog of %s", (type) => {
         await click(card, ".open-editor");
         expect(show).toHaveBeenCalledTimes(1);
         expect(has(card, "dialog .editor")).toBe(true);
+    });
+
+    it("opens no empty dialog when the card is moved at the same moment", async () => {
+        const card = await open(createFullHass(slot()), type);
+        const show = vi.spyOn(find<HTMLDialogElement>(card, "dialog"), "showModal");
+        find(card, ".open-editor").click();
+        document.body.append(card);
+        await settle(card);
+        expect(show).not.toHaveBeenCalled();
+        expect(has(card, "dialog .editor")).toBe(false);
     });
 });

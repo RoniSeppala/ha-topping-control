@@ -252,7 +252,12 @@ describe("the input level", () => {
         expect(textOf(card, ".meter-value")).toBe("0 dB");
         expect(find(card, ".meter").style.getPropertyValue("--level")).toBe("1");
         expect(find(card, ".input-level").closest("[aria-live]")).toBeNull();
-        expect(has(card, ".input-level [aria-live], .input-level [role=status]")).toBe(false);
+        // The region for the reasons is there all the time, but it is empty and has no meter.
+        const regions = card.shadowRoot?.querySelectorAll(
+            ".input-level [aria-live], .input-level [role=status]",
+        );
+        expect([...(regions ?? [])].map((region) => region.className)).toEqual(["meter-status"]);
+        expect(find(card, ".meter-status").childElementCount).toBe(0);
     });
 
     it("draws twice per second with reduced motion", async () => {
@@ -276,8 +281,11 @@ describe("the input level", () => {
             await show(card);
             open[0]?.settle();
             open[0]?.send(RUNNING);
+            await frame(card);
+            const region = find(card, ".meter-status");
             open[0]?.send({ state: "unavailable", reason });
             await frame(card);
+            expect(find(card, ".meter-state").parentElement).toBe(region);
             expect(textOf(card, ".meter-state")).toMatch(/^[A-Z][^_]+$/);
             expect(textOf(card, ".meter-value")).toBe("");
         },

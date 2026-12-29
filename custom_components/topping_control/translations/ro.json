@@ -4,7 +4,7 @@
         "step": {
             "user": {
                 "title": "Configurați un TOPPING DX5 II",
-                "description": "Cum ajunge Home Assistant la DX5 II? Dacă acest DX5 II este deja configurat, nu îl adăugați din nou. În schimb, selectați „Reconfigurare” în meniul intrării sale, pentru a adăuga cealaltă conexiune.",
+                "description": "Cum ajunge Home Assistant la DX5 II? Dacă acest DX5 II este deja configurat, nu îl adăugați din nou. În schimb, selectați „Reconfigurare” în meniul intrării sale de configurare, pentru a adăuga cealaltă conexiune.",
                 "menu_options": {
                     "bluetooth_device": "Bluetooth",
                     "usb_device": "USB"
@@ -30,7 +30,7 @@
             },
             "bluetooth_confirm_usb": {
                 "title": "Confirmați TOPPING DX5 II",
-                "description": "Un DX5 II este deja configurat prin USB. Dacă acesta este același DAC, nu îl adăugați din nou: a doua intrare ar avea propriile limite de volum. În schimb, selectați „Reconfigurare” în meniul intrării existente, pentru a adăuga acolo Bluetooth. Continuați numai dacă DX5 II cu adresa Bluetooth {address} este un alt DAC. Închideți mai întâi aplicația TOPPING. Home Assistant doar citește starea dispozitivului, până când activați controlul dispozitivului în opțiuni."
+                "description": "Un DX5 II este deja configurat prin USB. Dacă acesta este același DAC, nu îl adăugați din nou: a doua intrare de configurare ar avea propriile limite de volum. În schimb, selectați „Reconfigurare” în meniul intrării de configurare existente, pentru a adăuga acolo Bluetooth. Continuați numai dacă DX5 II cu adresa Bluetooth {address} este un alt DAC. Închideți mai întâi aplicația TOPPING. Home Assistant doar citește starea dispozitivului, până când activați controlul dispozitivului în opțiuni."
             },
             "usb_device": {
                 "title": "Configurați DX5 II prin USB",
@@ -80,14 +80,14 @@
             "already_configured": "Acest dispozitiv este deja configurat.",
             "incompatible_device": "Dispozitivul nu este un DX5 II.",
             "no_connectable_path": "Niciun proxy sau adaptor Bluetooth din raza de acoperire nu se poate conecta la acest dispozitiv.",
-            "usb_other_entry": "Acest DX5 II are deja o intrare proprie pentru USB, așa că nu s-a adăugat nimic. Două intrări nu sunt combinate niciodată. Pentru a folosi ambele conexiuni pentru un singur DAC, ștergeți cealaltă intrare, ceea ce îi șterge și opțiunile, apoi adăugați din nou USB aici.",
-            "bluetooth_other_entry": "Acest DX5 II are deja o intrare proprie pentru Bluetooth, așa că nu s-a adăugat nimic. Două intrări nu sunt combinate niciodată. Pentru a folosi ambele conexiuni pentru un singur DAC, ștergeți cealaltă intrare, ceea ce îi șterge și opțiunile, apoi adăugați din nou Bluetooth aici.",
+            "usb_other_entry": "Acest DX5 II are deja o intrare de configurare proprie pentru USB, așa că nu s-a adăugat nimic. Două intrări de configurare nu sunt combinate niciodată. Pentru a folosi ambele conexiuni pentru un singur DAC, ștergeți cealaltă intrare de configurare, ceea ce îi șterge și opțiunile, apoi adăugați din nou USB aici.",
+            "bluetooth_other_entry": "Acest DX5 II are deja o intrare de configurare proprie pentru Bluetooth, așa că nu s-a adăugat nimic. Două intrări de configurare nu sunt combinate niciodată. Pentru a folosi ambele conexiuni pentru un singur DAC, ștergeți cealaltă intrare de configurare, ceea ce îi șterge și opțiunile, apoi adăugați din nou Bluetooth aici.",
             "usb_added": "USB a fost adăugat. Opțiunea „Conexiune” este acum setată la „Automat”.",
             "bluetooth_added": "Bluetooth a fost adăugat. Opțiunea „Conexiune” este acum setată la „Automat”.",
             "usb_removed": "USB a fost eliminat. Home Assistant folosește acum numai Bluetooth pentru acest DX5 II.",
             "bluetooth_removed": "Bluetooth a fost eliminat. Home Assistant folosește acum numai USB pentru acest DX5 II.",
-            "entry_removed": "Această intrare a fost ștearsă între timp, așa că nu s-a modificat nimic.",
-            "connection_changed": "Conexiunile acestei intrări au fost modificate între timp într-o altă fereastră, așa că aici nu s-a modificat nimic. Selectați din nou „Reconfigurare”."
+            "entry_removed": "Această intrare de configurare a fost ștearsă între timp, așa că nu s-a modificat nimic.",
+            "connection_changed": "Conexiunile acestei intrări de configurare au fost modificate între timp într-o altă fereastră, așa că aici nu s-a modificat nimic. Selectați din nou „Reconfigurare”."
         }
     },
     "options": {

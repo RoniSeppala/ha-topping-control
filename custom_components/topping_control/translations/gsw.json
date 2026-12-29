@@ -30,7 +30,7 @@
             },
             "bluetooth_confirm_usb": {
                 "title": "TOPPING DX5 II bestätige",
-                "description": "Es DX5 II isch scho über USB ygrichtet. We das der glych DAC isch, füeg ne nid no einisch derzue: der zwöit Iitrag hätti syni eigete Lutsterchigränze. Wähl statt däm im Menü vom vorhandene Iitrag «Nöi konfiguriere», für Bluetooth dert derzuez’füege. Mach nume witer, we der DX5 II mit der Bluetooth-Adrässe {address} en andere DAC isch. Tue zersch d TOPPING-App zue. Home Assistant list nume der Status vom Grät, bis du i de Optione d Grätstüürig aktiviersch."
+                "description": "En DX5 II isch scho über USB ygrichtet. We das der glych DAC isch, füeg ne nid no einisch derzue: der zwöit Iitrag hätti syni eigete Lutsterchigränze. Wähl statt däm im Menü vom vorhandene Iitrag «Nöi konfiguriere», für Bluetooth dert derzuez’füege. Mach nume witer, we der DX5 II mit der Bluetooth-Adrässe {address} en andere DAC isch. Tue zersch d TOPPING-App zue. Home Assistant list nume der Status vom Grät, bis du i de Optione d Grätstüürig aktiviersch."
             },
             "usb_device": {
                 "title": "Der DX5 II über USB yrichte",
@@ -291,7 +291,7 @@
         },
         "save_scene": {
             "name": "Szene speichere",
-            "description": "Speicheret di aktuelle Iistellige vom DX5 II, inklusiv Lutsterchi, als Szene C1 oder C2. Das überschrybt di Szene, wo im Grät gspeicheret isch, und cha nid rückgängig gmacht wärde. D Stummschaltig wird nid gspeicheret. Bruucht d Grätstüürig.",
+            "description": "Speicheret di aktuelle Yystellige vom DX5 II, inklusiv Lutsterchi, als Szene C1 oder C2. Das überschrybt di Szene, wo im Grät gspeicheret isch, und cha nid rückgängig gmacht wärde. D Stummschaltig wird nid gspeicheret. Bruucht d Grätstüürig.",
             "fields": {
                 "scene": {
                     "name": "Szene",

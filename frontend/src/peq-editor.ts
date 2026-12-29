@@ -928,6 +928,8 @@ export class PeqEditor {
         const hold = this._hold?.field === field && !this._hold.over ? this._hold : undefined;
         const label = field === "q" ? "Q" : text.peqEditor[field];
         const unit = UNITS[field];
+        // Q has no unit, so its range tells the number from the slider.
+        const detail = unit || `${this._format(field, range.min)}–${this._format(field, range.max)}`;
         const pending = this._isPending(field, slot) ? "true" : "false";
         const off = !usable || value === undefined;
         const typed = hold?.draft ?? (value === undefined ? "" : this._format(field, value));
@@ -943,8 +945,9 @@ export class PeqEditor {
                         spellcheck="false"
                         dir="ltr"
                         class="exact"
-                        aria-label=${unit ? `${label} (${unit})` : label}
+                        aria-label="${label} (${detail})"
                         aria-invalid=${hold?.invalid ? "true" : "false"}
+                        aria-describedby=${hold?.invalid ? `invalid-${field}` : nothing}
                         aria-busy=${pending}
                         title=${pending === "true" ? text.unconfirmed : nothing}
                         .value=${live(typed)}
@@ -964,6 +967,7 @@ export class PeqEditor {
                     aria-label=${label}
                     aria-valuetext=${shown}
                     aria-busy=${pending}
+                    title=${pending === "true" ? text.unconfirmed : nothing}
                     min="0"
                     max=${POSITIONS}
                     step="1"
@@ -980,7 +984,7 @@ export class PeqEditor {
                 />
             </div>
             ${hold?.invalid
-                ? html`<p class="subtitle invalid" role="alert">
+                ? html`<p class="subtitle invalid" id="invalid-${field}" role="alert">
                       ${this._invalid(field)}
                   </p>`
                 : nothing}`;

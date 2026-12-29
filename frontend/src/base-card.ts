@@ -141,6 +141,11 @@ export abstract class BaseCard extends LitElement {
     /** The card between its frame and the notice. */
     protected abstract renderContent(name: string): TemplateResult;
 
+    /** What only a screen reader tells. */
+    protected renderAnnouncement(): TemplateResult | typeof nothing {
+        return nothing;
+    }
+
     protected contentClass(): string {
         return "content";
     }
@@ -590,6 +595,7 @@ export abstract class BaseCard extends LitElement {
                 <div class="notice" role="status" aria-live="polite">
                     ${notice ? html`<p>${notice}</p>` : nothing}
                 </div>
+                ${this.renderAnnouncement()}
             </div>
         </ha-card>`;
     }
@@ -611,6 +617,7 @@ export abstract class BaseCard extends LitElement {
             aria-label=${text.volume}
             aria-valuetext=${level}
             aria-busy=${pending ? "true" : "false"}
+            title=${pending ? text.unconfirmed : nothing}
             min=${range.min}
             max=${this._drag?.top ?? Math.max(range.ceiling, shown)}
             step=${range.step}

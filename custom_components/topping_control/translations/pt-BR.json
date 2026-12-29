@@ -4,7 +4,7 @@
         "step": {
             "user": {
                 "title": "Configurar um TOPPING DX5 II",
-                "description": "Como o Home Assistant acessa o DX5 II? Se este DX5 II já estiver configurado, não o adicione novamente. Em vez disso, selecione “Reconfigurar” no menu da entrada dele para adicionar a outra conexão.",
+                "description": "Como o Home Assistant acessa o DX5 II? Se este DX5 II já estiver configurado, não o adicione novamente. Em vez disso, selecione “Reconfigurar” no menu da entrada de configuração dele para adicionar a outra conexão.",
                 "menu_options": {
                     "bluetooth_device": "Bluetooth",
                     "usb_device": "USB"
@@ -30,7 +30,7 @@
             },
             "bluetooth_confirm_usb": {
                 "title": "Confirmar o TOPPING DX5 II",
-                "description": "Um DX5 II já está configurado por USB. Se este for o mesmo DAC, não o adicione novamente: a segunda entrada teria seus próprios limites de volume. Em vez disso, selecione “Reconfigurar” no menu da entrada existente para adicionar o Bluetooth nela. Continue somente se o DX5 II com o endereço Bluetooth {address} for outro DAC. Feche o aplicativo TOPPING primeiro. O Home Assistant apenas lê o estado do dispositivo até você ativar o controle do dispositivo nas opções."
+                "description": "Um DX5 II já está configurado por USB. Se este for o mesmo DAC, não o adicione novamente: a segunda entrada de configuração teria seus próprios limites de volume. Em vez disso, selecione “Reconfigurar” no menu da entrada de configuração existente para adicionar o Bluetooth nela. Continue somente se o DX5 II com o endereço Bluetooth {address} for outro DAC. Feche o aplicativo TOPPING primeiro. O Home Assistant apenas lê o estado do dispositivo até você ativar o controle do dispositivo nas opções."
             },
             "usb_device": {
                 "title": "Configurar o DX5 II por USB",
@@ -80,14 +80,14 @@
             "already_configured": "Este dispositivo já está configurado.",
             "incompatible_device": "O dispositivo não é um DX5 II.",
             "no_connectable_path": "Nenhum proxy ou adaptador Bluetooth ao alcance consegue se conectar a este dispositivo.",
-            "usb_other_entry": "Este DX5 II já tem uma entrada própria para USB, então nada foi adicionado. Duas entradas nunca são combinadas. Para usar as duas conexões com um DAC, exclua a outra entrada, o que também exclui as opções dela, e depois adicione o USB aqui novamente.",
-            "bluetooth_other_entry": "Este DX5 II já tem uma entrada própria para Bluetooth, então nada foi adicionado. Duas entradas nunca são combinadas. Para usar as duas conexões com um DAC, exclua a outra entrada, o que também exclui as opções dela, e depois adicione o Bluetooth aqui novamente.",
+            "usb_other_entry": "Este DX5 II já tem uma entrada de configuração própria para USB, então nada foi adicionado. Duas entradas de configuração nunca são combinadas. Para usar as duas conexões com um DAC, exclua a outra entrada de configuração, o que também exclui as opções dela, e depois adicione o USB aqui novamente.",
+            "bluetooth_other_entry": "Este DX5 II já tem uma entrada de configuração própria para Bluetooth, então nada foi adicionado. Duas entradas de configuração nunca são combinadas. Para usar as duas conexões com um DAC, exclua a outra entrada de configuração, o que também exclui as opções dela, e depois adicione o Bluetooth aqui novamente.",
             "usb_added": "O USB foi adicionado. A opção “Conexão” agora está definida como “Automático”.",
             "bluetooth_added": "O Bluetooth foi adicionado. A opção “Conexão” agora está definida como “Automático”.",
             "usb_removed": "O USB foi removido. O Home Assistant agora usa somente o Bluetooth para este DX5 II.",
             "bluetooth_removed": "O Bluetooth foi removido. O Home Assistant agora usa somente o USB para este DX5 II.",
-            "entry_removed": "Esta entrada foi excluída nesse meio-tempo, então nada foi alterado.",
-            "connection_changed": "As conexões desta entrada foram alteradas em outra janela nesse meio-tempo, então nada foi alterado aqui. Selecione “Reconfigurar” novamente."
+            "entry_removed": "Esta entrada de configuração foi excluída nesse meio-tempo, então nada foi alterado.",
+            "connection_changed": "As conexões desta entrada de configuração foram alteradas em outra janela nesse meio-tempo, então nada foi alterado aqui. Selecione “Reconfigurar” novamente."
         }
     },
     "options": {

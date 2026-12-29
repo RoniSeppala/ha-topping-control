@@ -349,9 +349,11 @@ export class InputLevel implements ReactiveController {
     private _renderWords(notice?: string): TemplateResult {
         const reason = this._isRunning ? undefined : this._explain();
         return html`<p class="subtitle">${text.inputLevel.hint}</p>
-            ${reason === undefined || reason === notice
-                ? nothing
-                : html`<p class="meter-state" role="status">${reason}</p>`}`;
+            <div class="meter-status" role="status">
+                ${reason === undefined || reason === notice
+                    ? nothing
+                    : html`<p class="meter-state">${reason}</p>`}
+            </div>`;
     }
 
     private _renderSides(): TemplateResult[] {

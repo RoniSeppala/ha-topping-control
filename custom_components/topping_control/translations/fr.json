@@ -4,7 +4,7 @@
         "step": {
             "user": {
                 "title": "Configurer un TOPPING DX5 II",
-                "description": "Comment Home Assistant accède-t-il au DX5 II ? Si ce DX5 II est déjà configuré, ne l’ajoutez pas une nouvelle fois. Sélectionnez plutôt « Reconfigurer » dans le menu de son entrée pour ajouter l’autre connexion.",
+                "description": "Comment Home Assistant accède-t-il au DX5 II ? Si ce DX5 II est déjà configuré, ne l’ajoutez pas une nouvelle fois. Sélectionnez plutôt « Reconfigurer » dans le menu de son entrée de configuration pour ajouter l’autre connexion.",
                 "menu_options": {
                     "bluetooth_device": "Bluetooth",
                     "usb_device": "USB"
@@ -30,7 +30,7 @@
             },
             "bluetooth_confirm_usb": {
                 "title": "Confirmer le TOPPING DX5 II",
-                "description": "Un DX5 II est déjà configuré en USB. S’il s’agit du même DAC, ne l’ajoutez pas une nouvelle fois : la seconde entrée aurait ses propres limites de volume. Sélectionnez plutôt « Reconfigurer » dans le menu de l’entrée existante pour y ajouter le Bluetooth. Continuez uniquement si le DX5 II avec l’adresse Bluetooth {address} est un autre DAC. Fermez d’abord l’application TOPPING. Home Assistant lit seulement l’état de l’appareil, tant que vous n’activez pas la commande de l’appareil dans les options."
+                "description": "Un DX5 II est déjà configuré en USB. S’il s’agit du même DAC, ne l’ajoutez pas une nouvelle fois : la seconde entrée de configuration aurait ses propres limites de volume. Sélectionnez plutôt « Reconfigurer » dans le menu de l’entrée de configuration existante pour y ajouter le Bluetooth. Continuez uniquement si le DX5 II avec l’adresse Bluetooth {address} est un autre DAC. Fermez d’abord l’application TOPPING. Home Assistant lit seulement l’état de l’appareil, tant que vous n’activez pas la commande de l’appareil dans les options."
             },
             "usb_device": {
                 "title": "Configurer le DX5 II en USB",
@@ -80,14 +80,14 @@
             "already_configured": "Cet appareil est déjà configuré.",
             "incompatible_device": "L’appareil n’est pas un DX5 II.",
             "no_connectable_path": "Aucun proxy ou adaptateur Bluetooth à portée ne peut se connecter à cet appareil.",
-            "usb_other_entry": "Ce DX5 II a déjà sa propre entrée pour l’USB, rien n’a donc été ajouté. Deux entrées ne sont jamais fusionnées. Pour utiliser les deux connexions avec un seul DAC, supprimez l’autre entrée, ce qui supprime aussi ses options, puis ajoutez de nouveau l’USB ici.",
-            "bluetooth_other_entry": "Ce DX5 II a déjà sa propre entrée pour le Bluetooth, rien n’a donc été ajouté. Deux entrées ne sont jamais fusionnées. Pour utiliser les deux connexions avec un seul DAC, supprimez l’autre entrée, ce qui supprime aussi ses options, puis ajoutez de nouveau le Bluetooth ici.",
+            "usb_other_entry": "Ce DX5 II a déjà sa propre entrée de configuration pour l’USB, rien n’a donc été ajouté. Deux entrées de configuration ne sont jamais fusionnées. Pour utiliser les deux connexions avec un seul DAC, supprimez l’autre entrée de configuration, ce qui supprime aussi ses options, puis ajoutez de nouveau l’USB ici.",
+            "bluetooth_other_entry": "Ce DX5 II a déjà sa propre entrée de configuration pour le Bluetooth, rien n’a donc été ajouté. Deux entrées de configuration ne sont jamais fusionnées. Pour utiliser les deux connexions avec un seul DAC, supprimez l’autre entrée de configuration, ce qui supprime aussi ses options, puis ajoutez de nouveau le Bluetooth ici.",
             "usb_added": "L’USB a été ajouté. L’option « Connexion » est maintenant réglée sur « Automatique ».",
             "bluetooth_added": "Le Bluetooth a été ajouté. L’option « Connexion » est maintenant réglée sur « Automatique ».",
             "usb_removed": "L’USB a été retiré. Home Assistant utilise maintenant uniquement le Bluetooth pour ce DX5 II.",
             "bluetooth_removed": "Le Bluetooth a été retiré. Home Assistant utilise maintenant uniquement l’USB pour ce DX5 II.",
-            "entry_removed": "Cette entrée a été supprimée entre-temps, rien n’a donc été modifié.",
-            "connection_changed": "Les connexions de cette entrée ont été modifiées entre-temps dans une autre fenêtre, rien n’a donc été modifié ici. Sélectionnez de nouveau « Reconfigurer »."
+            "entry_removed": "Cette entrée de configuration a été supprimée entre-temps, rien n’a donc été modifié.",
+            "connection_changed": "Les connexions de cette entrée de configuration ont été modifiées entre-temps dans une autre fenêtre, rien n’a donc été modifié ici. Sélectionnez de nouveau « Reconfigurer »."
         }
     },
     "options": {

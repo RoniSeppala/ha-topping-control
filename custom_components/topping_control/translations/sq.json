@@ -4,7 +4,7 @@
         "step": {
             "user": {
                 "title": "Konfiguroni një TOPPING DX5 II",
-                "description": "Si e arrin Home Assistant DX5 II? Nëse ky DX5 II është konfiguruar tashmë, mos e shtoni përsëri. Në vend të kësaj, zgjidhni “Rikonfiguro” në menynë e hyrjes së tij, për të shtuar lidhjen tjetër.",
+                "description": "Si e arrin Home Assistant DX5 II? Nëse ky DX5 II është konfiguruar tashmë, mos e shtoni përsëri. Në vend të kësaj, zgjidhni “Rikonfiguro” në menynë e hyrjes së tij të konfigurimit, për të shtuar lidhjen tjetër.",
                 "menu_options": {
                     "bluetooth_device": "Bluetooth",
                     "usb_device": "USB"
@@ -30,7 +30,7 @@
             },
             "bluetooth_confirm_usb": {
                 "title": "Konfirmoni TOPPING DX5 II",
-                "description": "Një DX5 II është konfiguruar tashmë përmes USB. Nëse ky është i njëjti DAC, mos e shtoni përsëri: hyrja e dytë do të kishte kufijtë e vet të volumit. Në vend të kësaj, zgjidhni “Rikonfiguro” në menynë e hyrjes ekzistuese, për të shtuar Bluetooth atje. Vazhdoni vetëm nëse DX5 II me adresën Bluetooth {address} është një DAC tjetër. Mbyllni më parë aplikacionin TOPPING. Home Assistant vetëm lexon gjendjen e pajisjes, derisa të aktivizoni kontrollin e pajisjes te opsionet."
+                "description": "Një DX5 II është konfiguruar tashmë përmes USB. Nëse ky është i njëjti DAC, mos e shtoni përsëri: hyrja e dytë e konfigurimit do të kishte kufijtë e vet të volumit. Në vend të kësaj, zgjidhni “Rikonfiguro” në menynë e hyrjes ekzistuese të konfigurimit, për të shtuar Bluetooth atje. Vazhdoni vetëm nëse DX5 II me adresën Bluetooth {address} është një DAC tjetër. Mbyllni më parë aplikacionin TOPPING. Home Assistant vetëm lexon gjendjen e pajisjes, derisa të aktivizoni kontrollin e pajisjes te opsionet."
             },
             "usb_device": {
                 "title": "Konfiguroni DX5 II përmes USB",
@@ -80,14 +80,14 @@
             "already_configured": "Kjo pajisje është konfiguruar tashmë.",
             "incompatible_device": "Pajisja nuk është DX5 II.",
             "no_connectable_path": "Asnjë proxy ose përshtatës Bluetooth brenda rrezes nuk mund të lidhet me këtë pajisje.",
-            "usb_other_entry": "Ky DX5 II ka tashmë një hyrje të vetën për USB, prandaj nuk u shtua asgjë. Dy hyrje nuk bashkohen kurrë. Për të përdorur të dyja lidhjet për një DAC, fshini hyrjen tjetër (bashkë me të fshihen edhe opsionet e saj) dhe pastaj shtoni përsëri USB këtu.",
-            "bluetooth_other_entry": "Ky DX5 II ka tashmë një hyrje të vetën për Bluetooth, prandaj nuk u shtua asgjë. Dy hyrje nuk bashkohen kurrë. Për të përdorur të dyja lidhjet për një DAC, fshini hyrjen tjetër (bashkë me të fshihen edhe opsionet e saj) dhe pastaj shtoni përsëri Bluetooth këtu.",
+            "usb_other_entry": "Ky DX5 II ka tashmë hyrjen e vet të konfigurimit për USB, prandaj nuk u shtua asgjë. Dy hyrje konfigurimi nuk bashkohen kurrë. Për të përdorur të dyja lidhjet për një DAC, fshini hyrjen tjetër të konfigurimit (bashkë me të fshihen edhe opsionet e saj) dhe pastaj shtoni përsëri USB këtu.",
+            "bluetooth_other_entry": "Ky DX5 II ka tashmë hyrjen e vet të konfigurimit për Bluetooth, prandaj nuk u shtua asgjë. Dy hyrje konfigurimi nuk bashkohen kurrë. Për të përdorur të dyja lidhjet për një DAC, fshini hyrjen tjetër të konfigurimit (bashkë me të fshihen edhe opsionet e saj) dhe pastaj shtoni përsëri Bluetooth këtu.",
             "usb_added": "USB u shtua. Opsioni “Lidhja” tani është vendosur në “Automatike”.",
             "bluetooth_added": "Bluetooth u shtua. Opsioni “Lidhja” tani është vendosur në “Automatike”.",
             "usb_removed": "USB u hoq. Home Assistant tani përdor vetëm Bluetooth për këtë DX5 II.",
             "bluetooth_removed": "Bluetooth u hoq. Home Assistant tani përdor vetëm USB për këtë DX5 II.",
-            "entry_removed": "Kjo hyrje u fshi ndërkohë, prandaj nuk u ndryshua asgjë.",
-            "connection_changed": "Lidhjet e kësaj hyrjeje u ndryshuan ndërkohë në një dritare tjetër, prandaj këtu nuk u ndryshua asgjë. Zgjidhni përsëri “Rikonfiguro”."
+            "entry_removed": "Kjo hyrje e konfigurimit u fshi ndërkohë, prandaj nuk u ndryshua asgjë.",
+            "connection_changed": "Lidhjet e kësaj hyrjeje të konfigurimit u ndryshuan ndërkohë në një dritare tjetër, prandaj këtu nuk u ndryshua asgjë. Zgjidhni përsëri “Rikonfiguro”."
         }
     },
     "options": {
