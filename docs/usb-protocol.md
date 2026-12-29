@@ -287,7 +287,7 @@ On 27 December 2026 the same DX5 II (V2.63) was read and changed through these r
 | `9c01` to `9c04` | Preamp of the selected profile | Verified (hardware) |
 | `110c`, `110d` | [Another name](#names-and-new-profiles) | Verified (hardware) |
 | `110b` | [A new profile](#names-and-new-profiles) | Verified (hardware) |
-| `9b01` to `9b0a` | An eleventh filter | Written in a [preview](#peq-preview) with the filter off, and reported (verified (hardware)). What it does when it is on was not tested. The integration never writes it to a stored profile |
+| `9b01` to `9b0a` | An eleventh filter | Written in a [preview](#peq-preview) with the filter off, and reported (verified (hardware)). What it does when it is on was not tested. The integration writes it, switched off, only at the start of a preview. If the device ends that preview in this moment, it can [reach the stored profile](usb-connection.md#preview-of-the-peq) |
 | `1112` | Edit both channels together or one | Read in the web tool. Never written. The device reports it with 0 around a [preview](#peq-preview) (verified (hardware)). Whether that 0 is the channel mode was not tested |
 | `7137` | [Start and end a preview](#peq-preview) | Verified (hardware) |
 | `110a` | Delete a profile | Read in the web tool, not tested. **Never written** |
@@ -385,10 +385,12 @@ With register `7137`, a program can try filter and preamp values without changin
 | --- | --- | --- |
 | 1 | The state with `active` 1 | `7132` = 1 and the same state, after about 15 to 20 ms |
 | 2 | All values: `9c01` to `9c04`, then `9101` to `9b0a`. These are 114 values, with the eleventh filter off. The web tool wrote them mostly 2 to 4 ms apart, in about 0.4 s | Every value |
-| 3 | **The same state again** | `1112`, `1204`, `7132` and the state, after about 90 ms |
+| 3 | **The same state again** | If the device accepts it: `1112` after about 20 ms, then `1204`, `7132` and the state, after about 90 ms. Otherwise only the state |
 | End | The state with `active` 0, `source` 0 and two hashes of 0 | `1206`, `1112`, `1204`, `7132` and the state, after about 120 ms |
 
 - **Without step 3, the device ends the preview by itself after 2.04 s** (2 of 2). Then come the same reports as at the end, and the state with `active` 0 is the last of them, about 0.07 s after the first. In the other previews, step 3 followed 0.54 to 0.66 s after step 1, and in that of the web tool 0.49 s.
+- **Step 3 is accepted only after all 114 values** (**inferred** from the following). After 104 values, without the eleventh filter, the device repeated the state in step 3, but sent no `1112` and no `1204`, and ended the preview about 2.04 s after step 1 (4 of 4 starts, verified (hardware), 29 December 2026, V2.63). After 114 values it always accepted step 3. For the eleventh filter, type 1, 632 Hz, gain 0, Q 7070 and off were written on both channels, as by the web tool. Which of the ten values the device needs, and whether their order matters, was not tested.
+- **How to tell that step 3 was accepted:** `1112` and `1204` came before the active state, without `1206`, in all 14 accepted starts of the test program. At each of its 17 recorded ends, `1206` came before `1112`. A state that is only repeated does not show it.
 - **After step 3 the preview runs until it is ended.** One ran for about 43 s, the last 38 s of them without a new value. The heartbeat `7134` is not needed. No longer time was tested.
 - **More values can follow at any time.** Groups of five values, one group every 100, 50 or 25 ms, were all reported in order (20 of 20 groups each). The state could be read in about 20 ms after them.
 - **The values do not reach the stored profile.** It was the same over USB and Bluetooth after the end, and over Bluetooth also during a preview, after 60 more groups. So `1120` and the Bluetooth command `334` return the stored values, not those of the preview.

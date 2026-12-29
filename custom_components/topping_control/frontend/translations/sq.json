@@ -158,6 +158,21 @@
         "exportFailed": "Profili nuk mund të eksportohej.",
         "fileFailed": "Ky skedar nuk mund të përdoret. Zgjidhni një skedar teksti me një profil PEQ."
     },
+    "peqPreview": {
+        "start": "Dëgjo ndryshimet",
+        "hint": "Ndryshimet i dëgjoni para se të ruhen. Pajisja kalon për një çast në heshtje kur nis paradëgjimi.",
+        "starting": "Paradëgjimi po nis. Pajisja është në heshtje derisa ai të jetë gati.",
+        "playing": "Paradëgjim, i paruajtur: dëgjoni ndryshime që nuk janë ende në profil.",
+        "save": "Ruaj",
+        "cancel": "Anulo",
+        "ending": "Paradëgjimi po përfundon.",
+        "saved": "Ndryshimet u ruajtën në profil.",
+        "ended": "Paradëgjimi ka përfunduar. Ndryshimet e tij nuk u ruajtën.",
+        "check": "Paradëgjimi ka përfunduar dhe mund të ketë ndryshuar edhe profili i ruajtur. Kontrolloni filtrat e tij.",
+        "lost": "Lidhja humbi gjatë paradëgjimit. Ndryshimet e tij nuk u ruajtën.",
+        "other": "Një program tjetër po luan një paradëgjim PEQ, prandaj nuk po dëgjoni profilin e ruajtur. PEQ mund të ndryshohet pasi të ketë përfunduar ai paradëgjim.",
+        "own": "Një paradëgjim PEQ po luhet ende, prandaj nuk po dëgjoni profilin e ruajtur."
+    },
     "inputLevel": {
         "title": "Niveli i hyrjes",
         "hint": "Sinjali para PEQ, heshtjes dhe volumit.",

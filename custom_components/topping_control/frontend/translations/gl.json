@@ -158,6 +158,21 @@
         "exportFailed": "Non se puido exportar o perfil.",
         "fileFailed": "Este ficheiro non se pode usar. Escolle un ficheiro de texto cun perfil do PEQ."
     },
+    "peqPreview": {
+        "start": "Preescoitar cambios",
+        "hint": "Escoitas os cambios antes de que se garden. O dispositivo silénciase un momento cando comeza a preescoita.",
+        "starting": "A preescoita está a comezar. O dispositivo está silenciado ata que estea lista.",
+        "playing": "Preescoita, sen gardar: escoitas cambios que aínda non están no perfil.",
+        "save": "Gardar",
+        "cancel": "Cancelar",
+        "ending": "A preescoita está a rematar.",
+        "saved": "Os cambios gardáronse no perfil.",
+        "ended": "A preescoita rematou. Os seus cambios non se gardaron.",
+        "check": "A preescoita rematou, e é posible que o perfil gardado tamén cambiase. Comproba os seus filtros.",
+        "lost": "Perdeuse a conexión durante a preescoita. Os seus cambios non se gardaron.",
+        "other": "Outro programa está a reproducir unha preescoita do PEQ, así que non escoitas o perfil gardado. O PEQ pódese cambiar cando remate esa preescoita.",
+        "own": "Aínda se está a reproducir unha preescoita do PEQ, así que non escoitas o perfil gardado."
+    },
     "inputLevel": {
         "title": "Nivel de entrada",
         "hint": "O sinal antes do PEQ, do silenciamento e do volume.",

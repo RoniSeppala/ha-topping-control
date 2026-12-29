@@ -158,6 +158,21 @@
         "exportFailed": "Profilen kunne ikke eksporteres.",
         "fileFailed": "Denne fil kan ikke bruges. Vælg en tekstfil med en PEQ-profil."
     },
+    "peqPreview": {
+        "start": "Forhåndslyt til ændringer",
+        "hint": "Du hører ændringer, før de gemmes. Enheden sættes kortvarigt på lydløs, når forhåndslytningen starter.",
+        "starting": "Forhåndslytningen starter. Enheden er på lydløs, indtil den er klar.",
+        "playing": "Forhåndslytning, ikke gemt: du hører ændringer, som ikke er i profilen endnu.",
+        "save": "Gem",
+        "cancel": "Annuller",
+        "ending": "Forhåndslytningen er ved at slutte.",
+        "saved": "Ændringerne blev gemt i profilen.",
+        "ended": "Forhåndslytningen er slut. Dens ændringer blev ikke gemt.",
+        "check": "Forhåndslytningen er slut, og den gemte profil kan også være blevet ændret. Kontrollér dens filtre.",
+        "lost": "Forbindelsen blev afbrudt under forhåndslytningen. Dens ændringer blev ikke gemt.",
+        "other": "Et andet program afspiller en PEQ-forhåndslytning, så du hører ikke den gemte profil. PEQ kan ændres, når den forhåndslytning er slut.",
+        "own": "En PEQ-forhåndslytning afspilles stadig, så du hører ikke den gemte profil."
+    },
     "inputLevel": {
         "title": "Indgangsniveau",
         "hint": "Signalet før PEQ, lydløs og lydstyrke.",

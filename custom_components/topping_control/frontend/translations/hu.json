@@ -158,6 +158,21 @@
         "exportFailed": "A profilt nem sikerült exportálni.",
         "fileFailed": "Ez a fájl nem használható. Válasszon PEQ-profilt tartalmazó szövegfájlt."
     },
+    "peqPreview": {
+        "start": "Módosítások előhallgatása",
+        "hint": "A módosításokat még a tárolásuk előtt hallja. Az előhallgatás indulásakor az eszköz rövid időre elnémul.",
+        "starting": "Az előhallgatás indul. Az eszköz némítva van, amíg az előhallgatás el nem készül.",
+        "playing": "Előhallgatás, nincs tárolva: olyan módosításokat hall, amelyek még nincsenek benne a profilban.",
+        "save": "Mentés",
+        "cancel": "Mégse",
+        "ending": "Az előhallgatás befejeződik.",
+        "saved": "A módosítások mentve lettek a profilba.",
+        "ended": "Az előhallgatás véget ért. A módosításai nem lettek mentve.",
+        "check": "Az előhallgatás véget ért, és lehet, hogy a tárolt profil is megváltozott. Ellenőrizze a szűrőit.",
+        "lost": "A kapcsolat az előhallgatás közben megszakadt. A módosításai nem lettek mentve.",
+        "other": "Egy másik program PEQ-előhallgatást játszik le, ezért nem a tárolt profilt hallja. A PEQ akkor módosítható, amikor az az előhallgatás véget ért.",
+        "own": "Egy PEQ-előhallgatás még folyamatban van, ezért nem a tárolt profilt hallja."
+    },
     "inputLevel": {
         "title": "Bemeneti szint",
         "hint": "A jel a PEQ, a némítás és a hangerő előtt.",

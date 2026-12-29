@@ -158,6 +158,21 @@
         "exportFailed": "Không thể xuất hồ sơ.",
         "fileFailed": "Không thể dùng tệp này. Hãy chọn một tệp văn bản chứa hồ sơ PEQ."
     },
+    "peqPreview": {
+        "start": "Nghe thử thay đổi",
+        "hint": "Bạn nghe được các thay đổi trước khi lưu. Thiết bị tắt tiếng trong giây lát khi bắt đầu nghe thử.",
+        "starting": "Đang bắt đầu nghe thử. Thiết bị tắt tiếng cho đến khi sẵn sàng.",
+        "playing": "Nghe thử, chưa lưu: bạn đang nghe những thay đổi chưa có trong hồ sơ.",
+        "save": "Lưu",
+        "cancel": "Hủy",
+        "ending": "Phiên nghe thử đang kết thúc.",
+        "saved": "Đã lưu các thay đổi vào hồ sơ.",
+        "ended": "Phiên nghe thử đã kết thúc. Các thay đổi của nó không được lưu.",
+        "check": "Phiên nghe thử đã kết thúc, và hồ sơ đã lưu có thể cũng đã bị thay đổi. Hãy kiểm tra các bộ lọc của hồ sơ đó.",
+        "lost": "Mất kết nối trong khi nghe thử. Các thay đổi của phiên đó không được lưu.",
+        "other": "Một chương trình khác đang phát bản nghe thử PEQ, nên bạn không nghe thấy hồ sơ đã lưu. Có thể thay đổi PEQ sau khi phiên nghe thử đó kết thúc.",
+        "own": "Một bản nghe thử PEQ vẫn đang phát, nên bạn không nghe thấy hồ sơ đã lưu."
+    },
     "inputLevel": {
         "title": "Mức đầu vào",
         "hint": "Tín hiệu trước PEQ, tắt tiếng và âm lượng.",

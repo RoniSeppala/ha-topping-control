@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Awaitable, Callable, Iterator
+from collections.abc import Awaitable, Callable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -62,6 +62,7 @@ from .peq_edit import (
     merge_changes,
     validate_change,
 )
+from .peq_preview import PeqPreview
 from .persistent import PersistentMonitor
 from .protocol import (
     ACTION_COMMANDS,
@@ -73,6 +74,7 @@ from .protocol import (
     CMD_LINE_OUT,
     CMD_MUTE,
     CMD_PEQ_ENABLE,
+    CMD_PEQ_FILTER,
     CMD_PEQ_PROFILE,
     CMD_PEQ_RENAME,
     CMD_PEQ_SLOT,
@@ -343,6 +345,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         self.peq = PeqTracker(self._on_peq_change)
         self.levels = InputLevelHub(self._level_obstacle, self._level_permitted)
         self.media = MediaControl(self, entry)
+        self.preview = PeqPreview(self)
         self._recovery: asyncio.TimerHandle | None = None
         self._persistent_monitor = (
             PersistentMonitor(self, POLLING_INTERVALS[mode])
@@ -360,6 +363,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
     @callback
     def async_update_listeners(self) -> None:
         """Also tell those who look at the input level why it may have ended."""
+        self.preview.check()
         super().async_update_listeners()
         self.levels.refresh()
         self.media.check()
@@ -467,6 +471,21 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             and self.identity not in self.hass.data.get(_PENDING, {})
             and self._context_allows(command)
         )
+
+    @property
+    def options(self) -> Mapping[str, object]:
+        """The options with which the entry was set up."""
+        return self._options
+
+    @property
+    def may_edit_peq(self) -> bool:
+        """Whether a change of the PEQ could start now."""
+        return self._control_authorised() and self.available_for(CMD_PEQ_FILTER)
+
+    @property
+    def may_end_preview(self) -> bool:
+        """Whether a preview that was left behind may be ended, also in standby."""
+        return self.target.kind == USB and self._control_authorised()
 
     @property
     def control_state(self) -> tuple[str, str | None]:
@@ -660,17 +679,23 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         return any(not waiting.mutes for waiting in self._waiting)
 
     async def async_hold_connection(
-        self, work: Callable[[DeviceSession], Awaitable[None]]
+        self,
+        work: Callable[[DeviceSession], Awaitable[None]],
+        wanted: Callable[[], bool] | None = None,
     ) -> None:
-        """Let the media keys work after the running change, before those that wait."""
+        """Do something after the running change, before those that wait.
+
+        Mute goes first. So does standby, unless only something wanted holds it back.
+        """
         while (
             self._control_task is not None
             or self._intent is not None
             or self._pending_volume is not None
             or self.mute_waits
+            or (wanted is None and self.standby_waits)
         ):
             await self._turn.wait()
-            if not self.media.wanted:
+            if wanted is not None and not wanted():
                 return
         self._intent = ControlIntent(
             CMD_BUTTON_A, 0, float("inf"), self.data, False, media=True
@@ -696,9 +721,11 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         request.restores = True
         await self._execute(request)
 
-    def connection_error(self, error: CommunicationError) -> HomeAssistantError:
+    def connection_error(
+        self, error: CommunicationError, prefix: str | None = None
+    ) -> HomeAssistantError:
         """Translate why the connection could not be used."""
-        return self._connection_error(error, HomeAssistantError)
+        return self._connection_error(error, HomeAssistantError, prefix)
 
     def uncertain_press(
         self, error: CommunicationError | ErrorText
@@ -1055,6 +1082,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         return not (
             self._busy
             or self.media.wanted
+            or self.preview.playing
             or self.identity in self.hass.data.get(_PENDING, {})
         )
 
@@ -1219,7 +1247,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             allowed += FRESH_DEADLINE - CONTROL_DEADLINE
         try:
             # Do not let mute wait for a PEQ query that is not answered.
-            with self.peq.let_pass(mute):
+            standby = (command, value) == (CMD_POWER, 0)
+            with self.peq.let_pass(mute or (standby and self.preview.holds)):
                 async with asyncio.timeout(allowed):
                     while waiting in self._waiting and not (
                         self._waiting[0] is waiting
@@ -1713,6 +1742,9 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 self.async_update_listeners()
 
         try:
+            if await self.preview.async_before(request):
+                # The status after the change before this one is too old now.
+                request.reuse_until = 0.0
             if self._persistent_monitor is not None:
                 status = await self._persistent_monitor.set_control(
                     request.command,
@@ -2020,6 +2052,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             self.invalidate_pending_volume()
             self._drop_waiting()
             # While the connection is still there.
+            await self.preview.async_stop()
             await self.media.async_stop()
             # The native refresh finally block can run while cancellation settles.
             self.update_interval = None

@@ -158,6 +158,21 @@
         "exportFailed": "Não foi possível exportar o perfil.",
         "fileFailed": "Não é possível usar este arquivo. Escolha um arquivo de texto com um perfil de PEQ."
     },
+    "peqPreview": {
+        "start": "Pré-escutar alterações",
+        "hint": "Você ouve as alterações antes de serem armazenadas. O dispositivo fica silenciado por um momento quando a pré-escuta começa.",
+        "starting": "A pré-escuta está começando. O dispositivo fica silenciado até ela estar pronta.",
+        "playing": "Pré-escuta, sem armazenar: você ouve alterações que ainda não estão no perfil.",
+        "save": "Salvar",
+        "cancel": "Cancelar",
+        "ending": "A pré-escuta está terminando.",
+        "saved": "As alterações foram salvas no perfil.",
+        "ended": "A pré-escuta terminou. As alterações dela não foram salvas.",
+        "check": "A pré-escuta terminou, e o perfil armazenado também pode ter sido alterado. Verifique os filtros dele.",
+        "lost": "A conexão foi perdida durante a pré-escuta. As alterações dela não foram salvas.",
+        "other": "Outro programa está reproduzindo uma pré-escuta do PEQ, por isso você não ouve o perfil armazenado. O PEQ pode ser alterado depois que essa pré-escuta terminar.",
+        "own": "Uma pré-escuta do PEQ ainda está sendo reproduzida, por isso você não ouve o perfil armazenado."
+    },
     "inputLevel": {
         "title": "Nível de entrada",
         "hint": "O sinal antes do PEQ, do silenciamento e do volume.",

@@ -158,6 +158,21 @@
         "exportFailed": "La profilo ne povis esti elportita.",
         "fileFailed": "Ĉi tiu dosiero ne uzeblas. Elektu tekstodosieron kun PEQ-profilo."
     },
+    "peqPreview": {
+        "start": "Antaŭaŭskulti ŝanĝojn",
+        "hint": "Vi aŭdas ŝanĝojn antaŭ ol ili estas konservitaj. La aparato estas momente silentigita, kiam la antaŭaŭskulto komenciĝas.",
+        "starting": "La antaŭaŭskulto komenciĝas. La aparato estas silentigita, ĝis ĝi estas preta.",
+        "playing": "Antaŭaŭskulto, ne konservita: vi aŭdas ŝanĝojn, kiuj ankoraŭ ne estas en la profilo.",
+        "save": "Konservi",
+        "cancel": "Nuligi",
+        "ending": "La antaŭaŭskulto finiĝas.",
+        "saved": "La ŝanĝoj estis konservitaj en la profilo.",
+        "ended": "La antaŭaŭskulto finiĝis. Ĝiaj ŝanĝoj ne estis konservitaj.",
+        "check": "La antaŭaŭskulto finiĝis, kaj ankaŭ la konservita profilo eble ŝanĝiĝis. Kontrolu ĝiajn filtrilojn.",
+        "lost": "La konekto perdiĝis dum la antaŭaŭskulto. Ĝiaj ŝanĝoj ne estis konservitaj.",
+        "other": "Alia programo ludas PEQ-antaŭaŭskulton, do vi ne aŭdas la konservitan profilon. PEQ ŝanĝeblas post kiam tiu antaŭaŭskulto finiĝis.",
+        "own": "PEQ-antaŭaŭskulto ankoraŭ estas ludata, do vi ne aŭdas la konservitan profilon."
+    },
     "inputLevel": {
         "title": "Eniga nivelo",
         "hint": "La signalo antaŭ PEQ, silentigo kaj laŭteco.",

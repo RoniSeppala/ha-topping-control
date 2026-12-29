@@ -858,6 +858,35 @@ export const themedStyles = css`
         line-height: 18px;
     }
 
+    /* The PEQ preview */
+
+    .preview {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .preview.is-on {
+        padding: 12px;
+        border-inline-start: 4px solid var(--warning);
+        background: var(--tint);
+    }
+
+    .preview .subtitle:empty,
+    .preview [role="status"]:not(:has(p)) {
+        display: none;
+    }
+
+    .preview-state {
+        margin: 0;
+        font-weight: 500;
+    }
+
+    .preview button[aria-disabled="true"] {
+        cursor: default;
+        opacity: 0.5;
+    }
+
     /* The PEQ profiles */
 
     .profiles {

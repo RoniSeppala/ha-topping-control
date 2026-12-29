@@ -158,6 +158,21 @@
         "exportFailed": "Níorbh fhéidir an phróifíl a easpórtáil.",
         "fileFailed": "Ní féidir an comhad seo a úsáid. Roghnaigh comhad téacs ina bhfuil próifíl PEQ."
     },
+    "peqPreview": {
+        "start": "Réamhéist le hathruithe",
+        "hint": "Cloiseann tú athruithe sula stóráiltear iad. Balbhaítear an gléas ar feadh nóiméid nuair a thosaíonn an réamhéisteacht.",
+        "starting": "Tá an réamhéisteacht ag tosú. Tá an gléas balbhaithe go dtí go mbeidh sí réidh.",
+        "playing": "Réamhéisteacht, gan stóráil: cloiseann tú athruithe nach bhfuil sa phróifíl fós.",
+        "save": "Sábháil",
+        "cancel": "Cealaigh",
+        "ending": "Tá an réamhéisteacht ag críochnú.",
+        "saved": "Sábháladh na hathruithe sa phróifíl.",
+        "ended": "Tá deireadh leis an réamhéisteacht. Níor sábháladh a cuid athruithe.",
+        "check": "Tá deireadh leis an réamhéisteacht, agus b’fhéidir gur athraigh an phróifíl stóráilte freisin. Seiceáil a cuid scagairí.",
+        "lost": "Cailleadh an nasc le linn na réamhéisteachta. Níor sábháladh a cuid athruithe.",
+        "other": "Tá clár eile ag seinm réamhéisteacht PEQ, mar sin ní chloiseann tú an phróifíl stóráilte. Is féidir an PEQ a athrú tar éis don réamhéisteacht sin críochnú.",
+        "own": "Tá réamhéisteacht PEQ á seinm fós, mar sin ní chloiseann tú an phróifíl stóráilte."
+    },
     "inputLevel": {
         "title": "Leibhéal ionchuir",
         "hint": "An comhartha roimh PEQ, balbhú agus toirt.",

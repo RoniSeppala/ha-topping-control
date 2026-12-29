@@ -158,6 +158,21 @@
         "exportFailed": "Profilio eksportuoti nepavyko.",
         "fileFailed": "Šio failo naudoti negalima. Pasirinkite tekstinį failą su PEQ profiliu."
     },
+    "peqPreview": {
+        "start": "Perklausyti pakeitimus",
+        "hint": "Pakeitimus girdite prieš juos išsaugant. Prasidedant perklausai, prietaisas trumpam nutildomas.",
+        "starting": "Perklausa pradedama. Prietaisas nutildytas, kol ji bus paruošta.",
+        "playing": "Perklausa, neišsaugota: girdite pakeitimus, kurių profilyje dar nėra.",
+        "save": "Išsaugoti",
+        "cancel": "Atšaukti",
+        "ending": "Perklausa baigiama.",
+        "saved": "Pakeitimai išsaugoti profilyje.",
+        "ended": "Perklausa baigėsi. Jos pakeitimai nebuvo išsaugoti.",
+        "check": "Perklausa baigėsi, ir išsaugotas profilis taip pat galėjo pasikeisti. Patikrinkite jo filtrus.",
+        "lost": "Per perklausą nutrūko ryšys. Jos pakeitimai nebuvo išsaugoti.",
+        "other": "Kita programa leidžia PEQ perklausą, todėl negirdite išsaugoto profilio. PEQ bus galima keisti, kai ta perklausa baigsis.",
+        "own": "PEQ perklausa vis dar vyksta, todėl negirdite išsaugoto profilio."
+    },
     "inputLevel": {
         "title": "Įvesties lygis",
         "hint": "Signalas prieš PEQ, nutildymą ir garsumo reguliavimą.",

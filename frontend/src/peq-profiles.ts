@@ -97,7 +97,10 @@ export class PeqProfiles {
     }
 
     private _reason(kind: Kind): string | undefined {
-        return this._editor.cause() ?? this._ownReason(kind);
+        return (
+            this._editor.cause() ??
+            (this._editor.previews ? text.peqPreview.playing : this._ownReason(kind))
+        );
     }
 
     private _nameOf(slot: string | undefined): string | undefined {

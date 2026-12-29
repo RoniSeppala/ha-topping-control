@@ -16,7 +16,7 @@ from .control import volume_in_half_db
 from .coordinator import ToppingConfigEntry, ToppingCoordinator
 from .entity import ToppingEntity
 from .errors import ErrorText, translated
-from .peq import MAX_NEW_NAME_LENGTH, SLOTS, PeqChannel
+from .peq import MAX_NEW_NAME_LENGTH, SLOTS, PeqChannel, PeqState
 from .peq_edit import (
     CHANNELS,
     FLAT,
@@ -376,10 +376,13 @@ class ToppingPeqBoostSensor(ToppingEntity, SensorEntity):
             if together is None
             else ("together" if together else "separate"),
             "slot": None if state is None else PEQ_SLOTS[state.slot - 1],
+            # Everything here is about the stored profile. During a preview ("own" or
+            # "other"), something else is heard.
+            "preview": self.coordinator.preview.state,
             # Also counts the profiles without a readable name.
             "profiles": self.coordinator.peq.slots,
-            "left": None if state is None else _channel_attributes(state.left),
-            "right": None if state is None else _channel_attributes(state.right),
+            "left": None if state is None else channel_attributes(state.left),
+            "right": None if state is None else channel_attributes(state.right),
         }
         # Unlike the filters, the names do not depend on which slot is active.
         last = self.coordinator.peq.state
@@ -389,37 +392,8 @@ class ToppingPeqBoostSensor(ToppingEntity, SensorEntity):
 
     def edit_of(self, values: Mapping[str, Any], *, preamp: bool) -> PeqEdit:
         """Return the change that an action asks for, or raise what is wrong with it."""
-        edit = self._edit_of(values, preamp=preamp)
+        edit = edit_from(self.coordinator.peq.shown, values, preamp=preamp)
         return replace(edit, profile=self.coordinator.peq.profile(edit.slot))
-
-    def _edit_of(self, values: Mapping[str, Any], *, preamp: bool) -> PeqEdit:
-        """Return the change without the profile that it is meant for."""
-        state = self.coordinator.peq.shown
-        if (label := values.get("slot")) is not None:
-            slot = PEQ_SLOTS.index(label) + 1
-        elif state is not None:
-            # The one that the user sees. Another one is refused later.
-            slot = state.slot
-        else:
-            raise translated(HomeAssistantError, ErrorText("peq_unknown"))
-        channel = CHANNELS[values["channel"]]
-        enabled, gain = values.get("enabled"), values.get("gain")
-        try:
-            if preamp:
-                return preamp_edit(slot, channel, enabled=enabled, gain=gain)
-            kind = values.get("type")
-            return filter_edit(
-                slot,
-                channel,
-                values["filter"],
-                enabled=enabled,
-                kind=None if kind is None else TYPES[kind],
-                frequency=values.get("frequency"),
-                gain=gain,
-                q=values.get("q"),
-            )
-        except ProtocolError as error:
-            raise translated(ServiceValidationError, error.message) from None
 
     def added_profile(self, values: Mapping[str, Any]) -> AddProfile:
         """Return the new profile, or raise what is wrong with its name or text."""
@@ -463,7 +437,38 @@ class ToppingPeqBoostSensor(ToppingEntity, SensorEntity):
         await self.coordinator.async_change_peq(change)
 
 
-def _channel_attributes(channel: PeqChannel) -> dict[str, object]:
+def edit_from(
+    state: PeqState | None, values: Mapping[str, Any], *, preamp: bool
+) -> PeqEdit:
+    """Return a change of this state, without the profile that it is meant for."""
+    if (label := values.get("slot")) is not None:
+        slot = PEQ_SLOTS.index(label) + 1
+    elif state is not None:
+        # The one that the user sees. Another one is refused later.
+        slot = state.slot
+    else:
+        raise translated(HomeAssistantError, ErrorText("peq_unknown"))
+    channel = CHANNELS[values["channel"]]
+    enabled, gain = values.get("enabled"), values.get("gain")
+    try:
+        if preamp:
+            return preamp_edit(slot, channel, enabled=enabled, gain=gain)
+        kind = values.get("type")
+        return filter_edit(
+            slot,
+            channel,
+            values["filter"],
+            enabled=enabled,
+            kind=None if kind is None else TYPES[kind],
+            frequency=values.get("frequency"),
+            gain=gain,
+            q=values.get("q"),
+        )
+    except ProtocolError as error:
+        raise translated(ServiceValidationError, error.message) from None
+
+
+def channel_attributes(channel: PeqChannel) -> dict[str, object]:
     """Describe a channel with the fields of the actions that change it."""
     gain = channel.gain_db
     return {

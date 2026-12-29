@@ -158,6 +158,21 @@
         "exportFailed": "Ekki tókst að flytja sniðið út.",
         "fileFailed": "Ekki er hægt að nota þessa skrá. Veldu textaskrá með PEQ-sniði."
     },
+    "peqPreview": {
+        "start": "Forhlusta á breytingar",
+        "hint": "Þú heyrir breytingar áður en þær eru vistaðar. Tækið er þaggað í augnablik þegar forhlustunin byrjar.",
+        "starting": "Forhlustunin er að byrja. Tækið er þaggað þar til hún er tilbúin.",
+        "playing": "Forhlustun, ekki vistað: þú heyrir breytingar sem eru ekki enn í sniðinu.",
+        "save": "Vista",
+        "cancel": "Hætta við",
+        "ending": "Forhlustuninni er að ljúka.",
+        "saved": "Breytingarnar voru vistaðar í sniðinu.",
+        "ended": "Forhlustuninni er lokið. Breytingarnar úr henni voru ekki vistaðar.",
+        "check": "Forhlustuninni er lokið og vistaða sniðinu gæti líka hafa verið breytt. Athugaðu síur þess.",
+        "lost": "Tengingin rofnaði á meðan á forhlustuninni stóð. Breytingarnar úr henni voru ekki vistaðar.",
+        "other": "Annað forrit spilar PEQ-forhlustun, svo þú heyrir ekki vistaða sniðið. Hægt er að breyta PEQ eftir að þeirri forhlustun lýkur.",
+        "own": "PEQ-forhlustun er enn í gangi, svo þú heyrir ekki vistaða sniðið."
+    },
     "inputLevel": {
         "title": "Inntaksstyrkur",
         "hint": "Merkið á undan PEQ, þöggun og hljóðstyrk.",

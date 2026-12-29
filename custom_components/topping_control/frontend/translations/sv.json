@@ -158,6 +158,21 @@
         "exportFailed": "Profilen kunde inte exporteras.",
         "fileFailed": "Den här filen kan inte användas. Välj en textfil med en PEQ-profil."
     },
+    "peqPreview": {
+        "start": "Förhandslyssna på ändringar",
+        "hint": "Du hör ändringar innan de sparas. Enheten tystas en kort stund när förhandslyssningen startar.",
+        "starting": "Förhandslyssningen startar. Enheten är tystad tills den är klar.",
+        "playing": "Förhandslyssning, inte sparad: du hör ändringar som inte finns i profilen än.",
+        "save": "Spara",
+        "cancel": "Avbryt",
+        "ending": "Förhandslyssningen håller på att avslutas.",
+        "saved": "Ändringarna sparades i profilen.",
+        "ended": "Förhandslyssningen har avslutats. Dess ändringar sparades inte.",
+        "check": "Förhandslyssningen har avslutats, och den sparade profilen kan också ha ändrats. Kontrollera dess filter.",
+        "lost": "Anslutningen bröts under förhandslyssningen. Dess ändringar sparades inte.",
+        "other": "Ett annat program spelar en PEQ-förhandslyssning, så du hör inte den sparade profilen. PEQ kan ändras när den förhandslyssningen har avslutats.",
+        "own": "En PEQ-förhandslyssning spelas fortfarande, så du hör inte den sparade profilen."
+    },
     "inputLevel": {
         "title": "Ingångsnivå",
         "hint": "Signalen före PEQ, tystning och volym.",

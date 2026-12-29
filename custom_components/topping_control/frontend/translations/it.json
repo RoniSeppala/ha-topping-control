@@ -158,6 +158,21 @@
         "exportFailed": "Non è stato possibile esportare il profilo.",
         "fileFailed": "Questo file non può essere usato. Scegli un file di testo con un profilo PEQ."
     },
+    "peqPreview": {
+        "start": "Preascolta modifiche",
+        "hint": "Senti le modifiche prima che vengano memorizzate. Il dispositivo viene silenziato per un momento all’avvio del preascolto.",
+        "starting": "Il preascolto si sta avviando. Il dispositivo è silenziato finché non è pronto.",
+        "playing": "Preascolto, non memorizzato: senti modifiche che non sono ancora nel profilo.",
+        "save": "Salva",
+        "cancel": "Annulla",
+        "ending": "Il preascolto sta terminando.",
+        "saved": "Le modifiche sono state salvate nel profilo.",
+        "ended": "Il preascolto è terminato. Le sue modifiche non sono state salvate.",
+        "check": "Il preascolto è terminato, e anche il profilo memorizzato potrebbe essere cambiato. Controlla i suoi filtri.",
+        "lost": "La connessione è stata persa durante il preascolto. Le sue modifiche non sono state salvate.",
+        "other": "Un altro programma sta riproducendo un preascolto PEQ, quindi non senti il profilo memorizzato. Il PEQ può essere modificato dopo la fine di quel preascolto.",
+        "own": "Un preascolto PEQ è ancora in riproduzione, quindi non senti il profilo memorizzato."
+    },
     "inputLevel": {
         "title": "Livello di ingresso",
         "hint": "Il segnale prima di PEQ, silenziamento e volume.",

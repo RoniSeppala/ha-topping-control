@@ -158,6 +158,21 @@
         "exportFailed": "Das Profil konnte nicht exportiert werden.",
         "fileFailed": "Diese Datei kann nicht verwendet werden. Wähle eine Textdatei mit einem PEQ-Profil."
     },
+    "peqPreview": {
+        "start": "Änderungen vorhören",
+        "hint": "Du hörst Änderungen, bevor sie gespeichert werden. Beim Start des Vorhörens wird das Gerät kurz stummgeschaltet.",
+        "starting": "Das Vorhören startet. Das Gerät ist stummgeschaltet, bis es bereit ist.",
+        "playing": "Vorhören, nicht gespeichert: Du hörst Änderungen, die noch nicht im Profil sind.",
+        "save": "Speichern",
+        "cancel": "Abbrechen",
+        "ending": "Das Vorhören wird beendet.",
+        "saved": "Die Änderungen wurden im Profil gespeichert.",
+        "ended": "Das Vorhören ist beendet. Seine Änderungen wurden nicht gespeichert.",
+        "check": "Das Vorhören ist beendet, und das gespeicherte Profil wurde möglicherweise ebenfalls geändert. Prüfe seine Filter.",
+        "lost": "Die Verbindung wurde während des Vorhörens getrennt. Seine Änderungen wurden nicht gespeichert.",
+        "other": "Ein anderes Programm spielt ein PEQ-Vorhören ab, daher hörst du nicht das gespeicherte Profil. Der PEQ kann geändert werden, nachdem dieses Vorhören beendet ist.",
+        "own": "Ein PEQ-Vorhören läuft noch, daher hörst du nicht das gespeicherte Profil."
+    },
     "inputLevel": {
         "title": "Eingangspegel",
         "hint": "Das Signal vor PEQ, Stummschaltung und Lautstärke.",

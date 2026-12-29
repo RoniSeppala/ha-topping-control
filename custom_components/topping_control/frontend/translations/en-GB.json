@@ -158,6 +158,21 @@
         "exportFailed": "The profile could not be exported.",
         "fileFailed": "This file cannot be used. Choose a text file with a PEQ profile."
     },
+    "peqPreview": {
+        "start": "Preview changes",
+        "hint": "You hear changes before they are stored. The device is muted for a moment when the preview starts.",
+        "starting": "The preview is starting. The device is muted until it is ready.",
+        "playing": "Preview, not stored: you hear changes that are not in the profile yet.",
+        "save": "Save",
+        "cancel": "Cancel",
+        "ending": "The preview is ending.",
+        "saved": "The changes were saved in the profile.",
+        "ended": "The preview has ended. Its changes were not saved.",
+        "check": "The preview has ended, and the stored profile may have changed too. Check its filters.",
+        "lost": "The connection was lost during the preview. Its changes were not saved.",
+        "other": "Another program plays a PEQ preview, so you do not hear the stored profile. The PEQ can be changed after that preview has ended.",
+        "own": "A PEQ preview is still playing, so you do not hear the stored profile."
+    },
     "inputLevel": {
         "title": "Input level",
         "hint": "The signal before PEQ, mute and volume.",

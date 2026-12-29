@@ -158,6 +158,21 @@
         "exportFailed": "Ds Profiu het nid chönne exportiert wärde.",
         "fileFailed": "Die Datei cha nid bruucht wärde. Wähl e Textdatei mit emne PEQ-Profiu."
     },
+    "peqPreview": {
+        "start": "Änderige probelose",
+        "hint": "Du ghörsch Änderige, bevor si gspycheret wärde. Wenn ds Probelose startet, wird ds Grät churz stumm gschaltet.",
+        "starting": "Ds Probelose startet. Ds Grät isch stumm gschaltet, bis es parat isch.",
+        "playing": "Probelose, nid gspycheret: du ghörsch Änderige, wo no nid im Profiu sy.",
+        "save": "Spychere",
+        "cancel": "Abbräche",
+        "ending": "Ds Probelose wird beändet.",
+        "saved": "D Änderige sy im Profiu gspycheret worde.",
+        "ended": "Ds Probelose isch fertig. Syni Änderige sy nid gspycheret worde.",
+        "check": "Ds Probelose isch fertig, und ds gspycherete Profiu isch villech o gänderet worde. Prüef syni Fiuter.",
+        "lost": "D Verbindig isch während em Probelose verlore gange. Syni Änderige sy nid gspycheret worde.",
+        "other": "Es anders Programm spiut es PEQ-Probelose ab, drum ghörsch du nid ds gspycherete Profiu. Der PEQ cha gänderet wärde, nachdäm das Probelose fertig isch.",
+        "own": "Es PEQ-Probelose louft no, drum ghörsch du nid ds gspycherete Profiu."
+    },
     "inputLevel": {
         "title": "Yygangspegel",
         "hint": "Ds Signal vor PEQ, Stummschaltig u Lutsterchi.",

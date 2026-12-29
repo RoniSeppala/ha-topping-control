@@ -187,7 +187,27 @@ class RenameProfile:
         return self.slot, self.shown
 
 
-type PeqChange = PeqEdit | AddProfile | RenameProfile
+@dataclass(frozen=True)
+class StorePreview:
+    """Store what a preview has played, which can be several filters at once."""
+
+    slot: int
+    profile: Profile = field(repr=False)
+    # Left and right: what was stored during the preview, and what replaces it.
+    before: tuple[PeqChannel, PeqChannel]
+    after: tuple[PeqChannel, PeqChannel]
+
+    @property
+    def command(self) -> int:
+        return CMD_PEQ_FILTER
+
+    @property
+    def key(self) -> tuple[object, ...]:
+        """Only the same change, requested twice in a row, counts as one."""
+        return (self,)
+
+
+type PeqChange = PeqEdit | AddProfile | RenameProfile | StorePreview
 
 
 def merge_changes(older: PeqChange, newer: PeqChange) -> PeqChange | None:
@@ -307,29 +327,96 @@ def edit_requests(state: PeqState, expected: PeqState, edit: PeqEdit) -> list[Re
         # Which single channel is selected is not reported, so it is always selected.
         requests.append((CMD_PEQ_CHANNEL, {"channel": edit.channel}))
     channel = expected.right if edit.channel == RIGHT else expected.left
-    data: dict[str, int] = {"peq_index": edit.slot - 1}
-    if edit.filter is None:
+    requests.append(_part_request(edit.slot, edit.channel, edit.filter, channel))
+    return requests
+
+
+def _part_request(
+    slot: int, side: int, number: int | None, channel: PeqChannel
+) -> Request:
+    """Return the command that writes one whole filter, or the preamp."""
+    data: dict[str, int] = {"peq_index": slot - 1}
+    if number is None:
+        command = CMD_PEQ_PREAMP
         data |= {
-            "l_or_r": edit.channel,
+            "l_or_r": side,
             "enable": int(channel.enabled),
             "gain": channel.gain,
         }
     else:
-        item = channel.filters[edit.filter]
+        command = CMD_PEQ_FILTER
+        item = channel.filters[number]
         data |= {
-            "fir_index": edit.filter,
-            "l_or_r": edit.channel,
+            "fir_index": number,
+            "l_or_r": side,
             "enable": int(item.enabled),
             "type": item.type,
             "frequency": item.frequency_hz,
             "gain": item.gain,
             "q_val": item.q_val,
         }
-    if any(data[field] not in values for field, values in EDIT_ARGUMENTS[edit.command]):
+    if any(data[field] not in values for field, values in EDIT_ARGUMENTS[command]):
         # A present value that is not named, and which the app cannot have written.
         raise _refused(ErrorText("peq_unknown"))
-    requests.append((edit.command, data))
-    return requests
+    return command, data
+
+
+_PARTS = (None, *range(FILTERS))
+
+
+def validate_preview(
+    status: DeviceStatus, state: PeqState, options: Mapping[str, object]
+) -> None:
+    """Check that a profile can be played as a preview, which writes all of it."""
+    validate_policy(status, CMD_PEQ_ENABLE, 1, options)
+    if state.more_filters or not state.by_channel or state.boost is None:
+        raise _refused(ErrorText("peq_unknown"))
+    for side, channel in ((LEFT, state.left), (RIGHT, state.right)):
+        for part in _PARTS:
+            _part_request(state.slot, side, part, channel)
+
+
+def _part_boost(channel: PeqChannel, part: int | None) -> float:
+    boost = channel.preamp_boost if part is None else channel.filters[part].boost
+    if boost is None:
+        raise _refused(ErrorText("peq_boost_unknown"))
+    return boost
+
+
+def _validate_stored(
+    status: DeviceStatus,
+    state: PeqState,
+    change: StorePreview,
+    options: Mapping[str, object],
+) -> tuple[PeqState, list[Request]]:
+    """Check all changes of a preview, and write what makes it quieter first.
+
+    In this order, no step can be louder than both the present and the new profile.
+    """
+    validate_policy(status, CMD_PEQ_ENABLE, 1, options)
+    if state.slot != change.slot:
+        raise _refused(ErrorText("peq_slot_changed"))
+    if (
+        state.profile(change.slot) != change.profile
+        or (state.left, state.right) != change.before
+    ):
+        raise _refused(ErrorText("peq_profile_changed"))
+    if state.more_filters or not state.by_channel:
+        raise _refused(ErrorText("peq_unknown"))
+    maximum = maximum_boost(options)
+    steps: list[tuple[float, Request]] = []
+    for side, present, new in zip(
+        (LEFT, RIGHT), change.before, change.after, strict=True
+    ):
+        _validate_boost(present, new, maximum)
+        for part in _PARTS:
+            request = _part_request(change.slot, side, part, new)
+            if request != _part_request(change.slot, side, part, present):
+                louder = _part_boost(new, part) - _part_boost(present, part)
+                steps.append((louder, request))
+    left, right = change.after
+    steps.sort(key=lambda step: step[0])
+    return replace(state, left=left, right=right), [request for _, request in steps]
 
 
 def maximum_boost(options: Mapping[str, object]) -> float:
@@ -454,6 +541,8 @@ def validate_change(
         return _validate_new(status, state, change, options)
     if isinstance(change, RenameProfile):
         return _validate_name(status, state, change)
+    if isinstance(change, StorePreview):
+        return _validate_stored(status, state, change, options)
     return validate_edit(status, state, change, options)
 
 

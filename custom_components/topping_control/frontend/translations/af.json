@@ -158,6 +158,21 @@
         "exportFailed": "Die profiel kon nie uitgevoer word nie.",
         "fileFailed": "Hierdie lêer kan nie gebruik word nie. Kies ’n tekslêer met ’n PEQ-profiel."
     },
+    "peqPreview": {
+        "start": "Voorluister veranderinge",
+        "hint": "Jy hoor veranderinge voordat hulle gestoor word. Die toestel word vir ’n oomblik gedemp wanneer die voorluister begin.",
+        "starting": "Die voorluister begin. Die toestel is gedemp totdat dit gereed is.",
+        "playing": "Voorluister, nie gestoor nie: jy hoor veranderinge wat nog nie in die profiel is nie.",
+        "save": "Stoor",
+        "cancel": "Kanselleer",
+        "ending": "Die voorluister is besig om te eindig.",
+        "saved": "Die veranderinge is in die profiel gestoor.",
+        "ended": "Die voorluister is verby. Die veranderinge daarvan is nie gestoor nie.",
+        "check": "Die voorluister is verby, en die gestoorde profiel het dalk ook verander. Gaan sy filters na.",
+        "lost": "Die verbinding is tydens die voorluister verloor. Die veranderinge daarvan is nie gestoor nie.",
+        "other": "’n Ander program speel ’n PEQ-voorluister, dus hoor jy nie die gestoorde profiel nie. Die PEQ kan verander word nadat daardie voorluister verby is.",
+        "own": "’n PEQ-voorluister speel nog, dus hoor jy nie die gestoorde profiel nie."
+    },
     "inputLevel": {
         "title": "Insetvlak",
         "hint": "Die sein voor PEQ, demp en volume.",

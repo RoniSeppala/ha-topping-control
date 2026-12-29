@@ -158,6 +158,21 @@
         "exportFailed": "Profilen kunne ikkje eksporterast.",
         "fileFailed": "Denne fila kan ikkje brukast. Vel ei tekstfil med ein PEQ-profil."
     },
+    "peqPreview": {
+        "start": "Førehandslytt til endringar",
+        "hint": "Du høyrer endringar før dei blir lagra. Eininga blir sett på lydlaus ein augneblink når førehandslyttinga startar.",
+        "starting": "Førehandslyttinga startar. Eininga er på lydlaus til ho er klar.",
+        "playing": "Førehandslytting, ikkje lagra: du høyrer endringar som ikkje er i profilen enno.",
+        "save": "Lagre",
+        "cancel": "Avbryt",
+        "ending": "Førehandslyttinga blir avslutta.",
+        "saved": "Endringane vart lagra i profilen.",
+        "ended": "Førehandslyttinga er avslutta. Endringane i henne vart ikkje lagra.",
+        "check": "Førehandslyttinga er avslutta, og den lagra profilen kan òg ha blitt endra. Kontroller filtera i han.",
+        "lost": "Tilkoplinga vart broten under førehandslyttinga. Endringane i henne vart ikkje lagra.",
+        "other": "Eit anna program spelar av ei PEQ-førehandslytting, så du høyrer ikkje den lagra profilen. PEQ kan endrast etter at den førehandslyttinga er avslutta.",
+        "own": "Ei PEQ-førehandslytting blir framleis spela av, så du høyrer ikkje den lagra profilen."
+    },
     "inputLevel": {
         "title": "Inngangsnivå",
         "hint": "Signalet før PEQ, lydlaus og volum.",

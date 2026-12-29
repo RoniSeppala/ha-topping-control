@@ -158,6 +158,21 @@
         "exportFailed": "Profil tidak dapat dieksport.",
         "fileFailed": "Fail ini tidak boleh digunakan. Pilih fail teks yang mengandungi profil PEQ."
     },
+    "peqPreview": {
+        "start": "Pradengar perubahan",
+        "hint": "Anda mendengar perubahan sebelum ia disimpan. Peranti disenyapkan seketika apabila pradengar bermula.",
+        "starting": "Pradengar sedang bermula. Peranti disenyapkan sehingga pradengar sedia.",
+        "playing": "Pradengar, belum disimpan: anda mendengar perubahan yang belum ada dalam profil.",
+        "save": "Simpan",
+        "cancel": "Batal",
+        "ending": "Pradengar sedang ditamatkan.",
+        "saved": "Perubahan telah disimpan dalam profil.",
+        "ended": "Pradengar sudah tamat. Perubahannya tidak disimpan.",
+        "check": "Pradengar sudah tamat, dan profil yang disimpan mungkin juga sudah berubah. Semak penapis profil tersebut.",
+        "lost": "Sambungan terputus semasa pradengar. Perubahannya tidak disimpan.",
+        "other": "Program lain sedang memainkan pradengar PEQ, jadi anda tidak mendengar profil yang disimpan. PEQ boleh diubah selepas pradengar tersebut tamat.",
+        "own": "Pradengar PEQ masih dimainkan, jadi anda tidak mendengar profil yang disimpan."
+    },
     "inputLevel": {
         "title": "Aras input",
         "hint": "Isyarat sebelum PEQ, senyap dan kelantangan.",

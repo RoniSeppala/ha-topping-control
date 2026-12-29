@@ -7,6 +7,7 @@ import { type Mark, renderCurve } from "./curve-view";
 import { type EntityRole, withValue } from "./entities";
 import { describeNotice } from "./notice";
 import { levelAt } from "./peq-curve";
+import { type PreviewEnd, PeqPreview } from "./peq-preview";
 import {
     type Channel,
     type ChannelChoice,
@@ -118,13 +119,21 @@ export class PeqEditor {
     /** The edits whose calls have not ended yet, oldest first. */
     private _pending: Edit[] = [];
     private _message: Message | undefined;
+    /** That the stored profile may have changed. The error of an earlier action must not hide it. */
+    private _warning: Message | undefined;
     /** What the switch or the list of types was about when the user took it. */
     private _aim: Aim | undefined;
     private _timer: ReturnType<typeof setTimeout> | undefined;
     private readonly _host: EditorHost;
+    /** What is heard instead of the profile, while this card plays a preview. */
+    private readonly _preview: PeqPreview;
 
     constructor(host: EditorHost) {
         this._host = host;
+        this._preview = new PeqPreview(
+            () => this._host.requestUpdate(),
+            (end) => this._endPreview(end),
+        );
     }
 
     /** Forget everything, for another device. */
@@ -138,6 +147,13 @@ export class PeqEditor {
         this._number = 1;
         this._pending = [];
         this._message = undefined;
+        this._preview.close();
+    }
+
+    /** Nobody sees the editor any more, so a preview ends too. */
+    close(): void {
+        this.letGo();
+        this._preview.close();
     }
 
     /** Allow no change for now, and drop what is not sent yet. */
@@ -200,8 +216,15 @@ export class PeqEditor {
         return withValueOrUnknown(this._host.entity("peqBoost"))?.attributes;
     }
 
+    /** What the editor changes: the stored filters, or those of the preview. */
     private get _reported(): PeqSlot | undefined {
-        return readSlot(this._attributes);
+        const attributes = this._attributes;
+        return readSlot(attributes && { ...attributes, ...this._preview.heard });
+    }
+
+    /** Whether this card plays a preview, or starts or ends one. */
+    get previews(): boolean {
+        return this._preview.phase !== undefined;
     }
 
     private get _limits(): Limits | undefined {
@@ -247,7 +270,17 @@ export class PeqEditor {
 
     /** Why nothing can be changed, or nothing if it can. */
     reason(): string | undefined {
-        return this.cause() ?? (this.locked ? text.unconfirmed : undefined);
+        const { phase } = this._preview;
+        return (
+            this.cause() ??
+            (phase === "starting"
+                ? text.peqPreview.starting
+                : phase === "ending"
+                  ? text.peqPreview.ending
+                  : this.locked
+                    ? text.unconfirmed
+                    : undefined)
+        );
     }
 
     /** The same without the lock. */
@@ -267,6 +300,13 @@ export class PeqEditor {
         }
         if (this._attributes && !this._limits) {
             return text.peqEditor.outdated;
+        }
+        const preview = this._attributes?.["preview"];
+        if (preview === "other") {
+            return text.peqPreview.other;
+        }
+        if (preview === "own" && !this.previews) {
+            return text.peqPreview.own;
         }
         return this._reported ? undefined : text.peqEditor.unknown;
     }
@@ -381,17 +421,22 @@ export class PeqEditor {
         this._hold?.own.push(edit);
         this._aim?.own.push(edit);
         const { slot, channel, number } = edit;
+        const target = { channel, ...(number > 0 && { filter: number }) };
         try {
-            await hass.callService(
-                "topping_control",
-                number === 0 ? "set_peq_preamp" : "set_peq_filter",
-                { slot, channel, ...(number > 0 && { filter: number }), ...changes },
-                { entity_id: id },
-            );
+            if (this.previews) {
+                await this._preview.change(hass, { ...target, ...changes });
+            } else {
+                await hass.callService(
+                    "topping_control",
+                    number === 0 ? "set_peq_preamp" : "set_peq_filter",
+                    { slot, ...target, ...changes },
+                    { entity_id: id },
+                );
+            }
         } catch (error) {
             if (this._pending === pending) {
                 // Home Assistant shows it too, but maybe behind the dialog.
-                this._message = new ErrorMessage(this._host, error, () => text.peqEditor.failed).read;
+                this._explain(error);
             }
             remove(this._hold?.own, edit);
             remove(this._aim?.own, edit);
@@ -399,6 +444,80 @@ export class PeqEditor {
             remove(pending, edit);
             this._host.requestUpdate();
         }
+    }
+
+    private _explain(error: unknown): void {
+        if (this._isWarned) {
+            return;
+        }
+        this._message = new ErrorMessage(this._host, error, () => text.peqEditor.failed).read;
+    }
+
+    // The preview
+
+    /** Whether the device can play one now. Over Bluetooth, the sensor does not say so. */
+    private get _canPreview(): boolean {
+        return (
+            this._attributes?.["preview"] === "off" &&
+            this._host.hass()?.connection !== undefined &&
+            this._host.entity("peqControl")?.state === "on"
+        );
+    }
+
+    private async _startPreview(): Promise<void> {
+        const hass = this._host.hass();
+        const id = this._host.entity("peqBoost")?.entity_id;
+        if (!hass || id === undefined || this.reason() !== undefined || this.busy || !this._canPreview) {
+            return;
+        }
+        this._drop();
+        this._message = undefined;
+        try {
+            await this._preview.start(hass, id);
+        } catch (error) {
+            this._explain(error);
+        }
+        this._host.requestUpdate();
+    }
+
+    private async _finishPreview(action: "save" | "cancel", event: Event): Promise<void> {
+        const hass = this._host.hass();
+        if (!hass || this._preview.phase !== "playing" || this.busy) {
+            return;
+        }
+        const button = event.currentTarget as HTMLElement;
+        const first = button.parentElement?.querySelector<HTMLElement>(".preview-toggle");
+        const root = button.getRootNode() as unknown as DocumentOrShadowRoot;
+        const hadFocus = root.activeElement === button;
+        this._drop();
+        this._message = undefined;
+        try {
+            await this._preview.finish(hass, action);
+            if (!this._isWarned) {
+                this._message = action === "save" ? () => text.peqPreview.saved : undefined;
+            }
+        } catch (error) {
+            this._explain(error);
+        }
+        await this._host.requestUpdate();
+        if (hadFocus && !button.isConnected && !root.activeElement) {
+            // Save is gone now.
+            first?.focus();
+        }
+    }
+
+    private get _isWarned(): boolean {
+        return this._message !== undefined && this._message === this._warning;
+    }
+
+    /** Something else than the buttons has ended the preview. */
+    private _endPreview(end: PreviewEnd): void {
+        this._drop();
+        this._message = () => {
+            const { lost, check, ended } = text.peqPreview;
+            return { connection: lost, check, other: ended }[end];
+        };
+        this._warning = end === "check" ? this._message : undefined;
     }
 
     private _refusal(limits: Limits): string {
@@ -726,7 +845,7 @@ export class PeqEditor {
             ${slot && limits
                 ? html`${this._renderChannels(slot)} ${this._renderFilters(slot)}
                   ${this._renderFilter(slot, limits, reason === undefined)}
-                  ${this._renderBoost(slot, limits)}`
+                  ${this._renderBoost(slot, limits)} ${this._renderPreview(reason === undefined)}`
                 : nothing}
             ${this.renderStatus(
                 reason !== undefined && (ownReason || !this._isNotice(reason)) ? reason : undefined,
@@ -737,7 +856,15 @@ export class PeqEditor {
     /** Whether the card explains it below everything else. */
     private _isNotice(reason: string): boolean {
         return !(
-            [text.peqEditor.dacMode, text.peqEditor.outdated, text.peqEditor.unknown] as string[]
+            [
+                text.peqEditor.dacMode,
+                text.peqEditor.outdated,
+                text.peqEditor.unknown,
+                text.peqPreview.starting,
+                text.peqPreview.ending,
+                text.peqPreview.other,
+                text.peqPreview.own,
+            ] as string[]
         ).includes(reason);
     }
 
@@ -746,6 +873,43 @@ export class PeqEditor {
         const shown = reason ?? this._message?.() ?? (this.busy ? text.unconfirmed : undefined);
         return html`<div class="editor-status" role="status" aria-live="polite">
             ${shown ? html`<p>${shown}</p>` : nothing}
+        </div>`;
+    }
+
+    /** The button stays the same one, so that it keeps the focus. */
+    private _renderPreview(usable: boolean): TemplateResult | typeof nothing {
+        const { phase } = this._preview;
+        if (!phase && !this._canPreview) {
+            return nothing;
+        }
+        const playing = phase === "playing";
+        const off = !usable || this.busy ? "true" : "false";
+        return html`<div class="preview ${phase ? "is-on" : ""}">
+            <p class="subtitle">${phase ? nothing : text.peqPreview.hint}</p>
+            <div role="status">
+                ${playing ? html`<p class="preview-state">${text.peqPreview.playing}</p>` : nothing}
+            </div>
+            <div class="profile-buttons">
+                <button
+                    type="button"
+                    class="profile-button preview-toggle"
+                    aria-disabled=${off}
+                    @click=${(event: Event) =>
+                        phase ? this._finishPreview("cancel", event) : this._startPreview()}
+                >
+                    ${phase ? text.peqPreview.cancel : text.peqPreview.start}
+                </button>
+                ${phase === "playing" || phase === "ending"
+                    ? html`<button
+                          type="button"
+                          class="profile-button main preview-save"
+                          aria-disabled=${off}
+                          @click=${(event: Event) => this._finishPreview("save", event)}
+                      >
+                          ${text.peqPreview.save}
+                      </button>`
+                    : nothing}
+            </div>
         </div>`;
     }
 

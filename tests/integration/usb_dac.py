@@ -108,14 +108,17 @@ BEFORE: dict[str, tuple[str | tuple[int, int, int], ...]] = {
 SERIAL = b"INVENTED-KLMNOPQRST".ljust(48, b"\0")
 OTHER_SERIAL = b"INVENTED-9876543210".ljust(48, b"\0")
 EMPTY = bytes(16)
-PEQ_REGISTERS = frozenset(
+# Eleven filters with five values for each channel, and the preamp. The device needs all
+# of them for a preview (inferred).
+PROFILE_VALUES = frozenset(
     {
-        *(0x1120, 0x110B, 0x110C, 0x110D, 0x110E, 0x7132, 0x7134),
-        # Ten filters with five values for each channel, and the preamp.
-        *(256 * band + sub for band in range(0x91, 0x9B) for sub in range(1, 11)),
+        *(256 * band + sub for band in range(0x91, 0x9C) for sub in range(1, 11)),
         *range(0x9C01, 0x9C05),
     }
 )
+PEQ_REGISTERS = PROFILE_VALUES | {
+    *(0x1120, 0x110B, 0x110C, 0x110D, 0x110E, 0x7132, 0x7134, 0x7137)
+}
 # The real device sends a report every 2 ms, so a program has read the old ones long
 # before 63 are waiting. This one is faster, and waits for the program instead.
 BURST = 30
@@ -123,6 +126,19 @@ BURST = 30
 GET_PROFILES, PROFILES, ACTIVE, SELECT = 0x1120, 0x1106, 0x1206, 0x110E
 ADD, RENAME_INDEX, RENAME_NAME = 0x110B, 0x110C, 0x110D
 PEQ_ON, HEARTBEAT = 0x7132, 0x7134
+# The preview, as verified. That the filters of an earlier one remain in it is an
+# assumption for the worst case.
+PREVIEW = 0x7137
+# Verified: how long a preview lasts whose start is not repeated, in seconds.
+START_ALONE = 2.04
+# Verified: how long after the second start the device reports that it has accepted it, in
+# two parts.
+ACCEPTED_AFTER = (0.02, 0.09)
+# Verified: how long after these the end of a preview is reported.
+ENDED_BY_PEQ = 0.086
+ENDED_BY_SLOT = 0.142
+ENDED_BY_STANDBY = 2.7
+ASK_PREVIEW = bytes.fromhex("00 22 33 10 01 01 71 37 00 00 00 00 00 00 66 77 00")
 UNITY = 2**25
 # Recorded: how long after the last echo the active profile is reported, in seconds,
 # and the time between two reports of an upload (627 in 1.53 s).
@@ -288,8 +304,47 @@ class UsbDac:
         # made it, the real device did not do that in 6 of 6 cases.
         self.reports_selected = True
         self.heartbeats = 0
+        # The preview: its three numbers, and the filters that are heard instead of the
+        # active profile.
+        self.preview = (0, 0, 0)
+        self.scratch = profile("", (1, 1, 60, 120, 7070))
+        self.preview_parts: list[int] = []
+        self.preview_questions = 0
+        # What was written since the first start.
+        self.filled: set[int] = set()
+        # Ends a preview that was not started twice, with all values in between.
+        self.alone: asyncio.TimerHandle | None = None
+        # Whether the preview has turned the PEQ on.
+        self.turned_on = False
+        # Replaces the answer to the question for a preview.
+        self.on_ask_preview: Callable[[], None] = self.report_preview
 
     # What happens at the device
+
+    @property
+    def previewing(self) -> bool:
+        return self.preview[0] >> 24 == 1
+
+    @property
+    def heard(self) -> list[int]:
+        """Return the preamps and filters that are heard."""
+        return (self.scratch if self.previewing else self.profiles[self.active])[4:]
+
+    def report_preview(self) -> None:
+        self.send(*self.preview_reports())
+
+    def preview_reports(self) -> list[bytes]:
+        """Describe the preview, with the slot that is active now if nothing plays."""
+        word, *marks = self.preview
+        if not self.previewing:
+            word = self.active << 8
+        return [report(PREVIEW, item, 3, at) for at, item in enumerate((word, *marks))]
+
+    def play_foreign(self, *filters: tuple[int, int, int, int, int]) -> None:
+        """Let another program play a preview."""
+        self.scratch = profile("", *filters)
+        self.preview = (0x01020000 | self.active << 8, 0x11111111, 0x22222222)
+        self.report_preview()
 
     def change(self, field: str, value: int) -> None:
         """Do what was recorded: change a setting, and report in the same order."""
@@ -313,6 +368,8 @@ class UsbDac:
         if field == "is_on":
             self.send(report(0x1114, 1 - value, index=1))
             self.report_setting("is_on")
+            if not value:
+                self.end_later(ENDED_BY_STANDBY)
             if value and not old:
                 # Not reported.
                 self.settings["is_mute"] = 0
@@ -411,6 +468,69 @@ class UsbDac:
             if not self.uploading:
                 self.queued = 0
 
+    def end_preview(self) -> list[bytes]:
+        """End a preview that plays, and return what the device reports then.
+
+        Verified for an end by a program and by the device itself. What it only holds is
+        dropped.
+        """
+        if not self.previewing:
+            return self.preview_reports()
+        self.preview = (0, 0, 0)
+        self.held.clear()
+        if self.turned_on:
+            self.turned_on = False
+            self.peq_on = 0
+        return [report(ACTIVE, self.active, index=1), *self.after_preview_change()]
+
+    def after_preview_change(self) -> list[bytes]:
+        return [
+            # The value was not recorded.
+            report(0x1112, 0),
+            report(0x1204, 0xC0 + self.peq_on, index=1),
+            report(PEQ_ON, self.peq_on),
+            *(report(PREVIEW, item, 3, at) for at, item in enumerate(self.preview)),
+        ]
+
+    def start_preview(self, numbers: tuple[int, int, int]) -> None:
+        """Start a preview, which lasts only if this is done twice.
+
+        Verified: with 104 values in between, the device only repeats the second start,
+        and ends the preview as if there had been none. With 114 it accepts it. Seen
+        once: a start turns the PEQ on, and the end turns it off again.
+        """
+        if not self.peq_on:
+            self.peq_on = 1
+            self.turned_on = True
+        again, self.preview = self.preview == numbers, numbers
+        if again and not self.filled >= PROFILE_VALUES:
+            self.report_preview()
+            return
+        if self.alone is not None:
+            self.alone.cancel()
+            self.alone = None
+        if again:
+            first, *others = self.after_preview_change()
+            self.later(ACCEPTED_AFTER[0], self.send, first)
+
+            def accepted() -> None:
+                # Otherwise the reports of the end have come instead.
+                if self.preview == numbers:
+                    self.send(*others)
+
+            self.later(ACCEPTED_AFTER[1], accepted)
+            return
+        self.filled = set()
+        self.send(report(PEQ_ON, self.peq_on), *self.preview_reports())
+
+        def end() -> None:
+            self.alone = None
+            if self.preview == numbers:
+                self.send(*self.end_preview())
+
+        self.alone = self.ports.loop.call_later(START_ALONE, end)
+        self.timers.append(self.alone)
+
     def stores(self) -> bool:
         """Whether a value that is written now is stored. It is reported in any case."""
         if not self.uploading:
@@ -445,10 +565,17 @@ class UsbDac:
         return result
 
     def select(self, index: int) -> None:
-        """Select a profile, also for another program."""
+        """Select a profile, also for another program, which ends a preview."""
         self.active = index
         active = [report(ACTIVE, index, index=1)] if self.reports_selected else []
         self.send(report(SELECT, index), *active, report(PEQ_ON, self.peq_on), *active)
+        self.end_later(ENDED_BY_SLOT)
+
+    def end_later(self, delay: float) -> None:
+        """End a preview because of something else. The report comes later."""
+        if self.previewing:
+            reports = self.end_preview()
+            self.later(delay, lambda: self.send(*reports))
 
     def change_peq(self, register: int, value: int, count: int, index: int) -> None:
         """Do what was recorded for a write to a register of the PEQ."""
@@ -458,9 +585,26 @@ class UsbDac:
         elif register == HEARTBEAT:
             assert value == 1
             self.heartbeats += 1
+        elif register == PREVIEW:
+            assert count == 3
+            if index == 0:
+                self.preview_parts = []
+            assert index == len(self.preview_parts)
+            self.preview_parts.append(value & 0xFFFFFFFF)
+            if len(self.preview_parts) == 3:
+                word, one, two = self.preview_parts
+                assert word == 0 == one == two or (
+                    word & 0xFF == 0 and word >> 16 == 0x0102
+                )
+                if word == 0:
+                    self.send(*self.end_preview())
+                else:
+                    self.start_preview((word, one, two))
         elif register == PEQ_ON:
             self.peq_on = value
+            self.turned_on = False
             self.send(report(0x1204, 0xC0 + value, index=1), report(PEQ_ON, value))
+            self.end_later(ENDED_BY_PEQ)
         elif register == SELECT:
             self.select(value)
         elif register == RENAME_INDEX:
@@ -500,6 +644,8 @@ class UsbDac:
         self.send(report(register, value))
         if not self.stores():
             return
+        if self.previewing:
+            self.filled.add(register)
         self.held[register] = value
         if register > 0x9C00:
             if register % 2:
@@ -519,7 +665,7 @@ class UsbDac:
             if not self.effective:
                 continue
             place, kind = place_of(item)
-            numbers = self.profiles[self.active]
+            numbers = self.scratch if self.previewing else self.profiles[self.active]
             shift = {"on": 0, "type": 8, "gain": 16}.get(kind)
             if shift is None:
                 numbers[place] = new
@@ -633,13 +779,20 @@ class UsbDac:
             self.programs.pop(ours).put_nowait(None)
             self.ports.loop.remove_reader(ours)
             return
-        self.written.append(data)
+        if data == ASK_PREVIEW:
+            # Apart from the rest, because every reading of the profiles adds one.
+            self.preview_questions += 1
+        else:
+            self.written.append(data)
         self.receive(data)
 
     def receive(self, data: bytes) -> None:
         """Accept only the request and the changes with the recorded form."""
         if data == REQUEST:
             self.on_request()
+            return
+        if data == ASK_PREVIEW:
+            self.on_ask_preview()
             return
         assert len(data) == 17
         register, value = struct.unpack(">Hi", data[6:12])
@@ -648,7 +801,7 @@ class UsbDac:
             assert data == write_frame(register, value, count, index)
             # Never written: delete a profile, and select one channel.
             assert register in PEQ_REGISTERS
-            if register not in (ADD, RENAME_NAME):
+            if register not in (ADD, RENAME_NAME, PREVIEW):
                 assert (count, index) == (1, 1)
             self.change_peq(register, value, count, index)
             return

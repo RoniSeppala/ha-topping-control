@@ -532,3 +532,24 @@ On 29 December 2026 the DX5 II (firmware V2.63) was measured with a test program
 At the end the seven profiles of the maintainer and all settings except volume and mute were the same as at the start. The device was left muted at -90 dB instead of unmuted at -95 dB, and the test profile was still there. The display was not compared.
 
 **Limits:** one device, one firmware, one computer and one proxy, and only quiet levels. Not tested: Home Assistant, what a preview sounds like, and a preview during a pulled cable, a power cut, a change of the USB mode, input or output, a scene, or a turn of the knob.
+
+### PEQ preview of the integration (#269)
+
+On 29 December 2026 the preview was tested with the same DX5 II (firmware V2.63) over USB, muted or at -90 dB, with Home Assistant 2026.12.4 and a test profile. No other profile changed.
+
+| Test | Result |
+| --- | --- |
+| Start with 104 values, without the eleventh filter (revision `fe40f83`) | **Failed, 4 of 4.** The integration reported that the preview was playing, but the device had not accepted the second start. It ended each preview about 2.04 s after the first start |
+| The same with the eleventh filter, off, so 114 values (a trial change of that revision) | Pass, twice, once muted and once unmuted: start, 5 changes, cancel, start, 5 changes, save. Only the test profile changed |
+| Changes in the card on a phone (the trial change, as in all rows below) | Pass. After **Cancel** the card showed the stored value again, and no stored value differed. After **Save** exactly the one changed value was stored |
+| USB cable pulled during a change | The card was told that the connection was lost and that the profile may have been changed. Bluetooth took over after 4.8 s and refused a PEQ change. With the cable in again, the preview was ended, and no stored profile differed |
+| Knob turned during a preview, between -91.5 and -90 dB | The preview went on, and changes still worked |
+| Another slot, PEQ off, card closed, browser closed | Each ended the preview. Volume and mute did not |
+| A second card, and a stored change, during a preview | Refused |
+| Standby soon after a change | Ended after 3.6 s, and no stored profile differed. The level was the same after waking |
+| A gain of +3 dB with a **Maximum PEQ boost** of 0 dB | Refused. Nothing was sent, and the preview went on |
+| No sign of the card | Ended 30 s after the last one. With a sign every 10 s it still played after 40 s |
+| Home Assistant killed during a preview | The device went on playing it. It was ended after the restart, 16 s after the kill, and no stored profile differed |
+| Times | A start took 3.6 s muted and 4.8 s unmuted. The second start came 0.84 s after the first, and the unmute 0.57 s after that. A change took 0.13 s on average and 0.15 s at most |
+
+After that, the integration was changed to wait until the device has accepted the second start. **That final code** (revision `2f694e8`) passed the test of the second row again with the device and Home Assistant 2027.1.0.dev202612290223, muted and unmuted, with the same times. Standby soon after a change passed again, too. The other rows were not repeated with it. Not tested: what a preview sounds like, a power cut, a change of the USB mode, input or output, scenes, new and renamed profiles, and a preview of a second program.

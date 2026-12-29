@@ -94,6 +94,12 @@ for (const colorScheme of ["light", "dark"] as const) {
         });
         await expect(card.locator(".curve .second")).toHaveCount(1);
         await picture(page, card, `peq-channels-${colorScheme}`);
+        await setStates(page, { "sensor.peq_boost": [BOOST, { ...ATTRIBUTES, preview: "off" }] });
+        await card.locator(".preview-toggle").click();
+        await expect(card.locator(".preview-state")).toBeVisible();
+        await picture(page, card, `peq-preview-${colorScheme}`);
+        await card.locator(".preview-toggle").click();
+        await expect(card.locator(".preview-state")).toHaveCount(0);
         for (const kind of ["new", "load"]) {
             await card.locator(`.profile-${kind}`).click();
             await picture(page, card, `peq-profile-${kind}-${colorScheme}`);
@@ -113,6 +119,41 @@ for (const colorScheme of ["light", "dark"] as const) {
             await page.screenshot({ path: `screenshots/dialog-${width}-${colorScheme}.png` });
             expect(await widerThan(large.locator("dialog"))).toBeLessThanOrEqual(0);
         }
+    });
+}
+
+for (const type of [PEQ, LARGE]) {
+    test(`previews changes with the keyboard: ${type}`, async ({ page }) => {
+        const fake = await fakeEditor(page);
+        const seen = watch(page);
+        const card = await openCard(page, type);
+        await setStates(page, { "sensor.peq_boost": [BOOST, { ...ATTRIBUTES, preview: "off" }] });
+        if (type !== PEQ) {
+            await card.locator(".open-editor").click();
+        }
+        const toggle = card.locator(".preview-toggle");
+        await expect(toggle).toHaveText("Preview changes");
+        await toggle.focus();
+        await page.keyboard.press("Enter");
+        await expect(card.locator(".preview-state")).toContainText("not stored");
+        await expect(toggle).toHaveText("Cancel");
+        await expect(toggle).toBeFocused();
+        await card.locator(".filters .preamp").click();
+        await card.locator(".gain .exact").fill("-5");
+        await card.locator(".gain .exact").press("Enter");
+        await expect.poll(() => fake.preview.length).toBe(2);
+        await card.locator(".preview").getByRole("button", { name: "Save" }).focus();
+        await page.keyboard.press("Enter");
+        await expect(toggle).toHaveText("Preview changes");
+        await expect(toggle).toBeFocused();
+        expect(fake.preview).toEqual([
+            { type: "topping_control/preview_peq" },
+            { type: "topping_control/change_peq_preview", channel: "both", gain: -5 },
+            { type: "topping_control/peq_preview", action: "save" },
+        ]);
+        // Nothing is stored by the card itself.
+        expect(fake.calls).toEqual([]);
+        expect(seen.errors).toEqual([]);
     });
 }
 

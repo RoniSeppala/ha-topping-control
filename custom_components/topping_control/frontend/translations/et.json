@@ -158,6 +158,21 @@
         "exportFailed": "Profiili ei saanud eksportida.",
         "fileFailed": "Seda faili ei saa kasutada. Vali tekstifail, milles on PEQ profiil."
     },
+    "peqPreview": {
+        "start": "Kuula muudatusi",
+        "hint": "Kuuled muudatusi enne nende salvestamist. Eelkuulamise alguses vaigistatakse seade hetkeks.",
+        "starting": "Eelkuulamine algab. Seade on vaigistatud, kuni see on valmis.",
+        "playing": "Eelkuulamine, salvestamata: kuuled muudatusi, mida profiilis veel pole.",
+        "save": "Salvesta",
+        "cancel": "Loobu",
+        "ending": "Eelkuulamine lõpeb.",
+        "saved": "Muudatused salvestati profiili.",
+        "ended": "Eelkuulamine on lõppenud. Selle muudatusi ei salvestatud.",
+        "check": "Eelkuulamine on lõppenud ja ka salvestatud profiil võib olla muutunud. Kontrolli selle filtreid.",
+        "lost": "Ühendus katkes eelkuulamise ajal. Selle muudatusi ei salvestatud.",
+        "other": "Teine programm mängib PEQ eelkuulamist, seega sa ei kuule salvestatud profiili. PEQ-d saab muuta pärast selle eelkuulamise lõppu.",
+        "own": "PEQ eelkuulamine käib veel, seega sa ei kuule salvestatud profiili."
+    },
     "inputLevel": {
         "title": "Sisendi tase",
         "hint": "Signaal enne PEQ-d, vaigistust ja helitugevust.",

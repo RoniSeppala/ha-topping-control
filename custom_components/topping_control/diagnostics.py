@@ -116,6 +116,7 @@ async def async_get_config_entry_diagnostics(
             "control_state": coordinator.control_state[0],
             "effective_volume_limit": coordinator.effective_volume_limit,
             "volume_target": coordinator.volume_target,
+            "peq_preview": coordinator.preview.state,
         }
 
     payload: dict[str, Any] = {

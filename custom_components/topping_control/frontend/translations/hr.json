@@ -158,6 +158,21 @@
         "exportFailed": "Profil nije bilo moguće izvesti.",
         "fileFailed": "Ova se datoteka ne može upotrijebiti. Odaberite tekstnu datoteku s PEQ profilom."
     },
+    "peqPreview": {
+        "start": "Poslušaj promjene",
+        "hint": "Promjene čujete prije nego što se spreme. Kada probno slušanje počne, zvuk uređaja nakratko se isključi.",
+        "starting": "Probno slušanje se pokreće. Zvuk uređaja isključen je dok ono ne bude spremno.",
+        "playing": "Probno slušanje, nije spremljeno: čujete promjene koje još nisu u profilu.",
+        "save": "Spremi",
+        "cancel": "Odustani",
+        "ending": "Probno slušanje završava.",
+        "saved": "Promjene su spremljene u profil.",
+        "ended": "Probno slušanje je završilo. Njegove promjene nisu spremljene.",
+        "check": "Probno slušanje je završilo, a možda je promijenjen i spremljeni profil. Provjerite njegove filtre.",
+        "lost": "Veza je izgubljena tijekom probnog slušanja. Njegove promjene nisu spremljene.",
+        "other": "Drugi program reproducira PEQ probno slušanje, pa ne čujete spremljeni profil. PEQ se može mijenjati nakon što to probno slušanje završi.",
+        "own": "PEQ probno slušanje još je u tijeku, pa ne čujete spremljeni profil."
+    },
     "inputLevel": {
         "title": "Ulazna razina",
         "hint": "Signal prije PEQ-a, isključenja zvuka i glasnoće.",

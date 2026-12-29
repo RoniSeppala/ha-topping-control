@@ -158,6 +158,21 @@
         "exportFailed": "It profyl koe net eksportearre wurde.",
         "fileFailed": "Dit bestân kin net brûkt wurde. Kies in tekstbestân mei in PEQ-profyl."
     },
+    "peqPreview": {
+        "start": "Feroarings foarharkje",
+        "hint": "Jo hearre feroarings foardat se bewarre wurde. It lûd fan it apparaat wurdt efkes dôve as it foarharkjen start.",
+        "starting": "It foarharkjen start. It lûd fan it apparaat is dôve oant it klear is.",
+        "playing": "Foarharkje, net bewarre: jo hearre feroarings dy’t noch net yn it profyl steane.",
+        "save": "Bewarje",
+        "cancel": "Annulearje",
+        "ending": "It foarharkjen wurdt beëinige.",
+        "saved": "De feroarings binne yn it profyl bewarre.",
+        "ended": "It foarharkjen is beëinige. De feroarings dêrfan binne net bewarre.",
+        "check": "It foarharkjen is beëinige, en it bewarre profyl kin ek feroare wêze. Kontrolearje de filters dêrfan.",
+        "lost": "De ferbining is ferbrutsen ûnder it foarharkjen. De feroarings dêrfan binne net bewarre.",
+        "other": "In oar programma spilet in PEQ-foarharkjen ôf, dus jo hearre it bewarre profyl net. De PEQ kin feroare wurde neidat dat foarharkjen beëinige is.",
+        "own": "Der spilet noch in PEQ-foarharkjen, dus jo hearre it bewarre profyl net."
+    },
     "inputLevel": {
         "title": "Yngongsnivo",
         "hint": "It sinjaal foar PEQ, dôvjen en folume.",

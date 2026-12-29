@@ -17,6 +17,7 @@ from typing import Any
 import pytest
 
 from custom_components.topping_control.control import validate_setting_context
+from custom_components.topping_control.peq import PreviewState
 from custom_components.topping_control.protocol import (
     CMD_CROSSFEED_CONVOLUTION,
     CMD_CROSSFEED_SIMPLE,
@@ -31,16 +32,20 @@ from custom_components.topping_control.usb_protocol import (
     CHANGES,
     COMMAND_REGISTERS,
     EMPTY_REPORT,
+    PREVIEW_REQUEST,
     STATUS_REQUEST,
     UNREPORTED,
     WRITABLE,
     Evidence,
+    PreviewReport,
     Record,
     SupersededReply,
     UsbDecoder,
     WriteReport,
+    build_preview,
     build_write,
     parse_report,
+    read_preview,
     serial_fingerprint,
 )
 
@@ -535,6 +540,9 @@ def test_only_some_registers_become_events() -> None:
             # Parts of a reply with the known value, levels and the request for them,
             # and the serial number.
             expected = None
+        elif register == 0x7137:
+            # A preview has three numbers, so this one means something unknown.
+            expected = PreviewReport(None)
         elif name:
             expected = StatusEvent(
                 name,
@@ -993,3 +1001,132 @@ def test_random_changes_never_give_an_old_status(seed: int) -> None:
         else:
             assert result == SupersededReply()
     assert 0 < accepted < 300
+
+
+# The preview of the PEQ
+
+
+def test_the_question_for_a_preview_as_recorded() -> None:
+    """Request 10 with one record, number 1, the value 0 and a checksum of 0."""
+    assert PREVIEW_REQUEST[1:] == (
+        b"\x22\x33\x10\x01\x01\x71\x37" + bytes(4) + bytes(2) + b"\x66\x77\x00"
+    )
+    assert PREVIEW_REQUEST[:1] == STATUS_REQUEST[:1]
+
+
+@pytest.mark.parametrize("slot", range(10))
+def test_the_numbers_of_a_preview(slot: int) -> None:
+    marks = (0x01020304, 0xFFFFFFFF)
+    started = build_preview(PreviewState(True, slot, marks, 2))
+    word = int(f"0102{slot:02x}00", 16)
+    ended = build_preview(PreviewState(False, slot, (0, 0)))
+    for frames, expected in (
+        (started, (word, *marks)),
+        # The end has no slot, whichever one is active.
+        (ended, (0, 0, 0)),
+    ):
+        # After the report number and the beginning: opcode, count, number, register.
+        assert [frame[3:8] for frame in frames] == [
+            bytes((0x20, 3, index, 0x71, 0x37)) for index in range(3)
+        ]
+        assert [int.from_bytes(frame[8:12], "big") for frame in frames] == [*expected]
+
+
+@pytest.mark.parametrize(
+    ("slot", "marks"), [(-1, (1, 1)), (10, (1, 1)), (0, (-1, 0)), (0, (0, 2**32))]
+)
+def test_a_preview_that_cannot_be_encoded(slot: int, marks: tuple[int, int]) -> None:
+    with pytest.raises(ProtocolError):
+        build_preview(PreviewState(True, slot, marks, 2))
+
+
+def test_the_recorded_answers_without_a_preview() -> None:
+    """The eighth slot was active, which is counted from 0. After an end it is 0."""
+    assert read_preview((0x00000700, 0, 0)) == PreviewState(False, 7, (0, 0))
+    assert read_preview((0, 0, 0)) == PreviewState(False, 0, (0, 0))
+
+
+def test_the_recorded_start_of_a_preview() -> None:
+    """With the first slot. The marks here are invented."""
+    assert read_preview((0x01020000, 5, 6)) == PreviewState(True, 0, (5, 6), 2)
+
+
+def test_the_source_of_a_preview() -> None:
+    """The cloud of the web tool is another source than an audition."""
+    assert read_preview((0x01010000, 5, 6)) == PreviewState(True, 0, (5, 6), 1)
+
+
+@pytest.mark.parametrize("word", [0x02000000, 0xFF000000, 0x01020A00, 0x01020001])
+def test_an_answer_with_another_meaning(word: int) -> None:
+    assert read_preview((word, 1, 2)) is None
+
+
+ACCEPTED = [(0x1112, 0, 1, 1), (0x1204, 0xC1, 1, 1), (0x7132, 1, 1, 0)]
+PROFILE = (0x1206, 0, 1, 1)
+STARTED = [(0x7137, value, 3, at) for at, value in enumerate((0x01020000, 5, 6))]
+ENDED = [(0x7137, 0, 3, at) for at in range(3)]
+
+
+@pytest.mark.parametrize(
+    ("reports", "accepted"),
+    [
+        # As recorded: the second start, and only its repetition by the device.
+        ([*ACCEPTED, *STARTED], [True]),
+        (STARTED, [False]),
+        # An answer that follows says nothing about it.
+        ([*ACCEPTED, *STARTED, *STARTED], [True, False]),
+        # The end, also if the state in its last report were one of a new start.
+        ([PROFILE, *ACCEPTED, *ENDED], [False]),
+        ([PROFILE, *ACCEPTED, *STARTED], [False]),
+        ([ACCEPTED[0], PROFILE, *ACCEPTED[1:], *STARTED], [False]),
+        ([*ACCEPTED, *ENDED], [False]),
+        # A part of it.
+        ([ACCEPTED[0], *STARTED], [False]),
+        ([*ACCEPTED[1:], *STARTED], [False]),
+        ([*ACCEPTED[:1:-1], *ACCEPTED[1::-1], *STARTED], [False]),
+        ([*ACCEPTED, *STARTED[:2]], []),
+    ],
+)
+def test_whether_a_repeated_start_was_accepted(
+    reports: list[tuple[int, int, int, int]], accepted: list[bool]
+) -> None:
+    decoder = UsbDecoder()
+    messages = [decoder.feed(report(*item)) for item in reports]
+    found = [item for item in messages if isinstance(item, PreviewReport)]
+    assert [item.accepted for item in found] == accepted
+
+
+def test_the_eleventh_filter_of_a_preview_is_not_held() -> None:
+    """No edit could replace it. What has a gain is another matter."""
+    decoder = UsbDecoder()
+    decoder.fills_preview = True
+    for side in (0, 5):
+        for sub, value in ((1, 1), (2, 632), (3, 0), (4, 7070)):
+            decoder.feed(report(0x9B00 + side + sub, value))
+    assert decoder.held == set()
+    decoder.feed(report(0x9B03, 120))
+    assert decoder.held == {(0x9B, 0)}
+
+
+def test_a_gap_before_the_reports_of_a_start() -> None:
+    """What tells an end from a start may have been in it."""
+    decoder = UsbDecoder()
+    decoder.note_gap()
+    messages = [decoder.feed(report(*item)) for item in [*ACCEPTED, *STARTED]]
+    assert messages[-1] == PreviewReport(PreviewState(True, 0, (5, 6), 2))
+
+
+def test_only_a_whole_answer_counts() -> None:
+    def read(*places: tuple[int, int]) -> list[object]:
+        reports = [report(0x7137, number, 3, index) for index, number in places]
+        return feed(UsbDecoder(), reports)
+
+    whole = [(0, 0x01020300), (1, 5), (2, 6)]
+    expected = [PreviewReport(PreviewState(True, 3, (5, 6), 2))]
+    assert read(*whole) == expected
+    for missing in range(3):
+        assert read(*whole[:missing], *whole[missing + 1 :]) == []
+        assert read(*whole[:missing], *whole[missing + 1 :], *whole) == expected
+    # A second beginning replaces the first one.
+    assert read(whole[0], *whole) == expected
+    assert UsbDecoder().feed(report(0x7137, 0)) == PreviewReport(None)

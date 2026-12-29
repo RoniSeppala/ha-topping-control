@@ -158,6 +158,21 @@
         "exportFailed": "De Profil konnt net exportéiert ginn.",
         "fileFailed": "Dëse Fichier kann net benotzt ginn. Wiel eng Textdatei mat engem PEQ-Profil."
     },
+    "peqPreview": {
+        "start": "Ännerunge virlauschteren",
+        "hint": "Du héiers Ännerungen, ier se gespäichert ginn. Den Apparat gëtt kuerz stommgeschalt, wann d’Virlauschteren ufänkt.",
+        "starting": "D’Virlauschtere fänkt un. Den Apparat ass stommgeschalt, bis et prett ass.",
+        "playing": "Virlauschteren, net gespäichert: du héiers Ännerungen, déi nach net am Profil sinn.",
+        "save": "Späicheren",
+        "cancel": "Ofbriechen",
+        "ending": "D’Virlauschteren hält grad op.",
+        "saved": "D’Ännerunge goufen am Profil gespäichert.",
+        "ended": "D’Virlauschteren ass eriwwer. Seng Ännerunge goufen net gespäichert.",
+        "check": "D’Virlauschteren ass eriwwer, an de gespäicherte Profil ass vläicht och geännert ginn. Iwwerpréif seng Filteren.",
+        "lost": "D’Verbindung ass wärend dem Virlauschtere verluer gaangen. Seng Ännerunge goufen net gespäichert.",
+        "other": "En anert Programm spillt e PEQ-Virlauschteren of, dofir héiers du de gespäicherte Profil net. De PEQ kann geännert ginn, nodeems dat Virlauschteren eriwwer ass.",
+        "own": "E PEQ-Virlauschtere leeft nach, dofir héiers du de gespäicherte Profil net."
+    },
     "inputLevel": {
         "title": "Entréesniveau",
         "hint": "D’Signal virum PEQ, der Stommschaltung an der Lautstäerkt.",

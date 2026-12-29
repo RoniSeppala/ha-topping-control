@@ -158,6 +158,21 @@
         "exportFailed": "Profil sa nepodarilo exportovať.",
         "fileFailed": "Tento súbor sa nedá použiť. Vyberte textový súbor s profilom PEQ."
     },
+    "peqPreview": {
+        "start": "Vypočuť zmeny",
+        "hint": "Zmeny počujete ešte pred uložením. Pri spustení skúšobného posluchu sa zariadenie na chvíľu stlmí.",
+        "starting": "Skúšobný posluch sa spúšťa. Zariadenie je stlmené, kým nebude posluch pripravený.",
+        "playing": "Skúšobný posluch, neuložené: počujete zmeny, ktoré v profile ešte nie sú.",
+        "save": "Uložiť",
+        "cancel": "Zrušiť",
+        "ending": "Skúšobný posluch sa končí.",
+        "saved": "Zmeny boli uložené do profilu.",
+        "ended": "Skúšobný posluch sa skončil. Jeho zmeny neboli uložené.",
+        "check": "Skúšobný posluch sa skončil a mohol sa zmeniť aj uložený profil. Skontrolujte jeho filtre.",
+        "lost": "Počas skúšobného posluchu sa stratilo spojenie. Jeho zmeny neboli uložené.",
+        "other": "Iný program prehráva skúšobný posluch PEQ, takže nepočujete uložený profil. PEQ možno meniť, keď sa tento posluch skončí.",
+        "own": "Skúšobný posluch PEQ sa stále prehráva, takže nepočujete uložený profil."
+    },
     "inputLevel": {
         "title": "Vstupná úroveň",
         "hint": "Signál pred PEQ, stlmením a hlasitosťou.",

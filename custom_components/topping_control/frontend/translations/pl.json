@@ -158,6 +158,21 @@
         "exportFailed": "Nie udało się wyeksportować profilu.",
         "fileFailed": "Nie można użyć tego pliku. Wybierz plik tekstowy z profilem PEQ."
     },
+    "peqPreview": {
+        "start": "Odsłuchaj zmiany",
+        "hint": "Słyszysz zmiany, zanim zostaną zapisane. Gdy odsłuch się zaczyna, urządzenie zostaje na chwilę wyciszone.",
+        "starting": "Odsłuch się uruchamia. Urządzenie jest wyciszone, dopóki odsłuch nie będzie gotowy.",
+        "playing": "Odsłuch, niezapisany: słyszysz zmiany, których jeszcze nie ma w profilu.",
+        "save": "Zapisz",
+        "cancel": "Anuluj",
+        "ending": "Odsłuch się kończy.",
+        "saved": "Zmiany zostały zapisane w profilu.",
+        "ended": "Odsłuch się zakończył. Jego zmiany nie zostały zapisane.",
+        "check": "Odsłuch się zakończył i zapisany profil też mógł zostać zmieniony. Sprawdź jego filtry.",
+        "lost": "Połączenie zostało utracone podczas odsłuchu. Jego zmiany nie zostały zapisane.",
+        "other": "Inny program odtwarza odsłuch PEQ, więc nie słyszysz zapisanego profilu. PEQ można zmieniać po zakończeniu tamtego odsłuchu.",
+        "own": "Odsłuch PEQ nadal trwa, więc nie słyszysz zapisanego profilu."
+    },
     "inputLevel": {
         "title": "Poziom wejściowy",
         "hint": "Sygnał przed PEQ, wyciszeniem i regulacją głośności.",
