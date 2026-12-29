@@ -510,3 +510,25 @@ At the end of the measurements the volume was at -95.5 dB, and no other setting 
 The highest level reported was -85.0 dB. No mute, input, output or gain change was reported. At the end the maintainer set the start level of -97 dB with the knob.
 
 **Limits:** one DAC, one computer, one phone, and only quiet levels. Not measured: audible clicks, levels above -85 dB, a finger in Firefox or Safari, and the return to USB after the cable was plugged in, because the access of the test installation to the DAC ended with the unplugging.
+
+### PEQ preview and the rate of volume changes (#269, #303, #304)
+
+On 29 December 2026 the DX5 II (firmware V2.63) was measured with a test program, over its USB port, a local Bluetooth adapter and an ESP32 as ESPHome proxy. **Home Assistant did not run**, so nothing here says how the integration behaves. USB input, HPA BAL, low gain, headphones and outputs disconnected, levels of -99 to -90 dB, and muted at -90 dB for the previews.
+
+**Supervision:** the maintainer supervised the first part, with the volume, the knob, the changes at the DAC and the recording of the web tool. They authorised the rest, most of the previews, without being present. The [guide](hardware-testing.md#prepare-the-isolated-test-device) requires supervision for new revisions of the integration, and none was tested here. The device was isolated as the guide describes. The program allowed only the intended commands and stopped at anything unexpected.
+
+| Test | Result |
+| --- | --- |
+| Volume changes over the adapter and the proxy, 100 on each | All answered in order, and the last level was right. [Times](bluetooth.md#rate-of-volume-changes): 134 ms (median) through the adapter and 626 ms through the proxy, when each change waited for the reply |
+| Knob turned for 40 s while the program changed the volume over Bluetooth | 44 of 44 changes answered through the adapter, 30 of 30 through the proxy |
+| The same over USB | Of 46 changes, 8 were not reported with their own value within 1 s, because the knob had already moved on. The full status was complete each time |
+| Input and output changed at the DAC | Reported over USB and Bluetooth, with [other settings](usb-protocol.md#what-the-device-reports-after-a-change). One output that was selected for only 0.7 s was not reported over Bluetooth. The statuses were equal afterwards |
+| USB interface opened 20 times | 20 complete statuses, after 232 ms (median) and 354 ms at most |
+| Preview of TOPPING's web tool 1.19.0 | Recorded. It ran for 7.2 s and stored nothing |
+| Previews of the program on a test profile | [What starts and ends them](usb-protocol.md#peq-preview). The stored profiles stayed the same, except in the first run |
+
+**A mistake in the first run:** the preview had ended by itself after 2.04 s, because its second start frames were missing. The program went on and sent the values, and **they went into the stored test profile**. No other profile changed, and the test profile was put back. After that, the program checked before every value that the preview was still running.
+
+At the end all settings and the seven profiles of the maintainer were the same as at the start. Only two things were different, on purpose: the device was muted, and the test profile was still there. The display was not compared.
+
+**Limits:** one device, one firmware, one computer and one proxy, and only quiet levels. Not tested: Home Assistant, what a preview sounds like, and a preview during a pulled cable, a power cut, a change of the USB mode, input or output, a scene, or a turn of the knob.

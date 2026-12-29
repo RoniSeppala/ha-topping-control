@@ -75,6 +75,26 @@ Not tested: hours on one connection, long standby, other adapters and kernels, s
 
 `habluetooth` also loads values directly after connecting, for which the integration uses the wide range of 30 to 125 ms with a latency of 0. This does not make replies faster: in the test, the connection had 105 ms with a latency of 4 after the device had asked, until the shorter interval (`recorded`).
 
+### Rate of volume changes
+
+How fast the device answers volume changes was measured on 29 December 2026 for [#304](https://github.com/RoniSeppala/ha-topping-control/issues/304) (`verified (hardware)`). A script sent half-decibel steps between -99 and -95.5 dB and noted the time until each reply:
+
+| Connection | Next change | Changes | Median | 95 % | Changes per second |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Local adapter | After the reply | 40 | 134 ms | 181 ms | 7.3 |
+| | Every 0.2 s | 20 | 117 ms | 216 ms | |
+| | Every 0.1 s | 20 | 183 ms | 316 ms | 9.8 |
+| | After the reply, with the input level | 20 | 134 ms | 181 ms | |
+| ESPHome proxy | After the reply | 40 | 626 ms | 1189 ms | 1.6 |
+| | Every 0.2 s | 20 | 434 ms | 871 ms | |
+| | Every 0.1 s | 20 | 249 ms | 385 ms | 9.7 |
+| | After the reply, with the input level | 20 | 361 ms | 629 ms | 2.8 |
+
+- No change was lost, the replies came in order, and the last level was right.
+- **While the knob was turned** for 40 s, all changes were answered too: 44 through the adapter (median 141 ms, at most 455 ms) and 30 through the proxy (median 395 ms, at most 990 ms).
+- **Conditions:** one DX5 II with firmware V2.63, one adapter and one ESP32 as proxy, one connection each, and the Bluetooth client of the integration's libraries without Home Assistant. The [shorter interval](#shorter-connection-interval) was requested on both. In earlier tests, the device refused it through a proxy.
+- **Not tested:** Home Assistant, other adapters and proxies, a weak signal, and more than about 25 s without a break.
+
 ## Connection lifecycle and polling
 
 The integration uses Home Assistant to resolve the device address and select the available connection path. Each connection is established through `bleak-retry-connector`, validates the GATT layout and capacity, subscribes to notifications and transmits the verified status request using write without response, beginning with the 74-byte session-one frame. It assembles and validates the reply before publishing state. Connection ownership includes notification callbacks, pending backend operations and disconnection. Only one connection owner per address can run at a time.
