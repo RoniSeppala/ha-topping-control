@@ -58,9 +58,9 @@ jobs:
                 # A repository test fails if a file is missing or in two parts.
                 include:
                     - { part: 1, files: "test_control.py test_enabled_choices.py test_option_values.py test_peq.py test_status_sensors.py test_transport.py test_usb_gaps.py test_usb_mode.py" }
-                    - { part: 2, files: "test_config_flow.py test_failover.py test_lifecycle.py test_lost_proxy.py test_persistent.py test_save_scene.py test_usb_peq.py" }
+                    - { part: 2, files: "test_config_flow.py test_failover.py test_lifecycle.py test_lost_proxy.py test_persistent.py test_save_scene.py test_usb_peq.py test_usb_setup.py" }
                     - { part: 3, files: "test_connection.py test_input_level.py test_media.py test_peq_profiles.py test_queue.py test_recall.py test_requests.py" }
-                    - { part: 4, files: "test_dac_mode.py test_diagnostics.py test_frontend.py test_interrupted.py test_issues.py test_local_adapter.py test_peq_edit.py test_usb_link.py test_usb_setup.py" }
+                    - { part: 4, files: "test_dac_mode.py test_diagnostics.py test_frontend.py test_interrupted.py test_issues.py test_local_adapter.py test_peq_edit.py test_usb_link.py test_usb_preview.py" }
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:

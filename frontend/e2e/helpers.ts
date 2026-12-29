@@ -243,6 +243,8 @@ export interface FakeEditor {
     response: Record<string, unknown> | undefined;
     /** Whether the integration is too old to know the command for the input level. */
     isOld: boolean;
+    /** What was asked about the preview of the PEQ, without its token. */
+    preview: Record<string, unknown>[];
 }
 
 /**
@@ -257,7 +259,9 @@ export async function fakeEditor(page: Page): Promise<FakeEditor> {
         error: undefined,
         response: undefined,
         isOld: false,
+        preview: [],
     };
+    const [, stored] = SOUND["sensor.peq_boost"] as [string, Record<string, unknown>];
     await page.routeWebSocket(/\/api\/websocket/, (socket) => {
         const server = socket.connectToServer();
         const reply = (message: object) => socket.send(JSON.stringify(message));
@@ -275,6 +279,23 @@ export async function fakeEditor(page: Page): Promise<FakeEditor> {
                     reply({ id, type: "result", success: true, result: null });
                     reply({ id, type: "event", event: { state: "waiting", reason: null } });
                     reply({ id, type: "event", event: LEVEL });
+                    return false;
+                }
+                if (/^topping_control\/(change_)?(peq_)?preview/.test(type)) {
+                    const { token, entity_id: _, id: __, ...asked } = message;
+                    fake.preview.push(asked);
+                    const heard = { left: stored.left, right: stored.right };
+                    const isStart = type === "topping_control/preview_peq";
+                    if (!isStart && token !== "invented") {
+                        const error = { code: "home_assistant_error", message: "Wrong token" };
+                        reply({ id, type: "result", success: false, error });
+                        return false;
+                    }
+                    reply({ id, type: "result", success: true, result: isStart ? null : heard });
+                    if (isStart) {
+                        fake.open.add(id);
+                        reply({ id, type: "event", event: { type: "playing", token: "invented", ...heard } });
+                    }
                     return false;
                 }
                 if (type === "unsubscribe_events" && fake.open.delete(subscription)) {

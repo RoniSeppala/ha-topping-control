@@ -64,7 +64,7 @@ export class ToppingControlPeqCard extends ThemedCard {
 
     override disconnectedCallback(): void {
         super.disconnectedCallback();
-        this._editor.letGo();
+        this._editor.close();
     }
 
     protected override defaultName(): string {

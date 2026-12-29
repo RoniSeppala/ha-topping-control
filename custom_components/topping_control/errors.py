@@ -200,6 +200,35 @@ MESSAGES = {
         "numbers and common symbols, without a space at the beginning or the end"
     ),
     "peq_nothing": "Give at least one value to change",
+    "peq_preview_ended": (
+        "The preview has ended, so this change was not sent. Start it again"
+    ),
+    "peq_preview_maybe_stored": (
+        "The preview ended while it was being changed, and the stored profile may have "
+        "changed too. Check its filters"
+    ),
+    "peq_preview_other": (
+        "Another program plays a PEQ preview, so nothing was changed. End the preview "
+        "there first"
+    ),
+    "peq_preview_running": (
+        "A PEQ preview is playing, so nothing was changed. Save or cancel it first"
+    ),
+    "peq_preview_stored": (
+        "The preview ended while it was being changed, and the stored profile has "
+        "changed too. Check its filters"
+    ),
+    "peq_preview_unavailable": (
+        "A PEQ preview needs a USB connection, and the PEQ must be on"
+    ),
+    "peq_preview_unfinished": (
+        "The last PEQ preview could not be ended, so nothing was changed. Connect the "
+        "device over USB, and it is ended automatically"
+    ),
+    "peq_preview_unknown": (
+        "The device did not say whether a PEQ preview is playing, so the change was "
+        "stopped"
+    ),
     "peq_profile_capacity": (
         "This Bluetooth connection cannot send a whole PEQ profile, so nothing was "
         "changed"

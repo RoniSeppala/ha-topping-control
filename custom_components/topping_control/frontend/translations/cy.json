@@ -158,6 +158,21 @@
         "exportFailed": "Ni ellid allforio’r proffil.",
         "fileFailed": "Ni ellir defnyddio’r ffeil hon. Dewiswch ffeil destun gyda phroffil PEQ."
     },
+    "peqPreview": {
+        "start": "Rhagwrando ar newidiadau",
+        "hint": "Rydych yn clywed newidiadau cyn iddynt gael eu storio. Mae’r ddyfais yn cael ei thewi am eiliad pan fydd y rhagwrandawiad yn dechrau.",
+        "starting": "Mae’r rhagwrandawiad yn dechrau. Mae’r ddyfais wedi’i thewi nes ei fod yn barod.",
+        "playing": "Rhagwrandawiad, heb ei storio: rydych yn clywed newidiadau nad ydynt yn y proffil eto.",
+        "save": "Cadw",
+        "cancel": "Canslo",
+        "ending": "Mae’r rhagwrandawiad yn dod i ben.",
+        "saved": "Cadwyd y newidiadau yn y proffil.",
+        "ended": "Mae’r rhagwrandawiad wedi dod i ben. Ni chadwyd ei newidiadau.",
+        "check": "Mae’r rhagwrandawiad wedi dod i ben, ac efallai fod y proffil sydd wedi’i storio wedi newid hefyd. Gwiriwch ei hidlyddion.",
+        "lost": "Collwyd y cysylltiad yn ystod y rhagwrandawiad. Ni chadwyd ei newidiadau.",
+        "other": "Mae rhaglen arall yn chwarae rhagwrandawiad PEQ, felly nid ydych yn clywed y proffil sydd wedi’i storio. Gellir newid y PEQ ar ôl i’r rhagwrandawiad hwnnw ddod i ben.",
+        "own": "Mae rhagwrandawiad PEQ yn dal i chwarae, felly nid ydych yn clywed y proffil sydd wedi’i storio."
+    },
     "inputLevel": {
         "title": "Lefel y mewnbwn",
         "hint": "Y signal cyn PEQ, tewi ac uchder sain.",

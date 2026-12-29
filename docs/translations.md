@@ -72,6 +72,8 @@ A wrong word here can make somebody's headphones much louder than expected. Comp
 | Errors about a louder level, such as `loud_change`, `input_after_dac`, `input_high_gain`, `input_volume_memory` and `route_volume_memory` | *Could*, *can* and *may* say that it is possible, not certain. *Mute the device first* is an instruction to the user |
 | `max_peq_boost` and its description | It is the highest permitted boost, not a fixed one. It limits **only** changes of the filters and the preamp from Home Assistant. It does **not** limit the choice of a slot, and does **not** affect the TOPPING app |
 | `peq_boost_exceeded`, `peq_boost_unknown` | `{boost}` is what the change would cause, and `{maximum}` is what is permitted. The change was refused, so nothing was changed |
+| The card texts `peqPreview` | *Not stored* and *not saved* are facts, not warnings that something failed. **Save** stores the changes, **Cancel** drops them. `check` warns that the stored profile **may** have changed. *Muted until it is ready* must stay clear. With `other`, the user does **not** hear the stored profile, and the preview belongs to **another program** |
+| `peq_preview_…` | Nothing was changed or sent. `other` is ended **in the other program**, `running` is saved or cancelled here, and `unfinished` is ended automatically over **USB**. `stored` is certain: the stored profile **has** changed. `maybe_stored` is not: it **may** have |
 | `add_peq_profile` and its description, `louder` | The device selects the new profile **at once**. If PEQ is on, the sound changes immediately and **can** become louder |
 | `maybe_added`, `maybe_renamed`, `noAnswer` | *May have been* is uncertain. The user has to look before they try again |
 | `save_scene` and its description | The scene that is stored in the device is **overwritten**, and this **cannot be undone**. The volume **is** saved, and mute is **not**. *Mute is not saved* must not sound like *no sound is saved* |
@@ -150,6 +152,7 @@ Write *Bluetooth* as Home Assistant does in your language: 蓝牙 in simplified 
 | Power (*Power control*, *Power*) | Turning the device on, or to standby. Not electrical power in watts, and not strength |
 | Preamp | A preamplifier: the line output follows the volume. In the *DAC* mode, its volume is fixed |
 | Preamp of the PEQ | The gain of a whole PEQ slot, which raises or lowers all frequencies equally. Not the *Preamp* mode of the line output |
+| Preview | You hear changes of the PEQ before they are stored. Not a picture, and not a short part of a song |
 | Preset, profile | Stored settings of the PEQ or the crossfeed |
 | PEQ | Parametric equaliser. The abbreviation stays the same |
 | Q, Q factor | How narrow a filter is. The letter Q stays the same |

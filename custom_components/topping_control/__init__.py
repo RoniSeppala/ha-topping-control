@@ -67,17 +67,22 @@ async def async_setup_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> b
         async_note_usb_access(hass, entry, permitted=True)
 
     await coordinator.media.async_load()
+    await coordinator.preview.async_load()
 
     async def on_stop(_: Event) -> None:
         await coordinator.async_shutdown()
 
     entry.async_on_unload(hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, on_stop))
-    # Runs before Home Assistant cancels the task that keeps the connection.
+    # Both run before Home Assistant cancels the task that keeps the connection.
+    entry.async_on_unload(
+        hass.async_add_shutdown_job(HassJob(coordinator.preview.async_stop))
+    )
     entry.async_on_unload(
         hass.async_add_shutdown_job(HassJob(coordinator.media.async_stop))
     )
     # Changes over fresh connections are possible only once the entry is loaded.
     entry.async_on_unload(entry.async_on_state_change(coordinator.media.check))
+    entry.async_on_unload(entry.async_on_state_change(coordinator.preview.check))
     try:
         if coordinator.monitoring_enabled:
             await coordinator.async_config_entry_first_refresh()

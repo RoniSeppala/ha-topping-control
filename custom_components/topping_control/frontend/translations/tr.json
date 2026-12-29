@@ -158,6 +158,21 @@
         "exportFailed": "Profil dışa aktarılamadı.",
         "fileFailed": "Bu dosya kullanılamaz. PEQ profili içeren bir metin dosyası seçin."
     },
+    "peqPreview": {
+        "start": "Değişiklikleri dinle",
+        "hint": "Değişiklikleri kaydedilmeden önce duyarsınız. Ön dinleme başlarken cihaz kısa bir süre sessize alınır.",
+        "starting": "Ön dinleme başlıyor. Hazır olana kadar cihaz sessizde.",
+        "playing": "Ön dinleme, kaydedilmedi: henüz profilde olmayan değişiklikleri duyuyorsunuz.",
+        "save": "Kaydet",
+        "cancel": "İptal",
+        "ending": "Ön dinleme sona eriyor.",
+        "saved": "Değişiklikler profile kaydedildi.",
+        "ended": "Ön dinleme sona erdi. Değişiklikleri kaydedilmedi.",
+        "check": "Ön dinleme sona erdi ve kayıtlı profil de değişmiş olabilir. Filtrelerini kontrol edin.",
+        "lost": "Ön dinleme sırasında bağlantı kesildi. Değişiklikleri kaydedilmedi.",
+        "other": "Başka bir program bir PEQ ön dinlemesi çalıyor, bu yüzden kayıtlı profili duymuyorsunuz. PEQ, o ön dinleme sona erdikten sonra değiştirilebilir.",
+        "own": "Bir PEQ ön dinlemesi hâlâ çalıyor, bu yüzden kayıtlı profili duymuyorsunuz."
+    },
     "inputLevel": {
         "title": "Giriş seviyesi",
         "hint": "PEQ, sessize alma ve ses seviyesinden önceki sinyal.",

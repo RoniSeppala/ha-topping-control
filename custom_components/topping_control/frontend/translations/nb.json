@@ -158,6 +158,21 @@
         "exportFailed": "Profilen kunne ikke eksporteres.",
         "fileFailed": "Denne filen kan ikke brukes. Velg en tekstfil med en PEQ-profil."
     },
+    "peqPreview": {
+        "start": "Forhåndslytt til endringer",
+        "hint": "Du hører endringer før de lagres. Enheten settes på lydløs et øyeblikk når forhåndslyttingen starter.",
+        "starting": "Forhåndslyttingen starter. Enheten er på lydløs til den er klar.",
+        "playing": "Forhåndslytting, ikke lagret: du hører endringer som ikke er i profilen ennå.",
+        "save": "Lagre",
+        "cancel": "Avbryt",
+        "ending": "Forhåndslyttingen avsluttes.",
+        "saved": "Endringene ble lagret i profilen.",
+        "ended": "Forhåndslyttingen er avsluttet. Endringene i den ble ikke lagret.",
+        "check": "Forhåndslyttingen er avsluttet, og den lagrede profilen kan også ha blitt endret. Kontroller filtrene i den.",
+        "lost": "Tilkoblingen ble brutt under forhåndslyttingen. Endringene i den ble ikke lagret.",
+        "other": "Et annet program spiller av en PEQ-forhåndslytting, så du hører ikke den lagrede profilen. PEQ kan endres etter at den forhåndslyttingen er avsluttet.",
+        "own": "En PEQ-forhåndslytting spilles fortsatt av, så du hører ikke den lagrede profilen."
+    },
     "inputLevel": {
         "title": "Inngangsnivå",
         "hint": "Signalet før PEQ, lydløs og volum.",

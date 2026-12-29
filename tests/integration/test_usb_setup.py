@@ -20,6 +20,7 @@ from homeassistant.config_entries import ConfigEntry, ConfigEntryState, ConfigFl
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry, issue_registry
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import MockConfigEntry  # type: ignore[import-untyped]
@@ -29,6 +30,7 @@ from pytest_homeassistant.typing import (  # type: ignore[import-untyped]
 
 from custom_components.topping_control import (
     config_flow,
+    peq_preview,
     persistent,
     transport,
     usb_link,
@@ -1545,6 +1547,73 @@ async def test_each_connection_edits_the_profile_that_it_has_read(
         await set_filter(hass, sensor, filter=1, channel="right", gain=2)
         assert [register for register, _ in written(dac)][-1] == 0x910A
         assert len(device.edits) == 2
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_a_preview_that_only_usb_can_end(
+    hass: HomeAssistant, dac: UsbDac, simulation: Simulation
+) -> None:
+    """Its start was interrupted, so nobody knows what is heard without the mute."""
+    device = EditDevice()
+    dac.settings |= {"output_type": 6, "volume": 151, "is_mute": 0}
+    # It has its own record of the mute.
+    device.settings |= {
+        field: value for field, value in dac.settings.items() if field != "is_mute"
+    }
+    simulation.configure = device.configure
+    advertise(hass)
+    entry = await linked_entry(
+        hass,
+        **{
+            CONF_CONTROL_ENABLED: True,
+            "max_peq_boost": 24,
+            "max_volume_lo_bal": 99,
+            "max_volume_lo_se": 99,
+        },
+    )
+    with (
+        patch.object(transport, "PEQ_ATTEMPTS", 3),
+        patch.multiple(
+            persistent, BACKOFF=(0.05, 0.1), PRESENCE_INTERVAL=0.01, RETURN_AFTER=0.05
+        ),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        coordinator = entry.runtime_data
+        preview, peq = coordinator.preview, coordinator.peq
+        await wait_until(lambda: peq.previews and not peq.stale)
+        starting = asyncio.create_task(
+            preview.async_start(peq_preview.Playing(lambda _: None))
+        )
+        await wait_until(lambda: dac.previewing)
+        dac.unplug()
+        with pytest.raises(HomeAssistantError):
+            await starting
+        await wait_until(
+            lambda: (
+                shown_connection(hass, entry) == "bluetooth"
+                and peq.shown is not None
+                and not peq.stale
+            )
+        )
+        sensor = entity_ids(hass, entry)["peq_boost"]
+        assert attributes(hass, sensor)["preview"] == "own"
+        sent = len(device.edits)
+        with pytest.raises(HomeAssistantError) as error:
+            await coordinator.async_set_mute(0)
+        assert error.value.translation_key == "peq_preview_unfinished"
+        with pytest.raises(HomeAssistantError) as error:
+            await set_filter(hass, sensor, filter=1, channel="left", gain=-2)
+        assert error.value.translation_key == "peq_preview_unfinished"
+        assert len(device.edits) == sent
+        # Mute is never refused.
+        await coordinator.async_set_mute(1)
+
+        dac.ports.plug(dac)
+        await wait_until(lambda: not dac.previewing and preview.state == "off")
+        assert dac.settings["is_mute"] == 1
+        await wait_until(lambda: not peq.stale)
+        await coordinator.async_set_mute(0)
+        assert dac.settings["is_mute"] == 0
         assert await hass.config_entries.async_unload(entry.entry_id)
 
 

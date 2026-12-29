@@ -727,7 +727,22 @@ The PEQ card has the editor. On the large and wide cards, **Edit filters** opens
 - **If the filter, the profile in the slot or a limit changes elsewhere** while you hold a slider or type a number, the card drops your value, shows the new one and sends nothing.
 - **Possible boost** is how much louder the filters and the preamp can make a frequency. A change is not sent if the boost would be above the permitted one, which is the option **Maximum PEQ boost**. To get more room for a filter, first lower the gain of the preamp. A change that does not raise the boost is not refused for this reason.
 - **When nothing can be changed,** for example in standby or DAC mode, the card says why and still shows the curve if it is known.
+- **Preview changes** is [another way](#preview-changes-of-the-peq) to edit over USB: you hear the changes before they are stored.
 - **The curve** is calculated. For the low-pass and high-pass filters, the usual formula is used, and it was not compared with the device.
+
+### Preview changes of the PEQ
+
+Over USB, the editor has the button **Preview changes**. Then you hear every change, but the profile stays as it is until you choose **Save**. This needs the persistent connection, **Device control**, and PEQ must be on. Over Bluetooth, there is no preview. **It was not tested with a real device yet.**
+
+- **At the start, the device is muted for a moment**, until the preview has the filters of the profile. If the start fails, the device stays muted, and the card says so. If it was muted before, it stays muted. As with every unmuting, a limit for the volume must permit it.
+- **The limits are the same** as for a stored change, also **Maximum PEQ boost**.
+- **Save** ends the preview and stores all changes at once. For a short time you hear the old profile. If saving fails, the changes are lost.
+- **Cancel** plays the stored profile again. Closing the editor does the same.
+- **The preview also ends** if the card gives no sign for 30 seconds. A browser can stop a page in the background or on a locked phone, and then this happens too. Selecting another slot, turning PEQ off, standby, and another input or output end it as well. Mute and volume do not.
+- **If Home Assistant crashes or the connection is lost**, the device goes on playing the preview. The integration ends it when it is connected over USB again and the device is on. If this happened while the preview was starting, the device is muted, and Home Assistant unmutes it only after that preview has ended.
+- **If the preview ends while you change something**, for example because of another program, a part of the change can be stored. The card then says that the stored profile has changed, or may have. Check its filters.
+- **Only one card can play a preview.** Meanwhile, other changes of the PEQ are refused.
+- **If another program plays a preview**, the card says so. You then do not hear the stored profile that the card and **PEQ maximum boost** describe. The filters, the preamp and the profiles cannot be changed until that program has ended its preview. The integration never ends it by itself, but the device does when you turn PEQ off or use standby.
 
 ### Manage the PEQ profiles
 
@@ -867,6 +882,7 @@ A dashboard card finds an entity by device, integration (`topping_control`) and 
 | Range switches, and diagnostic sensors with texts | `code` | The number that the device uses |
 | **PEQ maximum boost** | `slot`, `left`, `right`, `names` | See [Attributes of the PEQ](#attributes-of-the-peq) and [PEQ slot and filters](#peq-slot-and-filters). `names` is missing if no names are known |
 | **PEQ maximum boost** | `channels` | `together`, `separate`, or none if unknown |
+| **PEQ maximum boost** | `preview` | Whether [a preview](#preview-changes-of-the-peq) is heard instead of the stored profile, which all other attributes and the value describe: `own` (of this integration), `other` (of another program), `off`, or none if unknown, for example over Bluetooth |
 | **PEQ maximum boost** | `profiles` | How many profiles the device has, also those without a readable name, or none if unknown. They are in `EQ1` up to this number, and `names` has their names. Another one fits if this is less than `limits.profiles` |
 | **PEQ maximum boost** | `limits` | The range and step of `gain`, `frequency` and `q`, the `types`, and `maximum_boost` from the options. `profiles` is the highest number of profiles, and `name_length` the length of a new name. For the actions that [change the PEQ](#change-the-peq) and [its profiles](#add-rename-import-and-export-peq-profiles). Always present while the entity is available |
 | **Enabled inputs**, **Enabled outputs**, **Enabled PCM filters**, **Enabled PEQ slots**, **Enabled crossfeed presets** | `enabled`, `choices` | Lists of the enabled choices and of all choices. `enabled` is none while it is unknown |

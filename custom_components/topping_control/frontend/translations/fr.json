@@ -158,6 +158,21 @@
         "exportFailed": "Le profil n’a pas pu être exporté.",
         "fileFailed": "Ce fichier ne peut pas être utilisé. Choisissez un fichier texte contenant un profil PEQ."
     },
+    "peqPreview": {
+        "start": "Préécouter",
+        "hint": "Vous entendez les changements avant qu’ils soient stockés. L’appareil est mis en sourdine un instant au démarrage de la préécoute.",
+        "starting": "La préécoute démarre. L’appareil est en sourdine jusqu’à ce qu’elle soit prête.",
+        "playing": "Préécoute, sans stockage : vous entendez des changements qui ne sont pas encore dans le profil.",
+        "save": "Enregistrer",
+        "cancel": "Annuler",
+        "ending": "La préécoute se termine.",
+        "saved": "Les changements ont été enregistrés dans le profil.",
+        "ended": "La préécoute est terminée. Ses changements n’ont pas été enregistrés.",
+        "check": "La préécoute est terminée, et le profil stocké a peut-être changé aussi. Vérifiez ses filtres.",
+        "lost": "La connexion a été perdue pendant la préécoute. Ses changements n’ont pas été enregistrés.",
+        "other": "Un autre programme lit une préécoute PEQ, vous n’entendez donc pas le profil stocké. Le PEQ pourra être modifié une fois cette préécoute terminée.",
+        "own": "Une préécoute PEQ est toujours en cours, vous n’entendez donc pas le profil stocké."
+    },
     "inputLevel": {
         "title": "Niveau d’entrée",
         "hint": "Le signal avant le PEQ, la sourdine et le volume.",

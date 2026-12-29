@@ -158,6 +158,21 @@
         "exportFailed": "No s’ha pogut exportar el perfil.",
         "fileFailed": "Aquest fitxer no es pot fer servir. Tria un fitxer de text amb un perfil de PEQ."
     },
+    "peqPreview": {
+        "start": "Preescolta els canvis",
+        "hint": "Sents els canvis abans que s’emmagatzemin. El dispositiu se silencia un moment quan comença la preescolta.",
+        "starting": "La preescolta està començant. El dispositiu està silenciat fins que estigui a punt.",
+        "playing": "Preescolta, sense emmagatzemar: sents canvis que encara no són al perfil.",
+        "save": "Desa",
+        "cancel": "Cancel·la",
+        "ending": "La preescolta s’està acabant.",
+        "saved": "Els canvis s’han desat al perfil.",
+        "ended": "La preescolta s’ha acabat. Els seus canvis no s’han desat.",
+        "check": "La preescolta s’ha acabat, i és possible que el perfil emmagatzemat també hagi canviat. Comprova’n els filtres.",
+        "lost": "S’ha perdut la connexió durant la preescolta. Els seus canvis no s’han desat.",
+        "other": "Un altre programa està reproduint una preescolta del PEQ, així que no sents el perfil emmagatzemat. El PEQ es pot canviar quan aquella preescolta s’hagi acabat.",
+        "own": "Encara s’està reproduint una preescolta del PEQ, així que no sents el perfil emmagatzemat."
+    },
     "inputLevel": {
         "title": "Nivell d’entrada",
         "hint": "El senyal abans del PEQ, el silenci i el volum.",

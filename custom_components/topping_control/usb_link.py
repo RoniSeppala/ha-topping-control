@@ -5,13 +5,15 @@ The rules and their reasons are in docs/usb-connection.md.
 
 import asyncio
 import errno
+import hashlib
+import hmac
 import logging
 import os
 import select
 import threading
 import time
 from collections import deque
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import suppress
 from dataclasses import dataclass, field
@@ -26,6 +28,7 @@ from homeassistant.util.hass_dict import HassKey
 from . import transport
 from .const import DOMAIN
 from .errors import ErrorText
+from .peq import PeqState, PreviewState
 from .protocol import (
     CMD_BALANCE,
     CMD_INPUT,
@@ -63,10 +66,13 @@ from .usb_protocol import (
     PEQ_CHANGES,
     PEQ_ENABLED,
     PEQ_REPORTS,
+    PREVIEW_REPORTS,
+    PREVIEW_REQUEST,
     SAMPLING,
     SIDE_REPORTS,
     UNREPORTED,
     Group,
+    PreviewReport,
     SupersededProfiles,
     SupersededReply,
     UsbDecoder,
@@ -74,6 +80,7 @@ from .usb_protocol import (
     UsbWrite,
     WriteReport,
     build_change,
+    build_preview,
     edit_groups,
     is_level_report,
     parse_level,
@@ -122,6 +129,10 @@ UPLOAD_LIMIT = 4
 # During uploads, the reports of other changes came up to 1.6 s late.
 UPLOAD_LOST = 2
 UPLOAD_CHECK = 0.02
+# How long to wait for an answer about a preview. Recorded once: 0.23 s.
+PREVIEW_WAIT = 1
+# Between the values of a start, in seconds. 114 values in about 0.5 s were tested.
+PREVIEW_PACE = 0.004
 # The device sends input levels for up to 12 s after each heartbeat.
 HEARTBEAT_INTERVAL = 5
 # How often to look whether somebody wants the levels.
@@ -506,6 +517,12 @@ class UsbSession(DeviceSession):
         self._repeated: asyncio.TimerHandle | None = None
         self._heartbeat: asyncio.TimerHandle | None = None
         self._heartbeat_at: float | None = None
+        # Get the next report about a preview, and that of the last written value.
+        self._preview: asyncio.Future[None] | None = None
+        self._echo: asyncio.Future[None] | None = None
+        self._preview_at: float | None = None
+        # The device did not answer, so it is not asked again on this connection.
+        self._preview_silent = False
         # The interface is gone because of a change that is still to be completed.
         self._restarted = False
 
@@ -723,6 +740,10 @@ class UsbSession(DeviceSession):
                 self._slots.add(change.value + 1)
             else:
                 self._side = PEQ_REPORTS
+        if self.peq is not None and self.peq.preview and self.peq.preview.active:
+            # It can end now, and the device then also reports the active profile.
+            self._side |= PREVIEW_REPORTS
+            self._slots.add(self._decoder.active_slot)
         self._side_of = self._control_events
         self._decoder.expect(change.register, change.value, change.before)
 
@@ -745,6 +766,231 @@ class UsbSession(DeviceSession):
     def _abandon_query(self) -> None:
         self._decoder.abandon_profiles()
         self._cancel_timers()
+
+    # The preview of the PEQ. PeqPreview decides about it, and holds the connection.
+
+    def _note_preview(self, state: PreviewState | None) -> bool:
+        """Store a report, and return whether it makes a running edit unsafe."""
+        if self.peq is not None:
+            self.peq.note_preview(state)
+        self._preview_at = self._loop.time()
+        if self._preview is not None and not self._preview.done():
+            self._preview.set_result(None)
+        return (
+            self._control_events is not None
+            and self._command in (CMD_PEQ_FILTER, CMD_PEQ_PREAMP)
+            and (state is None or state.active)
+        )
+
+    async def _arrived(self, report: asyncio.Future[None], timeout: float) -> bool:
+        """Wait for a report, which may be missing. A lost connection is an error.
+
+        A change that does not need the PEQ, for example mute, ends the wait.
+        """
+        assert self.peq is not None
+        waiting = self._loop.create_task(self.peq.control_waiting.wait())
+        try:
+            await asyncio.wait(
+                (report, self.lost, waiting),
+                timeout=timeout,
+                return_when=asyncio.FIRST_COMPLETED,
+            )
+        finally:
+            waiting.cancel()
+        self.check_live()
+        return report.done()
+
+    async def _send_frames(self, *frames: tuple[bytes, float]) -> None:
+        assert self._link is not None
+        await self._step(
+            "write_control",
+            asyncio.wrap_future(self._link.write(*frames)),
+            transport.WRITE_TIMEOUT,
+            self.lost,
+        )
+
+    async def ask_preview(self) -> bool:
+        """Ask whether a preview plays, and return whether the device has answered."""
+        for _ in range(2):
+            self.check_live()
+            self._preview = self._loop.create_future()
+            try:
+                await self._send_frames((PREVIEW_REQUEST, 0))
+                if await self._arrived(self._preview, PREVIEW_WAIT):
+                    return True
+            finally:
+                self._preview = None
+            assert self.peq is not None
+            if self.peq.control_waiting.is_set():
+                break
+        return False
+
+    async def write_preview_state(
+        self, state: PreviewState, check: Callable[[], None]
+    ) -> None:
+        """Start or end a preview, and ask for the result."""
+        # The pause is that of the web tool.
+        frames = [(frame, 0.003) for frame in build_preview(state)]
+        self.check_live()
+        check()
+        # The device reports what was written, which must not be taken for the answer.
+        self._preview = self._loop.create_future()
+        try:
+            await self._send_frames(*frames)
+            arrived = await self._arrived(self._preview, UNREPORTED_WAIT)
+        finally:
+            self._preview = None
+        # A start that is not reported may be missing, and the answer cannot tell that
+        # the second one is.
+        if (state.active and not arrived) or not await self.ask_preview():
+            raise ControlRejected(
+                ErrorText("peq_preview_unknown"), "control", "deadline"
+            )
+
+    async def fill_preview(
+        self, writes: Sequence[UsbWrite], check: Callable[[], None]
+    ) -> None:
+        """Write a whole profile into a preview that has just begun.
+
+        The device ends it after 2 s, unless the start is repeated before that. So the
+        values are not confirmed one by one, but sent as fast as was tested, and must
+        all have been reported in the end.
+        """
+        link = self._link
+        assert link is not None
+        values = [
+            value
+            for change in writes
+            for value in (*change.before, (change.register, change.value))
+        ]
+        frames = [frame for change in writes for frame, _ in change.frames]
+        self._decoder.expect(*values[-1], values[:-1])
+        self._echo = self._loop.create_future()
+        try:
+            for frame, (register, _) in zip(frames, values, strict=True):
+                self._check_preview(link, check)
+                if self.peq_busy:
+                    # A part would be lost, and there is no time to wait.
+                    raise ControlRejected(ErrorText("control_busy"), "control", "busy")
+                self._decoder.held.add(self._group_of(register))
+                await self._send_frames((frame, PREVIEW_PACE))
+            if not await self._arrived(self._echo, PREVIEW_WAIT) or (
+                self._decoder.unreported
+            ):
+                raise ControlRejected(
+                    ErrorText("peq_preview_unknown"), "control", "deadline"
+                )
+        finally:
+            self._echo = None
+        self._check_preview(link, check)
+
+    async def write_preview_values(
+        self, writes: Sequence[UsbWrite], check: Callable[[], None]
+    ) -> None:
+        """Write filters into a preview, which the check must find active each time.
+
+        Without an active preview, the device stores the same values, and reports them
+        in the same way. So it is asked before every filter and after the last one.
+        Every frame waits for the report of the one before: reports come in order, so
+        an end before that is known by then.
+        """
+        link = self._link
+        assert link is not None
+        # For all uploads together, so that they cannot go on forever.
+        until = self._loop.time() + UPLOAD_LIMIT
+        remaining = deque(writes)
+        while remaining:
+            # The device can lose a part of what is written during an upload.
+            await self._until_peq_ready(until)
+            await self._ask_or_refuse()
+            change, uploads = remaining[0], self._decoder.upload_reports
+            values = (*change.before, (change.register, change.value))
+            for (frame, _), value in zip(change.frames, values, strict=True):
+                self._check_preview(link, check)
+                if self.peq_busy:
+                    break
+                # Without the on value, which is the last one, the device may hold it
+                # back.
+                self._decoder.held.add(self._group_of(value[0]))
+                self._decoder.expect(*value)
+                self._echo = self._loop.create_future()
+                try:
+                    await self._send_frames((frame, 0))
+                    if not await self._arrived(self._echo, UPLOAD_LOST):
+                        raise ControlRejected(
+                            ErrorText("peq_preview_unknown"), "control", "deadline"
+                        )
+                finally:
+                    self._echo = None
+            else:
+                if self._decoder.upload_reports == uploads:
+                    remaining.popleft()
+            # Otherwise it is written again after the upload. The device also reports a
+            # value that it has lost, and a preview cannot be read back.
+        await self._ask_or_refuse()
+        check()
+
+    def _check_preview(self, link: _Link, check: Callable[[], None]) -> None:
+        """Take everything into account that has arrived."""
+        while link.deliver():
+            pass
+        self.check_live()
+        check()
+
+    @staticmethod
+    def _group_of(register: int) -> tuple[int, int]:
+        """Return the filter or preamp and the channel of a register."""
+        size = 2 if register >> 8 == 0x9C else 5
+        return register >> 8, ((register & 0xFF) - 1) // size
+
+    async def _ask_or_refuse(self) -> None:
+        if not await self.ask_preview():
+            raise ControlRejected(
+                ErrorText("peq_preview_unknown"), "control", "deadline"
+            )
+
+    def preview_changes(
+        self, heard: PeqState, requests: Iterable[tuple[int, Mapping[str, Any]]]
+    ) -> list[UsbWrite]:
+        """Encode changes of a preview that plays this now."""
+        return [
+            build_change(command, data, self._decoder.held, heard)
+            for command, data in requests
+        ]
+
+    async def wait_for_profiles(self) -> None:
+        """Wait until the device sends no profiles."""
+        await self._until_peq_ready()
+
+    async def _look_for_preview(self) -> None:
+        """Learn about a preview, also of another program, without relying on it."""
+        assert self.peq is not None
+        if self._preview_silent or self.peq.control_waiting.is_set():
+            return
+        answered = await self.ask_preview()
+        self._preview_silent = not (answered or self.peq.control_waiting.is_set())
+
+    async def read_peq(self, *, required: bool = False) -> bool:
+        """Also ask whether something else than the profile plays."""
+        answered = await super().read_peq(required=required)
+        if answered:
+            await self._look_for_preview()
+        return answered
+
+    async def edit_peq(self, *args: Any, **kwargs: Any) -> DeviceStatus:
+        """Refuse an edit during a preview, in which it would not be stored."""
+        assert self.peq is not None
+        if (
+            self._preview_at is None
+            or self._loop.time() - self._preview_at > transport.CONTROL_STATUS_MAX_AGE
+        ):
+            await self._look_for_preview()
+        preview = self.peq.preview
+        if self.peq.previews and (preview is None or preview.active):
+            raise ControlRejected(
+                ErrorText("peq_preview_other"), "control", "not_ready"
+            )
+        return await super().edit_peq(*args, **kwargs)
 
     # The input levels, which the device sends only while it is asked for them.
 
@@ -836,6 +1082,9 @@ class UsbSession(DeviceSession):
                     link,
                     self._decoder.upload_reports if message.lost else None,
                 )
+            elif isinstance(message, PreviewReport):
+                if self._note_preview(message.state):
+                    messages.append(UnrecognisedEvent(0))
             elif isinstance(message, StatusEvent | UnrecognisedEvent):
                 messages.append(_for_session(message))
             elif message is not None:
@@ -854,7 +1103,10 @@ class UsbSession(DeviceSession):
         for message in messages:
             if isinstance(message, DeviceStatus):
                 self._note_enabled()
-            if not isinstance(message, WriteReport):
+            if isinstance(message, WriteReport) and self._echo is not None:
+                if not self._echo.done():
+                    self._echo.set_result(None)
+            elif not isinstance(message, WriteReport):
                 result.append(message)
             elif self.awaiting_response and self._command not in (
                 CMD_STATUS,
@@ -1011,6 +1263,18 @@ async def async_fingerprint_key(hass: HomeAssistant) -> bytes:
         )
     # One caller that gives up must not stop the others.
     return (await asyncio.shield(task)).value
+
+
+async def async_preview_marks(hass: HomeAssistant, identity: str) -> tuple[int, int]:
+    """Return two numbers by which this installation knows its own previews.
+
+    They stay the same after a restart, so that a preview can be ended which a crash
+    has left. Neither the key nor the device can be found out from them.
+    """
+    key = await async_fingerprint_key(hass)
+    text = hmac.new(key, f"PEQ preview {identity}".encode(), hashlib.sha256).digest()
+    # Without a preview, both are 0.
+    return int.from_bytes(text[:4], "big") | 1, int.from_bytes(text[4:8], "big") | 1
 
 
 async def _load_key(hass: HomeAssistant) -> _FingerprintKey:

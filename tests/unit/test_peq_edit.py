@@ -19,12 +19,15 @@ from custom_components.topping_control.peq_edit import (
     CHANNELS,
     TYPES,
     PeqEdit,
+    StorePreview,
     edit_requests,
     filter_edit,
     maximum_boost,
     preamp_edit,
     project_edit,
+    validate_change,
     validate_edit,
+    validate_preview,
 )
 from custom_components.topping_control.protocol import (
     CommandAcknowledgement,
@@ -655,3 +658,99 @@ def test_an_edit_belongs_to_the_profile_that_was_shown() -> None:
     one, other = (replace(edit, profile=(name, 3)) for name in ("Secret", "B"))
     assert one.key != other.key
     assert "Secret" not in repr(one)
+
+
+# What a preview has played
+
+
+def by_channel(
+    left: tuple[Item, ...], right: tuple[Item, ...], preamp: float = 0
+) -> PeqState:
+    content = message(*left, preamp=preamp, channel=0)
+    other = message(*right, preamp=preamp)["peq"]["filters"]["right"]
+    content["peq"]["filters"]["right"] = other
+    state = parse_peq(content)
+    assert state is not None
+    return replace(state, by_channel=True)
+
+
+def stored(before: PeqState, after: PeqState, **changes: Any) -> StorePreview:
+    change = StorePreview(
+        before.slot,
+        before.profile(before.slot),
+        (before.left, before.right),
+        (after.left, after.right),
+    )
+    return replace(change, **changes)
+
+
+def test_a_preview_is_stored_with_the_quieter_values_first() -> None:
+    before = by_channel(((PEAKING, 0, 1), (PEAKING, 5, 1)), ((PEAKING, 0, 1),))
+    after = by_channel(((PEAKING, 4, 1), (PEAKING, 1, 1)), ((PEAKING, 2, 1),), -3)
+    after = replace(after, slot=before.slot, names=before.names)
+    options = {**LIMIT, "max_peq_boost": 5}
+    expected, requests = validate_change(
+        supported(), before, stored(before, after), options
+    )
+    assert (expected.left, expected.right) == (after.left, after.right)
+    # Left filter 2 loses 4 dB, both preamps 3 dB. Then right filter 1, and left filter 1.
+    assert [
+        (command, data["l_or_r"], data.get("fir_index")) for command, data in requests
+    ][:3] == [(326, 0, 1), (328, 0, None), (328, 1, None)]
+    assert [data["gain"] for _, data in requests[3:]] == [20, 40]
+    # No step is louder than the present and the new profile.
+    left = right = 0.0
+    boosts = {(0, 1): 5.0}
+    for _, data in requests:
+        side, number, gain = (
+            int(str(data.get(name, -1))) for name in ("l_or_r", "fir_index", "gain")
+        )
+        boosts[side, number] = gain / 10 if number >= 0 else -3.0
+        left = sum(value for (side, _), value in boosts.items() if side == 0)
+        right = sum(value for (side, _), value in boosts.items() if side == 1)
+        assert left <= 5 and right <= 2
+
+
+def test_a_preview_that_changed_nothing_needs_no_command() -> None:
+    state = by_channel(((PEAKING, 3, 1),), ((PEAKING, 1, 1),))
+    assert validate_change(supported(), state, stored(state, state), LIMIT) == (
+        state,
+        [],
+    )
+
+
+def test_a_preview_is_not_stored_in_another_profile() -> None:
+    before = by_channel(((PEAKING, 3, 1),), ((PEAKING, 3, 1),))
+    after = by_channel(((PEAKING, 1, 1),), ((PEAKING, 1, 1),))
+    other = by_channel(((PEAKING, 2, 1),), ((PEAKING, 3, 1),))
+    change = stored(before, after)
+
+    def key(state: PeqState, change: StorePreview = change) -> str:
+        return refused(lambda: validate_change(supported(), state, change, LIMIT))
+
+    assert key(before, replace(change, slot=2)) == "peq_slot_changed"
+    assert key(before, replace(change, profile=("Other", 8))) == "peq_profile_changed"
+    assert key(other) == "peq_profile_changed"
+
+
+@pytest.mark.parametrize("side", [LEFT, RIGHT])
+def test_the_limit_of_a_stored_preview_applies_to_each_channel(side: int) -> None:
+    before = by_channel(((PEAKING, 0, 1),), ((PEAKING, 0, 1),))
+    left, right = (3.1 if side == item else 0.0 for item in (LEFT, RIGHT))
+    change = stored(before, by_channel(((PEAKING, left, 1),), ((PEAKING, right, 1),)))
+    options = {**LIMIT, "max_peq_boost": 3}
+    assert (
+        refused(lambda: validate_change(supported(), before, change, options))
+        == "peq_boost_exceeded"
+    )
+
+
+def test_a_profile_that_a_preview_cannot_play() -> None:
+    known = by_channel(((PEAKING, 3, 1),), ((PEAKING, 1, 1),))
+    validate_preview(supported(), known, LIMIT)
+    unknown = by_channel(((9, 3, 1),), ((PEAKING, 1, 1),))
+    more = replace(known, more_filters=True)
+    assert (
+        refused(lambda: validate_preview(supported(), unknown, LIMIT)) == "peq_unknown"
+    )
+    assert refused(lambda: validate_preview(supported(), more, LIMIT)) == "peq_unknown"

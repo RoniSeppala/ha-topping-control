@@ -158,6 +158,21 @@
         "exportFailed": "Profiilia ei voitu viedä.",
         "fileFailed": "Tätä tiedostoa ei voi käyttää. Valitse tekstitiedosto, jossa on PEQ-profiili."
     },
+    "peqPreview": {
+        "start": "Esikuuntele muutokset",
+        "hint": "Kuulet muutokset ennen kuin ne tallennetaan. Laite mykistetään hetkeksi, kun esikuuntelu alkaa.",
+        "starting": "Esikuuntelu alkaa. Laite on mykistettynä, kunnes esikuuntelu on valmis.",
+        "playing": "Esikuuntelu, ei tallennettu: kuulet muutoksia, joita ei vielä ole profiilissa.",
+        "save": "Tallenna",
+        "cancel": "Peruuta",
+        "ending": "Esikuuntelu on päättymässä.",
+        "saved": "Muutokset tallennettiin profiiliin.",
+        "ended": "Esikuuntelu on päättynyt. Sen muutoksia ei tallennettu.",
+        "check": "Esikuuntelu on päättynyt, ja myös tallennettu profiili on voinut muuttua. Tarkista sen suodattimet.",
+        "lost": "Yhteys katkesi esikuuntelun aikana. Sen muutoksia ei tallennettu.",
+        "other": "Toinen ohjelma toistaa PEQ-esikuuntelua, joten et kuule tallennettua profiilia. PEQ:ta voi muuttaa, kun se esikuuntelu on päättynyt.",
+        "own": "PEQ-esikuuntelu on yhä käynnissä, joten et kuule tallennettua profiilia."
+    },
     "inputLevel": {
         "title": "Tulotaso",
         "hint": "Signaali ennen PEQ:ta, mykistystä ja äänenvoimakkuutta.",

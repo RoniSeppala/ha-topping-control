@@ -158,6 +158,21 @@
         "exportFailed": "Profil tidak dapat diekspor.",
         "fileFailed": "File ini tidak dapat digunakan. Pilih file teks yang berisi profil PEQ."
     },
+    "peqPreview": {
+        "start": "Pratinjau perubahan",
+        "hint": "Anda mendengar perubahan sebelum disimpan. Perangkat dibisukan sesaat ketika pratinjau dimulai.",
+        "starting": "Pratinjau sedang dimulai. Perangkat dibisukan sampai pratinjau siap.",
+        "playing": "Pratinjau, belum disimpan: Anda mendengar perubahan yang belum ada di profil.",
+        "save": "Simpan",
+        "cancel": "Batal",
+        "ending": "Pratinjau sedang diakhiri.",
+        "saved": "Perubahan telah disimpan di profil.",
+        "ended": "Pratinjau sudah berakhir. Perubahannya tidak disimpan.",
+        "check": "Pratinjau sudah berakhir, dan profil tersimpan mungkin juga sudah berubah. Periksa filter profil tersebut.",
+        "lost": "Koneksi terputus selama pratinjau. Perubahannya tidak disimpan.",
+        "other": "Program lain sedang memutar pratinjau PEQ, jadi Anda tidak mendengar profil tersimpan. PEQ dapat diubah setelah pratinjau tersebut berakhir.",
+        "own": "Pratinjau PEQ masih diputar, jadi Anda tidak mendengar profil tersimpan."
+    },
     "inputLevel": {
         "title": "Level input",
         "hint": "Sinyal sebelum PEQ, bisukan, dan volume.",

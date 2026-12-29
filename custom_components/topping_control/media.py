@@ -342,7 +342,9 @@ class MediaControl:
                     self.holds = True
                 elif coordinator.persistent:
                     try:
-                        await coordinator.async_hold_connection(self._sequence)
+                        await coordinator.async_hold_connection(
+                            self._sequence, lambda: self.wanted
+                        )
                     except (CommunicationError, HomeAssistantError) as error:
                         self._fail_presses(error)
                         # Without the keys, the function can often still be put back.

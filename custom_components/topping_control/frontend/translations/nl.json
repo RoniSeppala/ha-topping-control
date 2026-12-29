@@ -158,6 +158,21 @@
         "exportFailed": "Het profiel kon niet worden geëxporteerd.",
         "fileFailed": "Dit bestand kan niet worden gebruikt. Kies een tekstbestand met een PEQ-profiel."
     },
+    "peqPreview": {
+        "start": "Wijzigingen voorbeluisteren",
+        "hint": "Je hoort wijzigingen voordat ze worden opgeslagen. Het apparaat wordt even gedempt wanneer het voorbeluisteren start.",
+        "starting": "Het voorbeluisteren start. Het apparaat is gedempt totdat het klaar is.",
+        "playing": "Voorbeluisteren, niet opgeslagen: je hoort wijzigingen die nog niet in het profiel staan.",
+        "save": "Opslaan",
+        "cancel": "Annuleren",
+        "ending": "Het voorbeluisteren wordt beëindigd.",
+        "saved": "De wijzigingen zijn in het profiel opgeslagen.",
+        "ended": "Het voorbeluisteren is beëindigd. De wijzigingen ervan zijn niet opgeslagen.",
+        "check": "Het voorbeluisteren is beëindigd, en het opgeslagen profiel is mogelijk ook gewijzigd. Controleer de filters ervan.",
+        "lost": "De verbinding is verbroken tijdens het voorbeluisteren. De wijzigingen ervan zijn niet opgeslagen.",
+        "other": "Een ander programma speelt een PEQ-voorbeluistering af, dus je hoort het opgeslagen profiel niet. De PEQ kan worden gewijzigd nadat die voorbeluistering is beëindigd.",
+        "own": "Er speelt nog een PEQ-voorbeluistering, dus je hoort het opgeslagen profiel niet."
+    },
     "inputLevel": {
         "title": "Ingangsniveau",
         "hint": "Het signaal vóór PEQ, dempen en volume.",

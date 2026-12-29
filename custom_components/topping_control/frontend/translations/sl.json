@@ -158,6 +158,21 @@
         "exportFailed": "Profila ni bilo mogoče izvoziti.",
         "fileFailed": "Te datoteke ni mogoče uporabiti. Izberite besedilno datoteko s profilom PEQ."
     },
+    "peqPreview": {
+        "start": "Poslušaj spremembe",
+        "hint": "Spremembe slišite, preden so shranjene. Ob začetku poskusnega poslušanja se naprava za trenutek utiša.",
+        "starting": "Poskusno poslušanje se začenja. Naprava je utišana, dokler ni pripravljeno.",
+        "playing": "Poskusno poslušanje, ni shranjeno: slišite spremembe, ki jih še ni v profilu.",
+        "save": "Shrani",
+        "cancel": "Prekliči",
+        "ending": "Poskusno poslušanje se končuje.",
+        "saved": "Spremembe so bile shranjene v profil.",
+        "ended": "Poskusno poslušanje se je končalo. Njegove spremembe niso bile shranjene.",
+        "check": "Poskusno poslušanje se je končalo in morda je bil spremenjen tudi shranjeni profil. Preverite njegove filtre.",
+        "lost": "Med poskusnim poslušanjem je bila povezava izgubljena. Njegove spremembe niso bile shranjene.",
+        "other": "Drug program predvaja poskusno poslušanje PEQ, zato ne slišite shranjenega profila. PEQ je mogoče spreminjati, ko se to poslušanje konča.",
+        "own": "Poskusno poslušanje PEQ še vedno poteka, zato ne slišite shranjenega profila."
+    },
     "inputLevel": {
         "title": "Vhodna raven",
         "hint": "Signal pred PEQ, utišanjem in glasnostjo.",

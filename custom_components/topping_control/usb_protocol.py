@@ -14,7 +14,7 @@ from enum import Enum
 from types import MappingProxyType
 from typing import Any
 
-from .peq import FILTERS, SLOTS, PeqState, parse_peq
+from .peq import FILTERS, SLOTS, PeqState, PreviewState, parse_peq
 from .protocol import (
     _EVENT_FIELDS,
     CMD_BALANCE,
@@ -67,6 +67,14 @@ BLUETOOTH_READY = 0x7138
 _HEARTBEAT, _GET_PROFILES = 0x7134, 0x1120
 
 PEQ_ENABLED = 0x7132
+# The preview of the PEQ. Everything about its frames is here and in build_preview() and
+# read_preview(). Recorded with the web tool of TOPPING. The start, the
+# end, and that the values are not stored meanwhile, were tested.
+_PREVIEW = 0x7137
+_PREVIEW_SIZE = 3
+# The source of a preview of single filters.
+AUDITION = 2
+PREVIEW_REQUEST = _REPORT_NUMBER + bytes.fromhex("22331001017137000000000000667700")
 _PROFILES = 0x1106
 _ACTIVE_PROFILE = 0x1206
 _SELECT_PROFILE = 0x110E
@@ -334,6 +342,9 @@ PEQ_CHANGES = frozenset(
 # inferred, and that belong to the change of another one. The slot, and whether the PEQ
 # is on, are events with a value, which the shared session allows.
 PEQ_REPORTS = frozenset({0x1204})
+# Recorded with the end of a preview, which standby causes, and which can happen at any
+# time. They contain no setting: the first one only tells which channels are edited.
+PREVIEW_REPORTS = PEQ_REPORTS | {0x1112}
 SIDE_REPORTS: Mapping[int, frozenset[int]] = MappingProxyType(
     {
         0x7101: frozenset({0x1114, 0x712A}),
@@ -386,12 +397,20 @@ class SupersededProfiles:
     lost: bool = False
 
 
+@dataclass(frozen=True)
+class PreviewReport:
+    """What the device says about a preview, or None if that cannot be read."""
+
+    state: PreviewState | None
+
+
 type UsbMessage = (
     DeviceStatus
     | SupersededReply
     | PeqReply
     | SupersededProfiles
     | WriteReport
+    | PreviewReport
     | StatusEvent
     | UnrecognisedEvent
 )
@@ -694,6 +713,53 @@ def build_change(
     return UsbWrite(((build_write(register, value), 0),), register, value)
 
 
+def build_preview(state: PreviewState) -> list[bytes]:
+    """Encode the start or the end of a preview, which has three numbers."""
+    marks = state.marks
+    if (
+        state.slot not in range(SLOTS)
+        or state.source not in range(256)
+        or any(type(mark) is not int or not 0 <= mark < 2**32 for mark in marks)
+    ):
+        raise ProtocolError("invalid_command", "Unsupported USB preview")
+    # The end has no slot and no marks.
+    word = 1 << 24 | state.source << 16 | state.slot << 8
+    return [
+        _frame(_PREVIEW, number, _PREVIEW_SIZE, at)
+        for at, number in enumerate((word, *marks) if state.active else (0, 0, 0))
+    ]
+
+
+def read_preview(numbers: Sequence[int]) -> PreviewState | None:
+    """Read the three numbers of a preview, or return None if they mean something else."""
+    word, *marks = numbers
+    active, slot = word >> 24, word >> 8 & 0xFF
+    if active not in (0, 1) or slot not in range(SLOTS) or word & 0xFF:
+        return None
+    return PreviewState(active == 1, slot, (marks[0], marks[1]), word >> 16 & 0xFF)
+
+
+def preview_writes(state: PeqState) -> list[UsbWrite]:
+    """Return all filters and preamps of a profile, with the preamps first.
+
+    They go into the preview only while one is active. Otherwise they are stored.
+    """
+    groups = [(band, side) for band in (0x9C, *range(0x91, 0x9B)) for side in (0, 1)]
+    result = []
+    for group in groups:
+        values = _group_values(group, _present(group, state))
+        result.append(
+            UsbWrite(
+                # As verified for the filters of a stored profile.
+                tuple((_frame(*value), 0.01) for value in values),
+                *values[-1],
+                tuple(values[:-1]),
+                read_back=True,
+            )
+        )
+    return result
+
+
 def _register(report: bytes) -> int:
     return int.from_bytes(report[5:7], "big")
 
@@ -868,6 +934,8 @@ class UsbDecoder:
         self.upload_reports = 0
         # The active profile can follow a selection by somebody else this many times.
         self._following = 0
+        # The numbers of a preview that are arriving.
+        self._preview: list[int] = []
         # The filters and preamps with a value that the device may still hold back. The
         # caller keeps them for the next connection.
         self.held: set[Group] = set()
@@ -882,6 +950,11 @@ class UsbDecoder:
         """
         self._written = register, value
         self._written_before = Counter(before)
+
+    @property
+    def unreported(self) -> bool:
+        """Whether a report is missing that was expected before the last value."""
+        return bool(self._written_before)
 
     def value(self, register: int) -> int | None:
         """Return the last known value of a register."""
@@ -966,6 +1039,7 @@ class UsbDecoder:
         the rest of it is ignored, and the caller asks again.
         """
         messages: list[UsbMessage] = []
+        self._preview = []
         if self._position is not None:
             self._position = None
             self._records.clear()
@@ -987,7 +1061,9 @@ class UsbDecoder:
         messages: list[UsbMessage] = []
         if pending and self._upload is None:
             # Otherwise the report was only the beginning of an upload.
-            if message is None and _register(report) == BLUETOOTH_READY:
+            if _register(report) == _PREVIEW or (
+                message is None and _register(report) == BLUETOOTH_READY
+            ):
                 # It says nothing, so the upload can still follow.
                 self._active_again = True
             else:
@@ -1028,10 +1104,29 @@ class UsbDecoder:
             return self._activate(record.number)
         if record.register == _SELECT_PROFILE or record.register in _PROFILE_CHANGES:
             return self._change_profile(record)
+        if record.register == _PREVIEW:
+            return self._add_preview(record)
         if record.register == BLUETOOTH_READY:
             # Outside its place in a reply it says nothing about a setting.
             return None
         return self._change(record)
+
+    def _add_preview(self, record: Record) -> PreviewReport | None:
+        """Collect the three numbers of a preview, which count only together."""
+        if record.count != _PREVIEW_SIZE:
+            self._preview = []
+            return PreviewReport(None)
+        if record.index == 0:
+            self._preview = []
+        if record.index != len(self._preview):
+            # A part is missing, so this answers nothing.
+            self._preview = []
+            return None
+        self._preview.append(record.number)
+        if len(self._preview) < _PREVIEW_SIZE:
+            return None
+        numbers, self._preview = self._preview, []
+        return PreviewReport(read_preview(numbers))
 
     def _add_profile(self, record: Record) -> PeqReply | SupersededProfiles | None:
         """Collect an upload, which is complete and in order, or is none."""

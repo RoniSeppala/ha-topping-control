@@ -158,6 +158,21 @@
         "exportFailed": "Ezin izan da profila esportatu.",
         "fileFailed": "Fitxategi hau ezin da erabili. Aukeratu PEQ profil bat duen testu-fitxategi bat."
     },
+    "peqPreview": {
+        "start": "Entzun aldaketak aurretik",
+        "hint": "Aldaketak gorde aurretik entzuten dituzu. Gailua une batez mututzen da aurre-entzunaldia hastean.",
+        "starting": "Aurre-entzunaldia hasten ari da. Gailua mutututa dago prest egon arte.",
+        "playing": "Aurre-entzunaldia, gorde gabe: oraindik profilean ez dauden aldaketak entzuten dituzu.",
+        "save": "Gorde",
+        "cancel": "Utzi",
+        "ending": "Aurre-entzunaldia amaitzen ari da.",
+        "saved": "Aldaketak profilean gorde dira.",
+        "ended": "Aurre-entzunaldia amaitu da. Haren aldaketak ez dira gorde.",
+        "check": "Aurre-entzunaldia amaitu da, eta baliteke gordetako profila ere aldatu izana. Egiaztatu haren iragazkiak.",
+        "lost": "Konexioa galdu da aurre-entzunaldian. Haren aldaketak ez dira gorde.",
+        "other": "Beste programa bat PEQ aurre-entzunaldi bat erreproduzitzen ari da, beraz ez duzu gordetako profila entzuten. PEQ alda daiteke, behin aurre-entzunaldi hori amaituta.",
+        "own": "PEQ aurre-entzunaldi bat oraindik erreproduzitzen ari da, beraz ez duzu gordetako profila entzuten."
+    },
     "inputLevel": {
         "title": "Sarrera-maila",
         "hint": "Seinalea PEQaren, mututzearen eta bolumenaren aurretik.",

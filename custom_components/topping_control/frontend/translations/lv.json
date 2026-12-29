@@ -158,6 +158,21 @@
         "exportFailed": "Profilu neizdevās eksportēt.",
         "fileFailed": "Šo failu nevar izmantot. Izvēlieties teksta failu ar PEQ profilu."
     },
+    "peqPreview": {
+        "start": "Noklausīties izmaiņas",
+        "hint": "Izmaiņas dzirdat, pirms tās tiek saglabātas. Sākoties priekšklausīšanai, ierīce uz brīdi tiek apklusināta.",
+        "starting": "Priekšklausīšanās tiek sākta. Ierīce ir apklusināta, līdz tā ir gatava.",
+        "playing": "Priekšklausīšanās, nav saglabāts: jūs dzirdat izmaiņas, kuru profilā vēl nav.",
+        "save": "Saglabāt",
+        "cancel": "Atcelt",
+        "ending": "Priekšklausīšanās tiek izbeigta.",
+        "saved": "Izmaiņas tika saglabātas profilā.",
+        "ended": "Priekšklausīšanās ir beigusies. Tās izmaiņas netika saglabātas.",
+        "check": "Priekšklausīšanās ir beigusies, un, iespējams, ir mainīts arī saglabātais profils. Pārbaudiet tā filtrus.",
+        "lost": "Priekšklausīšanās laikā pazuda savienojums. Tās izmaiņas netika saglabātas.",
+        "other": "Cita programma atskaņo PEQ priekšklausīšanos, tāpēc jūs nedzirdat saglabāto profilu. PEQ varēs mainīt, kad šī priekšklausīšanās būs beigusies.",
+        "own": "PEQ priekšklausīšanās joprojām notiek, tāpēc jūs nedzirdat saglabāto profilu."
+    },
     "inputLevel": {
         "title": "Ieejas līmenis",
         "hint": "Signāls pirms PEQ, apklusināšanas un skaļuma regulēšanas.",

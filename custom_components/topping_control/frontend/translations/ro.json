@@ -158,6 +158,21 @@
         "exportFailed": "Profilul nu a putut fi exportat.",
         "fileFailed": "Acest fișier nu poate fi folosit. Alegeți un fișier text cu un profil PEQ."
     },
+    "peqPreview": {
+        "start": "Preascultă modificările",
+        "hint": "Auziți modificările înainte de a fi stocate. Sunetul dispozitivului este dezactivat pentru un moment când începe preascultarea.",
+        "starting": "Preascultarea pornește. Sunetul dispozitivului este dezactivat până când aceasta este gata.",
+        "playing": "Preascultare, fără stocare: auziți modificări care nu sunt încă în profil.",
+        "save": "Salvează",
+        "cancel": "Anulează",
+        "ending": "Preascultarea se încheie.",
+        "saved": "Modificările au fost salvate în profil.",
+        "ended": "Preascultarea s-a încheiat. Modificările ei nu au fost salvate.",
+        "check": "Preascultarea s-a încheiat și este posibil ca și profilul stocat să se fi modificat. Verificați filtrele lui.",
+        "lost": "Conexiunea s-a pierdut în timpul preascultării. Modificările ei nu au fost salvate.",
+        "other": "Un alt program redă o preascultare PEQ, așa că nu auziți profilul stocat. PEQ poate fi modificat după ce se încheie acea preascultare.",
+        "own": "O preascultare PEQ este încă redată, așa că nu auziți profilul stocat."
+    },
     "inputLevel": {
         "title": "Nivel de intrare",
         "hint": "Semnalul dinaintea PEQ, a dezactivării sunetului și a volumului.",

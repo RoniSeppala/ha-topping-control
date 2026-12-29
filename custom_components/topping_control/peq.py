@@ -84,21 +84,37 @@ class PeqChannel:
         return 20 * math.log10(self.gain / UNITY_GAIN) if self.gain else None
 
     @property
+    def preamp_boost(self) -> float:
+        """Return what the preamp adds, or takes away while it is on."""
+        gain = self.gain_db
+        return gain if gain is not None and (self.enabled or gain > 0) else 0.0
+
+    @property
     def boost(self) -> float | None:
         """Return the sum of all possible boosts, less an active attenuation.
 
         The filters rarely reach their maximum at the same frequency, so the real
         boost is usually lower. It is never higher.
         """
-        total = 0.0
-        gain = self.gain_db
-        if gain is not None and (self.enabled or gain > 0):
-            total = gain
+        total = self.preamp_boost
         for item in self.filters:
             if (boost := item.boost) is None:
                 return None
             total += boost
         return max(0.0, total)
+
+
+@dataclass(frozen=True)
+class PreviewState:
+    """What the device says about a preview, which plays filters that are not stored."""
+
+    active: bool
+    # The stored slot of that time, counted from 0.
+    slot: int
+    # Two numbers of the program that started it, which tell our preview from others.
+    marks: tuple[int, int] = field(repr=False)
+    # What it is for. Ours is a preview of single filters.
+    source: int = 0
 
 
 # The name of a slot, or nothing, and how many slots exist. It changes if another
@@ -272,6 +288,16 @@ class PeqTracker:
         # still arrive, even on the next connection.
         self.abandoned: set[object] = set()
         self._on_change = on_change
+        # Whether the present connection has answered the question for a preview, and
+        # the answer, or None if it cannot be read.
+        self.previews = False
+        self.preview: PreviewState | None = None
+
+    def note_preview(self, state: PreviewState | None) -> None:
+        """Store what the device says about a preview."""
+        if (self.previews, self.preview) != (True, state):
+            self.previews, self.preview = True, state
+            self._on_change()
 
     @property
     def shown(self) -> PeqState | None:
@@ -382,3 +408,4 @@ class PeqTracker:
         """Forget what may have changed without a connection."""
         self.reported.clear()
         self.stale = True
+        self.previews, self.preview = False, None
