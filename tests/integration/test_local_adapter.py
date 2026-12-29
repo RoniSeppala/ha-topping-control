@@ -7,7 +7,7 @@ import logging
 import socket
 import time
 import zlib
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import asynccontextmanager
 from dataclasses import replace
 from functools import partial
@@ -819,12 +819,10 @@ async def test_interval_that_cannot_be_shortened(
 #
 # Measured on 29 December 2026 through a local adapter: the reply to a volume comes after
 # 134 ms (median), and a status after 1.3 s. A turn of the knob is reported by itself, often
-# between our write and its reply. The simulated device is faster, and as in reality, a
-# status takes longer than a step may wait.
+# between our write and its reply. The simulated device is ten times as fast.
 
 REPLY = 0.013
-STATUS = 0.26
-DEADLINE = 0.2
+STATUS = 0.13
 VOLUME, MUTE, READ = 258, 260, 278
 PROXY = "AA:BB:CC:DD:00:08"
 
@@ -846,6 +844,7 @@ class KernelDac(Kernel):
             "output_options": 127,
         }
         self.reply_after = REPLY
+        self.status_after = STATUS
         # The first command of each connection.
         self.first: dict[int, int] = {}
         # Every command, with the number of its connection.
@@ -922,7 +921,7 @@ class KernelDac(Kernel):
 
         self.timers.append(
             asyncio.get_running_loop().call_later(
-                STATUS if command == READ else self.reply_after, answer
+                self.status_after if command == READ else self.reply_after, answer
             )
         )
 
@@ -950,9 +949,8 @@ async def dac(hass: HomeAssistant, mock_bluetooth: None) -> AsyncIterator[Kernel
                 RECALL_SETTLE=0.01,
             ),
             patch.multiple(
-                transport, SHORTEN_DELAY=0.01, SHORTEN_SETTLE=0.01, RESPONSE_TIMEOUT=0.6
+                transport, SHORTEN_DELAY=0.01, SHORTEN_SETTLE=0.01, RESPONSE_TIMEOUT=1
             ),
-            patch.object(coordinator, "MOVE_DEADLINE", DEADLINE),
         ):
             yield device
             for entry in hass.config_entries.async_entries(DOMAIN):
@@ -963,6 +961,14 @@ async def dac(hass: HomeAssistant, mock_bluetooth: None) -> AsyncIterator[Kernel
         # Never a change before a status, and never two requests at once.
         assert set(device.first.values()) <= {READ}
         assert not device.hurried
+
+
+@pytest.fixture
+def slow_status(dac: KernelDac) -> Iterator[None]:
+    """As in reality, a status takes longer than a step may wait."""
+    dac.status_after = 0.6
+    with patch.object(coordinator, "MOVE_DEADLINE", 0.5):
+        yield
 
 
 async def connected(hass: HomeAssistant, dac: KernelDac, **options: Any) -> ConfigEntry:
@@ -980,7 +986,7 @@ async def is_checked(dac: KernelDac) -> None:
     """Wait for the one status after the last step."""
     reads = dac.reads
     await wait_until(lambda: dac.reads > reads)
-    await asyncio.sleep(STATUS + 0.05)
+    await asyncio.sleep(dac.status_after + 0.05)
 
 
 async def test_a_drag_down_and_up(hass: HomeAssistant, dac: KernelDac) -> None:
@@ -1012,15 +1018,22 @@ async def test_a_drag_gets_louder_slowly_and_only_to_the_limit(
     assert entry.runtime_data.effective_volume_limit == -45
     await failed(move(-50, -48.5))
     assert dac.changes == []
+    started = time.monotonic()
     for level in range(-50, -45):
         await move(level, level + 1)
     # 10 dB a second, although the device replies faster.
-    assert all(later - earlier >= 0.095 for earlier, later in pairwise(dac.written_at))
+    assert len(dac.written_at) == 5
+    for step, written_at in enumerate(dac.written_at):
+        assert written_at - started >= step * 0.1
     await failed(move(-45, -44.5))
-    started = time.monotonic()
-    await move(-45, -60)
-    assert time.monotonic() - started < 0.09
-    assert dac.changes == [(VOLUME, raw) for raw in (98, 96, 94, 92, 90, 120)]
+    await move(-45, -46)
+    # Quieter needs no wait, also directly after a step that the next louder one would
+    # wait 10 s for. So the speed of the computer does not matter.
+    with patch.object(coordinator, "LOUDER_PER_SECOND", 0.1):
+        await move(-46, -45)
+    async with asyncio.timeout(5):
+        await move(-45, -60)
+    assert dac.changes == [(VOLUME, raw) for raw in (98, 96, 94, 92, 90, 92, 90, 120)]
 
 
 @pytest.mark.parametrize("stage", ["waiting", "sent", "replied"])
@@ -1225,6 +1238,7 @@ async def test_a_drag_while_the_input_level_is_read(
     assert dac.reads == 0 and dac.opened == 1
 
 
+@pytest.mark.usefixtures("slow_status")
 async def test_a_pause_during_a_drag(hass: HomeAssistant, dac: KernelDac) -> None:
     """A status takes longer than a step waits, so it does not begin at once."""
     entry = await connected(hass, dac)
@@ -1240,7 +1254,7 @@ async def test_a_pause_during_a_drag(hass: HomeAssistant, dac: KernelDac) -> Non
     reads = dac.reads
     await wait_until(lambda: dac.reads > reads)
     await failed(runtime.async_move_volume(-93, -94))
-    await asyncio.sleep(STATUS)
+    await asyncio.sleep(dac.status_after)
     assert dac.settings["volume"] == 186 and dac.opened == 1
 
 
@@ -1295,6 +1309,7 @@ async def test_a_connection_that_becomes_slow(
     assert dac.opened == 1
 
 
+@pytest.mark.usefixtures("slow_status")
 async def test_a_drag_with_an_old_status(hass: HomeAssistant, dac: KernelDac) -> None:
     """Without polling, a step would have to wait for a status, and be refused."""
     entry = await connected(hass, dac)
@@ -1351,6 +1366,7 @@ async def test_the_monitor_rests_after_the_status_is_too_old(
     assert waits <= 4
 
 
+@pytest.mark.usefixtures("slow_status")
 async def test_a_drag_that_outlasts_the_status(
     hass: HomeAssistant, dac: KernelDac
 ) -> None:
@@ -1381,6 +1397,7 @@ async def test_a_drag_that_outlasts_the_status(
     assert dac.opened == 1
 
 
+@pytest.mark.usefixtures("slow_status")
 async def test_a_drag_right_after_the_mute_ends(
     hass: HomeAssistant, dac: KernelDac
 ) -> None:

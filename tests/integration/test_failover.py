@@ -1841,12 +1841,16 @@ async def test_it_gets_louder_slowly(device: UsbDac, entry: ConfigEntry) -> None
         await move(-90 + step, -89 + step)
     # The first at once, and 5 dB after it.
     assert time.monotonic() - started >= 0.5
-    # Quieter needs no wait, also directly after that.
-    started = time.monotonic()
     await move(-84, -99)
-    assert time.monotonic() - started < 0.09
     await move(-99, -98)
     assert device.settings["volume"] == 196 != device_volume
+    # Quieter needs no wait, also directly after a step that the next louder one would
+    # wait 10 s for. So the speed of the computer does not matter.
+    with patch.object(coordinator, "LOUDER_PER_SECOND", 0.1):
+        await move(-98, -97)
+    async with asyncio.timeout(5):
+        await move(-97, -99)
+    assert device.settings["volume"] == 198
 
 
 async def test_never_above_the_limit(

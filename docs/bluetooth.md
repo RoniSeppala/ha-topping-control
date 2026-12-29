@@ -107,8 +107,6 @@ How fast the device answers volume changes was measured on 29 December 2026 for 
 
 Through a local adapter, the volume can follow a control that is dragged, with [the rules for USB](usb-connection.md#volume-while-a-control-is-dragged) ([#304](https://github.com/RoniSeppala/ha-topping-control/issues/304)). Each step is written only after the reply to the one before, so the [time of a reply](#rate-of-volume-changes) decides how well it follows: 134 ms (median) through an adapter with the shorter interval, and 626 ms through an ESPHome proxy.
 
-**Without the shorter interval,** at 105 ms, a local adapter took 1.49 s for the same volume changes (`recorded`, median of 26, some of them directly after a status request).
-
 - **ESPHome proxies are left out.** A step is at most 1 dB louder, so the volume would rise by only 1 to 2 dB a second and jump the rest on release. The device [refuses a shorter interval](#shorter-connection-interval) there.
 - **Which connection:** the kind of the client in use decides, not the name of the adapter. `follows_drag` becomes true 5 s after the kernel was asked for the shorter interval, which is about 10 s after connecting. A connection through BlueZ, a proxy or fresh mode never asks. If the connection changes, `follows_drag` is false at once, and a step is refused.
 - **An adapter that is slow nevertheless:** nothing reports whether the shorter interval is in use. Linux before 6.11 accepts it without using it, and the device can ask for its own again. So after three volume changes in a row with a reply later than 0.35 s, `follows_drag` is false until three in a row are answered faster. This limit is a design value between the times with and without the shorter interval.
