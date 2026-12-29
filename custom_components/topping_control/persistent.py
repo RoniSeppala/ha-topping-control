@@ -508,6 +508,9 @@ class PersistentMonitor:
                 if self._control_dirty and (moves or not self._setting_changed):
                     # Nothing was written. The knob may still be turning, and the refresh
                     # that follows shows the end.
+                    if depends_on_peq(command, value):
+                        # The slot can have changed while the filters were read.
+                        self.coordinator.peq.stale = True
                     raise ControlRejected(
                         ErrorText("device_changed"), "control", "state_mismatch"
                     )
@@ -655,6 +658,8 @@ class PersistentMonitor:
                 not was_submitted or command in SAVE_COMMANDS
             ):
                 # No status was read after this event, which nothing else shows.
+                if depends_on_peq(command, value):
+                    self.coordinator.peq.stale = True
                 self._read_everything_again()
             if was_submitted and command == CMD_USB_MODE and self.target.kind == USB:
                 # Also if its result is unknown.

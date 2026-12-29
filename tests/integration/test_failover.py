@@ -89,7 +89,7 @@ from .conftest import (
 from .test_control import ControlDevice
 from .test_peq_edit import EditDevice, set_filter
 from .test_usb_link import fingerprint
-from .usb_dac import REQUEST, UsbDac, UsbPorts, report
+from .usb_dac import PEQ_ON, REQUEST, UsbDac, UsbPorts, report
 
 # Low, medium or high. It changes nothing else.
 CMD_DISPLAY_BRIGHTNESS = 274
@@ -2232,6 +2232,33 @@ async def test_ordinary_changes_while_the_knob_keeps_turning(
     # Never repeated.
     assert len(device.changes) <= 7
     await wait_until(lambda: runtime.data.raw["volume"] == device.settings["volume"])
+
+
+@pytest.mark.parametrize("first", [False, True])
+async def test_the_peq_is_switched_off_together_with_the_status(
+    device: UsbDac, entry: ConfigEntry, first: bool
+) -> None:
+    """The new value is known before its event is looked at, but it is still news."""
+    runtime = entry.runtime_data
+    assert runtime.peq.reported["enable"] == device.peq_on == 1
+    session = runtime._persistent_monitor._session
+
+    def answer() -> None:
+        device.on_request = device.answer
+        switched = [report(PEQ_ON, 0)]
+        status = [] if first else device.reply()
+        device.peq_on = 0
+        status = status or device.reply()
+        reports = [*switched, *status] if first else [*status, *switched]
+        session._on_reports(session._link, reports, False)
+
+    def change(field: str, value: int) -> None:
+        device.on_request = answer
+        device.change(field, value)
+
+    device.on_change = change
+    assert "state_mismatch" in await failed(runtime.async_set_volume(-95))
+    assert device.changes == [(VOLUME, 190)]
 
 
 async def test_an_ordinary_change_without_any_answer(

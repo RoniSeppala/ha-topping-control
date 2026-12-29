@@ -2636,7 +2636,7 @@ async def test_a_message_about_the_peq_before_a_change(
         expected = (command, {258: 152, 260: 1, 274: 2}[command])
         # Mute reads the status before its own check, so the message is no news to it.
         early = command == 260 and mode == "persistent"
-        # Over USB, the status tells whether the PEQ is on.
+        # Over USB, the status tells whether the PEQ is on, so this is no event.
         if known or early or connection == "usb":
             await change
             gatt.expected_setters.append(expected)
@@ -2648,6 +2648,37 @@ async def test_a_message_about_the_peq_before_a_change(
         assert runtime.last_update_success
         if mode == "persistent":
             assert gatt.client.is_connected and len(simulation.clients) == 1
+
+
+async def test_no_status_after_a_message_before_a_change(
+    simulation: Simulation, connection: str, setup_control: SetupControl
+) -> None:
+    """The change would only be refused, but then the connection does not answer."""
+    if connection == "usb":
+        pytest.skip("The status tells whether the PEQ is on, so this is no event")
+    device = ControlDevice()
+    with quick(), old_status():
+        entry = await setup_control(
+            device.configure, "persistent", max_volume_hpa_bal=151
+        )
+        runtime = entry.runtime_data
+        runtime.peq.reported.pop("enable", None)
+        device.hold = asyncio.Event()
+        device.entered.clear()
+        change = asyncio.create_task(runtime.async_set_volume(-76))
+        await reached(device.entered)
+        gatt = simulation.clients[-1]
+        gatt.emit(event_frame(336, enable=True))
+        device.entered.clear()
+        with patch.object(transport, "RESPONSE_TIMEOUT", 0.2):
+            device.hold.set()
+            device.hold = asyncio.Event()
+            with pytest.raises(HomeAssistantError):
+                await change
+        assert 258 not in gatt.commands
+        await wait_until(lambda: not gatt.client.is_connected)
+        device.hold.set()
+        await wait_until(lambda: runtime.last_update_success)
 
 
 async def test_a_change_of_the_peq_after_the_write_is_uncertain(

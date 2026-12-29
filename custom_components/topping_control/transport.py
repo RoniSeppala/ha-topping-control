@@ -639,9 +639,13 @@ class DeviceSession(_Transaction):
         self._arguments: Mapping[str, object] | None = None
         self._control_events: list[StatusEvent | UnrecognisedEvent] | None = None
         self._request_active = False
-        # The command of the present control, and whether anything was written for it.
+        # The command of the present control, and whether doubts about its basis only
+        # refuse it. After a write, they end the session.
         self._controlled: int | None = None
-        self._written = False
+        self._refusable = False
+        # Whether the PEQ was on when the control began, if known. A status that arrives
+        # together with a real change already has the new value.
+        self._peq_before: int | None = None
         # A volume is being written. Its report can be missing.
         self._moving = False
         # The last change was not reported, so only a status shows its result.
@@ -717,8 +721,7 @@ class DeviceSession(_Transaction):
             isinstance(message, StatusEvent)
             and message.field == "enable"
             and self._controlled != CMD_PEQ_ENABLE
-            and self.peq is not None
-            and self.peq.reported.get("enable") == message.value
+            and self._peq_before == message.value
         )
 
     async def _until_complete(self) -> None:
@@ -940,14 +943,16 @@ class DeviceSession(_Transaction):
         """Perform one absolute command on a validated connection.
 
         A resolver may replace the value once, after the preliminary status and
-        before the policy check. If the volume may differ, another one after our change
-        refuses it, and does not end the session.
+        before the policy check. If the volume may differ, another one than expected
+        refuses a change of the volume, and does not end the session.
         """
         # Validate before reading or writing anything on behalf of this request.
         field = CONTROL_ARGUMENTS[command][0]
         arguments = {field: value}
         build_request(command, 1, arguments)
-        async with self._controlling(command):
+        async with self._controlling(
+            command, refusable=volume_may_differ or command != CMD_VOLUME
+        ):
             if read_peq:
                 # Before the status, which must be recent when the command is written.
                 await self.read_peq_for_control()
@@ -1481,7 +1486,7 @@ class DeviceSession(_Transaction):
                 error.reason,
                 error,
             )
-            if isinstance(error, _Unsettled) and not self._written:
+            if isinstance(error, _Unsettled) and self._refusable:
                 raise _Overtaken(
                     ErrorText("device_changed"), "control", error.reason
                 ) from None
@@ -1491,7 +1496,9 @@ class DeviceSession(_Transaction):
             ) from None
 
     @asynccontextmanager
-    async def _controlling(self, command: int) -> AsyncIterator[None]:
+    async def _controlling(
+        self, command: int, *, refusable: bool = True
+    ) -> AsyncIterator[None]:
         """Collect state events for one control, which ends the session if it fails.
 
         If only its basis became uncertain before anything was written, the control is
@@ -1502,12 +1509,13 @@ class DeviceSession(_Transaction):
             raise CommunicationError("active_control", "control", "busy")
         self._control_events = []
         self._controlled = command
-        self._written = False
+        self._refusable = refusable
+        self._peq_before = None if self.peq is None else self.peq.reported.get("enable")
         try:
             try:
                 yield
             except _Unsettled as error:
-                if self._written:
+                if not self._refusable:
                     raise
                 _LOGGER.debug("Control command %d refused: %s", command, error)
                 raise _Overtaken(
@@ -1660,7 +1668,7 @@ class DeviceSession(_Transaction):
         if request.before_write is not None:
             request.before_write()
         if request.command not in (CMD_STATUS, CMD_PEQ_STATE):
-            self._written = True
+            self._refusable = False
         self._command = request.command
         self._arguments = request.arguments
         self._response = request.response
