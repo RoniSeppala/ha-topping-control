@@ -40,10 +40,13 @@ The safety-relevant column is the physical Home Assistant test. It includes test
 | Media control, with play/pause, next and previous track | Functions assigned and pressed directly, and the keys received by the computer | Done | Done in a test installation (v1.1.0, local adapter), except the keys on the cards | [Results](#acceptance-session-v110) |
 | Shorter connection interval through a local adapter | Interval changed with a script, and replies compared | Done | Done in a test installation (v1.1.0, up to 10 minutes on one connection) | [Results](#acceptance-session-v110) |
 | USB connection: settings, PEQ and input level, and the automatic change to Bluetooth and back | Each command compared with Bluetooth, sent directly | Done | Done in a test installation (v1.2.0, one DAC, up to a few hours) | [Results](#acceptance-session-v120) |
+| Volume that follows a drag | Rate of changes measured over USB, an adapter and a proxy | Done | Done in a test installation (v1.3.0, USB and local adapter), up to -85 dB | [First results](#volume-while-a-control-is-dragged-290), [v1.3.0](#acceptance-session-v130) |
+| Knob turned while Home Assistant changes the volume | Done with a test program | Done | Done in a test installation (v1.3.0, USB and local adapter) | [Results](#acceptance-session-v130) |
+| PEQ preview over USB | Recorded from TOPPING's web tool, and sent directly | Done | Done in a test installation (v1.3.0), muted or at -90 dB | [Results](#peq-preview-of-the-integration-269) |
 | New connection after an ESPHome proxy was lost for good | Not applicable | Done | Done in a test installation (v0.10.0) | [Results](#final-session-v0100) |
 | Sensors and action for the enabled choices | Not applicable | Done | Done (bridge, v0.7.0, both modes; names compared with the menus of the device) | [Results](#v070-acceptance-sessions) |
 
-"Bridge" means a real Home Assistant Core connected to the DX5 II through a private test bridge to a Windows Bluetooth adapter. It does not verify the Home Assistant local-adapter or ESPHome proxy route. "ESPHome proxy" means the maintainer's own Home Assistant with a proxy as its only Bluetooth adapter. A local adapter was tested in [v0.7.0](#native-adapter-session-v070), [v0.8.0](#local-adapter-session-v080), [v0.9.0](#native-linux-session-v090), [v0.10.0](#final-session-v0100), [v1.0.0](#acceptance-session-v100) and [v1.1.0](#acceptance-session-v110).
+"Bridge" means a real Home Assistant Core connected to the DX5 II through a private test bridge to a Windows Bluetooth adapter. It does not verify the Home Assistant local-adapter or ESPHome proxy route. "ESPHome proxy" means the maintainer's own Home Assistant with a proxy as its only Bluetooth adapter. A local adapter was tested in [v0.7.0](#native-adapter-session-v070), [v0.8.0](#local-adapter-session-v080), [v0.9.0](#native-linux-session-v090), [v0.10.0](#final-session-v0100), [v1.0.0](#acceptance-session-v100), [v1.1.0](#acceptance-session-v110), [v1.2.0](#acceptance-session-v120) and [v1.3.0](#acceptance-session-v130).
 
 ## Simulated and direct tests
 
@@ -553,3 +556,41 @@ On 29 December 2026 the preview was tested with the same DX5 II (firmware V2.63)
 | Times | A start took 3.6 s muted and 4.8 s unmuted. The second start came 0.84 s after the first, and the unmute 0.57 s after that. A change took 0.13 s on average and 0.15 s at most |
 
 After that, the integration was changed to wait until the device has accepted the second start. **That final code** (revision `2f694e8`) passed the test of the second row again with the device and Home Assistant 2027.1.0.dev202612290223, muted and unmuted, with the same times. Standby soon after a change passed again, too. The other rows were not repeated with it. Not tested: what a preview sounds like, a power cut, a change of the USB mode, input or output, scenes, new and renamed profiles, and a preview of a second program.
+
+### Acceptance session (v1.3.0)
+
+On 29 December 2026 the maintainer supervised a test of the code for v1.3.0 before the last pull request was merged. The test Home Assistant ran in a container on Linux, in persistent mode, with a local adapter and USB. The DX5 II had firmware V2.63: USB input, HPA BAL, low gain, headphones and outputs disconnected, and muted or at most at -85 dB. The cards were used in Chrome on a Galaxy Z Fold.
+
+**Code:** the first two tables ran on merges of `main` with the open pull requests [#309](https://github.com/RoniSeppala/ha-topping-control/pull/309) and [#312](https://github.com/RoniSeppala/ha-topping-control/pull/312), and with Home Assistant 2026.12.4. The nightly was tested with revision `2f694e8`, whose integration code is the same as on `main` at `11874ea`. After that, [#318](https://github.com/RoniSeppala/ha-topping-control/pull/318) added one error message, which was not tested with the device. The [PEQ preview](#peq-preview-of-the-integration-269) was tested in the same session and has its own section.
+
+| Area | Result |
+| --- | --- |
+| DAC set up over Bluetooth in v1.2.0, then USB added | Pass, 12.1 s and 1.7 s. The same entry and IDs, and no serial number in the diagnostics |
+| Update from v1.2.0 | Pass. 145 entities and 14 options, all IDs and settings kept. The files were copied by hand |
+| Finger on the slider and the dial over Bluetooth | Pass. 155 and 136 levels between -98.5 and -86 dB, each step answered after about 0.125 s. 6 steps were refused because the status was read after a pause. The maintainer found it smooth |
+| Finger held still for 1 s and 3 s (simulated touch) over Bluetooth | Pass. The volume went on following, and nothing was refused |
+| Knob turned during a drag over Bluetooth, 4 times | Pass. The card let go, the level of the knob stayed, and so did the connection |
+| Drag by a script from -99 to -85 and to -90 dB | Pass. USB: 22 steps, median 101 ms, longest 408 ms. Bluetooth: 21 steps, median 135 ms, longest 410 ms |
+| USB cable pulled during a drag, twice | Pass. The drag stopped, and nothing was sent by itself. On Bluetooth after 4.1 and 4.6 s, where a new drag worked at once. Back on USB 64 s after the cable was in again. Only the volume differed at the end |
+
+**Knob turned without a pause while Home Assistant set volumes** ([#303](https://github.com/RoniSeppala/ha-topping-control/issues/303)):
+
+| Connection | Done | Refused with “The device has changed since the request” | Refused with “Volume request invalidated” | Connection lost |
+| --- | ---: | ---: | ---: | ---: |
+| USB | 21 | 44 | 1 | 0 |
+| Bluetooth, local adapter | 8 | 36 | 0 | 0 |
+
+So the connection stays, but most changes are refused while the knob keeps turning. [#316](https://github.com/RoniSeppala/ha-topping-control/issues/316) is about that.
+
+**Home Assistant 2027.1.0.dev202612290223**, a nightly development version and not the beta, started with the data of 2026.12.4:
+
+| Area | Result |
+| --- | --- |
+| Local adapter | Pass. Connected, without a warning or error of the integration in the log |
+| Settings over Bluetooth, muted at -90 dB | Pass. 123 changes, none refused, 3.04 s on average and 5.68 s at most. Each changed only its own setting. Input, output, gain, line out mode, active profile and volume were left out on purpose |
+| Change to USB with the option **Connection** | Pass, 2.9 s |
+| Restart | Pass. On USB after 3.2 s, with the same entity IDs and settings |
+
+At the end every setting was the same as at the start, and the display matched, although it shows no level while muted. The test profile was deleted in the TOPPING app. The seven profiles of the maintainer had not changed.
+
+**Limits:** one DAC, one computer, one adapter, one phone, and only quiet levels. Not tested: everyday use, what is heard, a mute with the remote control during a drag or a preview, a power cut, and going back to v1.2.0. With the nightly, also not tested: the discovery of a DAC that was first seen under the name of its Bluetooth chip, a finger on a card, and the update of Home Assistant in an installation in normal use.

@@ -116,7 +116,7 @@ Through a local adapter, the volume can follow a control that is dragged, with [
 - **The reply names its request,** so a turn of the knob is never taken for one. The step is refused if the knob was turned before the reply, and the level of the knob stays.
 - **Without a reply** within 10 s, the result is uncertain. The connection ends and nothing is repeated, as with every volume change over Bluetooth.
 
-With Home Assistant and the cards, this was tested only in simulation so far.
+With Home Assistant, a card and a finger on a phone, this was [tested with one adapter](verification.md#acceptance-session-v130) (verified (hardware), V2.63). A slow connection, disabled polling and the input level during a drag were only simulated.
 
 ## Connection lifecycle and polling
 

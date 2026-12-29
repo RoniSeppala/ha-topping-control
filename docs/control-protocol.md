@@ -146,7 +146,7 @@ All listed values are **verified (hardware)** as accepted by the device. The lab
 | 390 | `spdif_select` | 0 "1", 1 "2" | yes (PR 96) |
 | 405 | `trigger_out` | 0 Follow Power, 1 Follow Line Out | yes (PR 96) |
 | 408 | `remote_mute` | 0 Device Mute, 1 Input-based | yes (PR 96) |
-| 356, 406, 380, 382 | `multifunction_key`, `multifunction_double_key`, `remote_a_key_function`, `remote_b_key_function` | 0 Input Select, 1 Output Select, 2 Home, 3 Brightness, 4 Dim screen, 5 Mute, 6 PEQ, 7 Power Trigger, 8 PCM Filter, 9 Gain, 11 Crossfeed, 13 Play/Pause, 14 Previous Track, 15 Next Track; the same list for all four keys. The app does not offer 15, see [media keys](#media-keys-pr-271) | yes (PR 96) |
+| 356, 406, 380, 382 | `multifunction_key`, `multifunction_double_key`, `remote_a_key_function`, `remote_b_key_function` | 0 Input Select, 1 Output Select, 2 Home, 3 Brightness, 4 Dim screen, 5 Mute, 6 PEQ, 7 Power Trigger, 8 PCM Filter, 9 Gain, 11 Crossfeed, 13 Play/Pause, 14 Previous Track, 15 Next Track; the same list for all four keys. The app does not offer 15, see [media keys](#media-keys-pr-271). 10 is **unknown**: the app does not offer it, the device [replaced it with another function](usb-protocol.md#changing-a-setting) when it was set over USB, and it is left out by [decision](https://github.com/RoniSeppala/ha-topping-control/issues/269) | yes (PR 96) |
 | 272 | `usb_mode` | 0 UAC 1.0, 1 UAC 2.0 | yes (PR 96) |
 | 288 | `mode` | 0 Preamp, 1 DAC (fixed level) | yes (PR 96) |
 | 364, 366, 410, 409, 411 | `input_options`, `output_options`, `pcm_options`, `peq_options`, `crossfeed_options` | Bit masks, see [ranges](#remaining-settings-pr-96) | yes (PR 96) |
